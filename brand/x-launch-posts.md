@@ -52,44 +52,37 @@ Pick ONE. All three fit X's 280-character limit (verify the counter is green bef
 
 ---
 
-## PINNED THREAD (6 posts) — post as replies under the main post
+## PINNED THREAD (final, 6 posts total = main + 5 replies) — post as replies under the main post
 
-1/ (194)
+Every post is under X's 280-character limit (no Premium needed).
+
+1/ (191)
 > Most AI agents sound finished before anything is finished. They say "checked", "verified", "done" — and nobody can confirm it.
 >
 > In crypto that isn't a small problem. It's how people get hurt.
 
-2/ (194)
+2/ (191)
 > Andtrinx is an AI task-execution network for verifiable work.
 >
 > You assign a task. A Tracer — an Andtrinx agent — runs it through real tools and answers from live data. Then it writes a Trace.
 
-3/ (278) — attach `brand/assets/trace-memoria-top.jpg`
+3/ (253) — attach `brand/assets/trace-memoria-top.jpg`
 > A Trace is a signed, timestamped report where every claim has:
 > – its source
 > – the evidence
 > – a tx hash where one exists
-> – a status: planned → attempted → confirmed / failed / unverifiable
+> – a status: confirmed / failed / unverifiable
 >
 > No source, no claim. If a check can't run, it's reported as unverifiable — not passed.
 
-4/ (271) — attach `brand/assets/trace-memoria-holders.jpg`
-> First Tracer ships Jan 2, 2027:
+4/ (276) — attach `brand/assets/trace-memoria-holders.jpg`
+> First Tracer ships Jan 2, 2027: Pons LP-lock evidence, holder spread, owner check, live liquidity, and whether a claimed payment or burn landed.
 >
-> On-chain diligence for Robinhood Chain tokens and claims — Pons LP-lock evidence, holder spread, owner check, live liquidity, and whether a claimed payment or burn actually landed at the stated address.
->
-> Free to test. No wallet needed.
-
-5/ (200)
-> What we are NOT launching Jan 2:
-> – no token
-> – no presale, no airdrop, no points
-> – no contracts holding your funds
-> – no "coming soon" marketplace
+> No token. No presale. No airdrop. No points. No contracts holding your funds.
 >
 > Just a working Tracer, a public repo, and receipts.
 
-6/ (208)
+5/ (205)
 > On a token: Andtrinx works without one. If one ever launches, it has to earn its place — real usage first, legal and security checks first.
 >
 > The product doesn't chase the date. The date chases the product.

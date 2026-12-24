@@ -1,6 +1,6 @@
 # Andtrinx — First X Post Kit (evening of 24 Dec 2026)
 
-Everything here is copy-paste ready. Do the steps in order.
+Everything here is copy-paste ready. Every post is under X's 280-character limit (no Premium needed).
 
 ---
 
@@ -17,10 +17,11 @@ Rules: **no ticker ($ANDRX), no price talk, no links, no "earn rewards", no aird
 
 ---
 
-## 1. First post (recommended — matches the narrative)
+## 1. THE THREAD — final, 6 posts total (main + 5 replies)
 
-**Copy (277 chars, fits the 280 limit):**
+Post 1 is the main post. Then reply 1/ to it, 2/ to 1/, and so on. Every post is ≤280 chars.
 
+**POST 1 (277 chars) — attach `brand/assets/x-main-card-1600x900.png`**
 > Introducing Andtrinx — the verifiable work layer for AI agents on Robinhood Chain.
 >
 > AI agents say "done." Andtrinx makes them show receipts.
@@ -30,9 +31,48 @@ Rules: **no ticker ($ANDRX), no price talk, no links, no "earn rewards", no aird
 > Product reveal: Jan 2, 2027.
 > Proof, not promises.
 
-**Attach:** `brand/assets/x-main-card-1600x900.png` (1600×900, 16:9).
+**1/ (191 chars)**
+> Most AI agents sound finished before anything is finished. They say "checked", "verified", "done" — and nobody can confirm it.
+>
+> In crypto that isn't a small problem. It's how people get hurt.
 
-### Alternate first post (267 chars, same idea, hook first)
+**2/ (191 chars)**
+> Andtrinx is an AI task-execution network for verifiable work.
+>
+> You assign a task. A Tracer — an Andtrinx agent — runs it through real tools and answers from live data. Then it writes a Trace.
+
+**3/ (253 chars) — attach `brand/assets/trace-memoria-top.jpg`**
+> A Trace is a signed, timestamped report where every claim has:
+> – its source
+> – the evidence
+> – a tx hash where one exists
+> – a status: confirmed / failed / unverifiable
+>
+> No source, no claim. If a check can't run, it's reported as unverifiable — not passed.
+
+**4/ (276 chars) — attach `brand/assets/trace-memoria-holders.jpg`**
+> First Tracer ships Jan 2, 2027: Pons LP-lock evidence, holder spread, owner check, live liquidity, and whether a claimed payment or burn landed.
+>
+> No token. No presale. No airdrop. No points. No contracts holding your funds.
+>
+> Just a working Tracer, a public repo, and receipts.
+
+**5/ (205 chars)**
+> On a token: Andtrinx works without one. If one ever launches, it has to earn its place — real usage first, legal and security checks first.
+>
+> The product doesn't chase the date. The date chases the product.
+
+Then **pin POST 1**.
+
+Optional first self-reply:
+> Everything we ship will be checkable in public: repo, docs, evidence, statuses.
+> If it isn't verifiable, we don't say it. 🧾
+
+---
+
+## 2. Alternate first post (hook first; 267 chars)
+
+Pick ONE main post — do not post both.
 
 > AI agents say "done."
 > Nobody checks.
@@ -45,60 +85,6 @@ Rules: **no ticker ($ANDRX), no price talk, no links, no "earn rewards", no aird
 >
 > Proof, not promises.
 
-Pick ONE. Do not post both.
-
----
-
-## 2. The pinned thread — post as replies, one after another
-
-Reply 1/ to the main post, then 2/ as a reply to 1/, and so on. All are under 280 chars.
-
-**1/**
-> Most AI agents sound finished before anything is finished. They say "checked", "verified", "done" — and nobody can confirm it.
->
-> In crypto that isn't a small problem. It's how people get hurt.
-
-**2/**
-> Andtrinx is an AI task-execution network for verifiable work.
->
-> You assign a task. A Tracer — an Andtrinx agent — runs it through real tools and answers from live data. Then it writes a Trace.
-
-**3/** — attach `brand/assets/trace-memoria-top.jpg` (real Trace, real run)
-> A Trace is a signed, timestamped report where every claim has:
-> – its source
-> – the evidence
-> – a tx hash where one exists
-> – a status: planned → attempted → confirmed / failed / unverifiable
->
-> No source, no claim. If a check can't run, it's reported as unverifiable — not passed.
-
-**4/** — attach `brand/assets/trace-memoria-holders.jpg` (real failed claim + holder table)
-> First Tracer ships Jan 2, 2027:
->
-> On-chain diligence for Robinhood Chain tokens and claims — Pons LP-lock evidence, holder spread, owner check, live liquidity, and whether a claimed payment or burn actually landed at the stated address.
->
-> Free to test. No wallet needed.
-
-**5/**
-> What we are NOT launching Jan 2:
-> – no token
-> – no presale, no airdrop, no points
-> – no contracts holding your funds
-> – no "coming soon" marketplace
->
-> Just a working Tracer, a public repo, and receipts.
-
-**6/**
-> On a token: Andtrinx works without one. If one ever launches, it has to earn its place — real usage first, legal and security checks first.
->
-> The product doesn't chase the date. The date chases the product.
-
-Then **pin the main post**.
-
-### First self-reply (optional, nice touch)
-> Everything we ship will be checkable in public: repo, docs, evidence, statuses.
-> If it isn't verifiable, we don't say it. 🧾
-
 ---
 
 ## 3. Images — what exists and what to generate
@@ -107,11 +93,11 @@ Then **pin the main post**.
 
 | File | Size | Use |
 |---|---|---|
-| `brand/assets/x-main-card-1600x900.png` | 1600×900 (16:9) | Attach to the first post |
+| `brand/assets/x-main-card-1600x900.png` | 1600×900 (16:9) | Attach to POST 1 |
 | `brand/assets/x-banner-1500x500.png` | 1500×500 (3:1) | X profile header |
 | `brand/assets/pfp-mark-1254.png` | 1254×1254 (1:1) | X profile picture |
-| `brand/assets/trace-memoria-top.jpg` | 1140×838 | Thread reply 3/ — real Trace header + signed attestation |
-| `brand/assets/trace-memoria-holders.jpg` | 1140×838 | Thread reply 4/ — real `failed` claim + top-10 holder table |
+| `brand/assets/trace-memoria-top.jpg` | 1140×838 | Reply 3/ — real Trace header + signed attestation |
+| `brand/assets/trace-memoria-holders.jpg` | 1140×838 | Reply 4/ — real `failed` claim + top-10 holder table |
 | `brand/assets/pfp.png` | 1254×1254 | Original PFP with wordmark |
 
 All were built locally from HTML + the real running Tracer (Chrome headless screenshot); no paid tools. The two `trace-memoria-*.jpg` images are screenshots of the actual demo showing an actual run, not mockups.
@@ -155,8 +141,8 @@ Note: the built-in image generator failed here (no credential), so use ChatGPT/M
 
 1. Post at US evening (now) — good window for North America.
 2. Post the thread immediately after the main post and pin the main post.
-3. Reply to your own thread with the two real screenshots (3/ and 4/) — "show, don't tell".
-4. Quote or reply to active Robinhood Chain community posts with something useful (e.g. a real Trace finding), not "check out my project" spam. Communities like this punish shilling and reward receipts.
+3. Replies 3/ and 4/ carry the two real screenshots — "show, don't tell".
+4. Quote or reply to active Robinhood Chain community posts with something useful (e.g. a real Trace finding), not "check out my project" spam.
 5. Send a short DM to 5–10 real traders/builders/researchers you actually know: one line + the main post + one screenshot of the real Trace.
 6. Share in Discord/Telegram groups only where self-promo is allowed.
 7. Consistency beats spikes: one real Trace screenshot per day until Jan 2 (there are 9 days).
@@ -168,9 +154,9 @@ Do **not** delete and repost the same post for timing; it resets reach and looks
 
 ## 5. Posting sequence (5 minutes)
 
-1. Upload avatar → banner → paste bio. Check profile in a private browser tab (logged out).
-2. Compose the first post, attach `x-main-card-1600x900.png`, confirm counter is green (≤280), post.
-3. Reply 1/ → 2/ → 3/ (+ screenshot) → 4/ (+ screenshot) → 5/ → 6/.
-4. Pin the main post.
+1. Upload avatar → banner → paste bio. Check the profile in a private browser tab (logged out).
+2. Compose POST 1, attach `x-main-card-1600x900.png`, confirm the counter is green (≤280), post.
+3. Reply 1/ → 2/ → 3/ (+ `trace-memoria-top.jpg`) → 4/ (+ `trace-memoria-holders.jpg`) → 5/.
+4. Pin POST 1.
 5. Optional self-reply.
 6. Save the post URL.
