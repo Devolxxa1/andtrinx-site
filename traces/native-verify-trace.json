@@ -1,0 +1,126 @@
+{
+  "traceId": "5cd9fa03-aa3b-47be-b920-d2356682c60e",
+  "schema": "andtrinx.trace/v0.1",
+  "task": "verify_native_transfer",
+  "subject": "0xecaf9ed25764b84e123383458f738cb844d768b821d19c7b4ed090ece4ea4096",
+  "subjectType": "transaction",
+  "chain": {
+    "name": "Robinhood Chain",
+    "chainId": 4663,
+    "explorer": "https://robinhoodchain.blockscout.com"
+  },
+  "agent": {
+    "name": "Andtrinx Tracer",
+    "version": "0.1.0"
+  },
+  "createdAt": "2026-12-24T10:26:16.448Z",
+  "status": "completed",
+  "summary": {
+    "confirmed": 4,
+    "failed": 0,
+    "unverifiable": 0,
+    "pending": 0
+  },
+  "claims": [
+    {
+      "id": "tx_confirmed",
+      "question": "Is transaction 0xecaf9ed25764b84e123383458f738cb844d768b821d19c7b4ed090ece4ea4096 included in a block and did it succeed?",
+      "status": "confirmed",
+      "answer": "Yes — included in block 145556571 and executed successfully.",
+      "evidence": {
+        "transactionHash": "0xecaf9ed25764b84e123383458f738cb844d768b821d19c7b4ed090ece4ea4096",
+        "blockNumber": 145556571,
+        "blockHash": "0xfdeea9219bceef5d7bf01d68dfdad39d7b8c5b46364c978fb6f7dd1e757454b6",
+        "from": "0x3e506c84016f58af761a359712d044f600207182",
+        "to": "0x1cbaf24d53fe930fce8eff149fa797d2611da149",
+        "valueWei": "75000000000000000",
+        "status": "success",
+        "gasUsed": "140740",
+        "effectiveGasPriceWei": "24228000",
+        "feeWei": "3409848720000",
+        "explorerTx": "https://robinhoodchain.blockscout.com/tx/0xecaf9ed25764b84e123383458f738cb844d768b821d19c7b4ed090ece4ea4096"
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getTransactionReceipt + eth_getTransactionByHash"
+      },
+      "retrievedAt": "2026-12-24T10:26:17.946Z"
+    },
+    {
+      "id": "transfer_observed",
+      "question": "Did this transaction move native ETH?",
+      "status": "confirmed",
+      "answer": "Yes — 0.075 ETH was attached to the transaction (from 0x3e506c84016f58af761a359712d044f600207182 to 0x1cbaf24d53fe930fce8eff149fa797d2611da149).",
+      "evidence": {
+        "valueWei": "75000000000000000",
+        "valueFormatted": "0.075",
+        "from": "0x3e506c84016f58af761a359712d044f600207182",
+        "to": "0x1cbaf24d53fe930fce8eff149fa797d2611da149",
+        "blockNumber": 145556571
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getTransactionByHash"
+      },
+      "retrievedAt": "2026-12-24T10:26:17.946Z"
+    },
+    {
+      "id": "recipient_received",
+      "question": "Did 0x1cbaf24d53fe930fce8eff149fa797d2611da149 receive native ETH in this transaction?",
+      "status": "confirmed",
+      "answer": "Yes — 0.075 ETH was sent to 0x1cbaf24d53fe930fce8eff149fa797d2611da149.",
+      "evidence": {
+        "recipient": "0x1cbaf24d53fe930fce8eff149fa797d2611da149",
+        "txTo": "0x1cbaf24d53fe930fce8eff149fa797d2611da149",
+        "valueWei": "75000000000000000",
+        "recipientMatched": true
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getTransactionByHash"
+      },
+      "retrievedAt": "2026-12-24T10:26:17.946Z"
+    },
+    {
+      "id": "min_amount_received",
+      "question": "Did at least 0.05 ETH reach 0x1cbaf24d53fe930fce8eff149fa797d2611da149?",
+      "status": "confirmed",
+      "answer": "Yes — 0.075 ETH observed, meeting the 0.05 ETH minimum.",
+      "evidence": {
+        "minAmount": "0.05",
+        "minAmountWei": "50000000000000000",
+        "observedWei": "75000000000000000",
+        "observedFormatted": "0.075",
+        "recipient": "0x1cbaf24d53fe930fce8eff149fa797d2611da149",
+        "txTo": "0x1cbaf24d53fe930fce8eff149fa797d2611da149"
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getTransactionByHash"
+      },
+      "retrievedAt": "2026-12-24T10:26:17.946Z"
+    }
+  ],
+  "limitations": [
+    "Native-ETH verification checks the top-level transaction value and recipient only. It does not inspect internal transfers, contract execution payouts or bridge messages.",
+    "Tracer checks the selected asset and transaction only. A confirmed transfer proves funds moved to the stated address; it does not by itself prove what the payment was for."
+  ],
+  "finalizedAt": "2026-12-24T10:26:17.947Z",
+  "attestation": {
+    "scheme": "andtrinx.attestation/v0.1",
+    "algorithm": "ed25519",
+    "payloadHash": "418222e9c36d60fef1146807c81c8df91980b8dbe0b1d79839352f76f47c0a40",
+    "signedAt": "2026-12-24T10:26:17.949Z",
+    "signer": {
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAPJKcP1sFEvC3d0dxtlZfxz2w+2guY/3Q+ZVqq7ZThm0=\n-----END PUBLIC KEY-----\n",
+      "keyFingerprint": "1b769f3a02b4c1ee3a0523e1b7d2b77651144a38b256605f456c0b61f1f7f370",
+      "keySource": "ephemeral",
+      "identity": "self-signed (ephemeral key; no on-chain identity bound)"
+    },
+    "signature": "vICVpnYdjvrK+sS6uJi8VB7Q1MpD+f1C5izZGjRGlWezp8BDybKmd8v8IVB407rb4MevnUS7Xe8vNw8qPRGoBw=="
+  }
+}

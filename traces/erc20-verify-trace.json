@@ -1,0 +1,160 @@
+{
+  "traceId": "7e446c30-c4eb-454f-809d-6778e264e9f6",
+  "schema": "andtrinx.trace/v0.1",
+  "task": "verify_erc20_transfer",
+  "subject": "0xe3043dcb549ccc8dd070a6187344ba7f569ebe4374fa1275b4efadc408572051",
+  "subjectType": "transaction",
+  "chain": {
+    "name": "Robinhood Chain",
+    "chainId": 4663,
+    "explorer": "https://robinhoodchain.blockscout.com"
+  },
+  "agent": {
+    "name": "Andtrinx Tracer",
+    "version": "0.1.0"
+  },
+  "createdAt": "2026-12-24T10:26:15.152Z",
+  "status": "completed",
+  "summary": {
+    "confirmed": 4,
+    "failed": 0,
+    "unverifiable": 0,
+    "pending": 0
+  },
+  "claims": [
+    {
+      "id": "tx_confirmed",
+      "question": "Is transaction 0xe3043dcb549ccc8dd070a6187344ba7f569ebe4374fa1275b4efadc408572051 included in a block and did it succeed?",
+      "status": "confirmed",
+      "answer": "Yes — included in block 145095683 and executed successfully.",
+      "evidence": {
+        "transactionHash": "0xe3043dcb549ccc8dd070a6187344ba7f569ebe4374fa1275b4efadc408572051",
+        "blockNumber": 145095683,
+        "blockHash": "0xb4a5c5402a71f9018ccb9a98cf9fc2396d5affa6a88a6f3db231b3028863c8c8",
+        "from": "0xb9d7843c8b951d7a1aeb242181224cf626264ecc",
+        "to": "0xa1018c1d9655292a2de0f7dea9a0f848eaa8ca83",
+        "valueWei": "0",
+        "status": "success",
+        "gasUsed": "297338",
+        "effectiveGasPriceWei": "20074000",
+        "feeWei": "5968763012000",
+        "explorerTx": "https://robinhoodchain.blockscout.com/tx/0xe3043dcb549ccc8dd070a6187344ba7f569ebe4374fa1275b4efadc408572051"
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getTransactionReceipt + eth_getTransactionByHash"
+      },
+      "retrievedAt": "2026-12-24T10:26:15.963Z"
+    },
+    {
+      "id": "transfer_observed",
+      "question": "Does the transaction contain at least one MEMORIA Transfer event emitted by 0xc84b411cae3b86eec20e9699256be7c43b17bd35?",
+      "status": "confirmed",
+      "answer": "Yes — 1 MEMORIA Transfer event(s) found in the transaction logs (total 117638.344867777538911197 MEMORIA).",
+      "evidence": {
+        "token": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "symbol": "MEMORIA",
+        "transferCount": 1,
+        "totalFormatted": "117638.344867777538911197",
+        "totalRaw": "117638344867777538911197"
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getTransactionReceipt (logs)"
+      },
+      "retrievedAt": "2026-12-24T10:26:16.285Z"
+    },
+    {
+      "id": "recipient_received",
+      "question": "Did 0x8366a39cc670b4001a1121b8f6a443a643e40951 receive MEMORIA in this transaction?",
+      "status": "confirmed",
+      "answer": "Yes — 117638.344867777538911197 MEMORIA reached 0x8366a39cc670b4001a1121b8f6a443a643e40951 across 1 Transfer event(s).",
+      "evidence": {
+        "token": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "symbol": "MEMORIA",
+        "decimals": 18,
+        "decimalsSource": "decimals()",
+        "recipient": "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+        "transferEventsForTokenInTx": 1,
+        "matchingTransfers": {
+          "count": 1,
+          "truncated": false,
+          "items": [
+            {
+              "from": "0xe5e702641ea86f4ae6cc3cdaed2b886f976be044",
+              "to": "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+              "amountRaw": "117638344867777538911197",
+              "amountFormatted": "117638.344867777538911197",
+              "symbol": "MEMORIA",
+              "logIndex": "0x1"
+            }
+          ]
+        },
+        "allTransfers": {
+          "count": 1,
+          "truncated": false,
+          "items": [
+            {
+              "from": "0xe5e702641ea86f4ae6cc3cdaed2b886f976be044",
+              "to": "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+              "amountRaw": "117638344867777538911197",
+              "amountFormatted": "117638.344867777538911197",
+              "symbol": "MEMORIA",
+              "logIndex": "0x1"
+            }
+          ]
+        },
+        "observedRaw": "117638344867777538911197",
+        "observedFormatted": "117638.344867777538911197",
+        "totalTokenTransfersRaw": "117638344867777538911197"
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getTransactionReceipt (logs)"
+      },
+      "retrievedAt": "2026-12-24T10:26:16.285Z"
+    },
+    {
+      "id": "min_amount_received",
+      "question": "Did at least 100000 MEMORIA reach 0x8366a39cc670b4001a1121b8f6a443a643e40951?",
+      "status": "confirmed",
+      "answer": "Yes — 117638.344867777538911197 MEMORIA observed, meeting the 100000 MEMORIA minimum.",
+      "evidence": {
+        "minAmount": "100000",
+        "minAmountRaw": "100000000000000000000000",
+        "observedRaw": "117638344867777538911197",
+        "observedFormatted": "117638.344867777538911197",
+        "decimals": 18,
+        "symbol": "MEMORIA",
+        "recipient": "0x8366a39cc670b4001a1121b8f6a443a643e40951"
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getTransactionReceipt (logs)"
+      },
+      "retrievedAt": "2026-12-24T10:26:16.285Z"
+    }
+  ],
+  "limitations": [
+    "ERC-20 verification reads Transfer events emitted by the specified token contract in this transaction. It does not detect internal transfers, bridge messages or off-chain payments, and it treats the amount reported by the token's own Transfer event as the amount moved.",
+    "Tracer checks the selected asset and transaction only. A confirmed transfer proves funds moved to the stated address; it does not by itself prove what the payment was for."
+  ],
+  "finalizedAt": "2026-12-24T10:26:16.286Z",
+  "attestation": {
+    "scheme": "andtrinx.attestation/v0.1",
+    "algorithm": "ed25519",
+    "payloadHash": "ea30528fe4dc053e2dce2ae104cdd72d8e47d7b8d81ba6a1cbf09a2560eb1d9c",
+    "signedAt": "2026-12-24T10:26:16.288Z",
+    "signer": {
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAmzTXQ5RaN39SsH1XEfq6R0fCzY9T/L7rhSNBpWY0rXw=\n-----END PUBLIC KEY-----\n",
+      "keyFingerprint": "c81141d4164c3d61087fe3e806ef90ebb852f070fce68f7d5a207e2a6107c448",
+      "keySource": "ephemeral",
+      "identity": "self-signed (ephemeral key; no on-chain identity bound)"
+    },
+    "signature": "gl++hJ8XNdaApjLVWLdevQAcyG794NQm/pAFWHsp2+P98xMvvND1V8wENk5XZvnMW3q8V6GSdjFvWIe1jmutCQ=="
+  }
+}

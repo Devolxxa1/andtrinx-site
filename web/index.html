@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Andtrinx Tracer v0.1 — read-only on-chain diligence for Robinhood Chain tokens. Every claim ships with a status, evidence and a source." />
+<title>Andtrinx Tracer — Proof, not promises.</title>
+<style>
+  :root {
+    --bg: #050506;
+    --panel: #0c0c0f;
+    --panel-2: #111116;
+    --line: rgba(255, 255, 255, 0.11);
+    --line-strong: rgba(255, 255, 255, 0.22);
+    --text: #ececef;
+    --muted: #9797a1;
+    --silver: #d7d7de;
+    --ok: #8fe3b0;
+    --bad: #ff9b9b;
+    --unk: #f0cf86;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 420px at 50% -160px, rgba(190, 195, 210, 0.16), transparent 70%),
+      radial-gradient(700px 340px at 85% 12%, rgba(120, 125, 145, 0.08), transparent 70%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--silver); text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.22); }
+  a:hover { color: #fff; border-bottom-color: #fff; }
+  .wrap { width: min(1060px, calc(100% - 40px)); margin: 0 auto; }
+  .top { border-bottom: 1px solid var(--line); background: rgba(5,5,6,0.72); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 10; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .mark {
+    width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px;
+    background: linear-gradient(145deg, #f4f4f7 0%, #9b9ba6 42%, #3a3a44 62%, #dedee4 100%);
+    color: #08080a; font-weight: 900; font-size: 17px; letter-spacing: -0.5px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.18), 0 6px 18px rgba(0,0,0,0.55);
+  }
+  .word { font-weight: 800; letter-spacing: 0.2em; font-size: 13px; }
+  .live { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 0.12em; color: var(--muted); font-family: var(--mono); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 12px rgba(143, 227, 176, 0.8); }
+  .hero { padding: 58px 0 30px; }
+  .kicker { margin: 0 0 10px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; color: var(--muted); }
+  h1 {
+    margin: 0; font-size: clamp(38px, 7.2vw, 78px); line-height: 0.98; letter-spacing: -0.045em; font-weight: 800;
+    background: linear-gradient(180deg, #ffffff 8%, #c9c9d2 55%, #7d7d89 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { margin: 18px 0 0; max-width: 700px; font-size: clamp(15px, 2vw, 18px); color: #c1c1ca; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .chip { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); color: #cfcfd7; background: rgba(255,255,255,0.03); }
+  .chip.confirmed { color: var(--ok); border-color: rgba(143,227,176,0.35); }
+  .chip.failed { color: var(--bad); border-color: rgba(255,155,155,0.35); }
+  .chip.unverifiable { color: var(--unk); border-color: rgba(240,207,134,0.35); }
+  .panel { margin-top: 26px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(18,18,23,0.92), rgba(10,10,13,0.92)); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,0.45); }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); background: rgba(255,255,255,0.02); }
+  .tab { appearance: none; border: 0; background: transparent; color: var(--muted); font: 600 13px var(--sans); letter-spacing: 0.02em; padding: 16px 22px; cursor: pointer; border-bottom: 2px solid transparent; }
+  .tab:hover { color: #fff; }
+  .tab[aria-selected="true"] { color: #fff; border-bottom-color: #e8e8ee; background: rgba(255,255,255,0.035); }
+  .tabbody { padding: 22px; }
+  .tabbody[hidden] { display: none; }
+  form { display: grid; gap: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); letter-spacing: 0.02em; }
+  label .opt { color: #666672; }
+  input {
+    width: 100%; background: #070709; color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 13px; font: 13px var(--mono); outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input::placeholder { color: #55555f; }
+  input:focus { border-color: var(--line-strong); box-shadow: 0 0 0 3px rgba(255,255,255,0.06); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  button.primary {
+    appearance: none; border: 0; border-radius: 8px; padding: 12px 18px; cursor: pointer;
+    font: 700 13px var(--sans); letter-spacing: 0.02em; color: #08080a;
+    background: linear-gradient(180deg, #ffffff, #c9c9d2); box-shadow: 0 8px 24px rgba(255,255,255,0.08);
+  }
+  button.primary:hover { filter: brightness(1.05); }
+  button.primary:disabled { opacity: 0.55; cursor: progress; }
+  button.ghost {
+    appearance: none; border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; cursor: pointer;
+    background: rgba(255,255,255,0.03); color: #c9c9d1; font: 12px var(--mono);
+  }
+  button.ghost:hover { border-color: var(--line-strong); color: #fff; }
+  .samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .hint { font-size: 12px; color: #777783; margin: 0; }
+  .result { margin-top: 24px; }
+  .loading { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; background: var(--panel); color: #c4c4cd; font-size: 13px; }
+  .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.18); border-top-color: #fff; animation: spin 0.8s linear infinite; flex: 0 0 auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error { border: 1px solid rgba(255,155,155,0.4); background: rgba(255,155,155,0.07); color: #ffc4c4; padding: 14px 16px; border-radius: 10px; font-size: 13px; }
+  .trace { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+  .trace-head { padding: 20px 22px; border-bottom: 1px solid var(--line); background: radial-gradient(600px 200px at 0% 0%, rgba(255,255,255,0.06), transparent 70%); }
+  .trace-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .trace-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+  .subject { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 6px; word-break: break-all; }
+  .counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .count { font-family: var(--mono); font-size: 11px; padding: 4px 9px; border-radius: 6px; background: rgba(255,255,255,0.04); border: 1px solid var(--line); color: #c7c7d0; }
+  .count b { font-weight: 700; }
+  .count.confirmed b { color: var(--ok); }
+  .count.failed b { color: var(--bad); }
+  .count.unverifiable b { color: var(--unk); }
+  .attest { margin-top: 14px; font-family: var(--mono); font-size: 11px; color: #8d8d98; line-height: 1.7; word-break: break-word; }
+  .attest strong { color: #cfcfd8; font-weight: 600; }
+  .claims { display: grid; gap: 12px; padding: 18px 22px 22px; }
+  .claim { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); padding: 16px 17px; }
+  .claim.confirmed { border-left: 3px solid var(--ok); }
+  .claim.failed { border-left: 3px solid var(--bad); }
+  .claim.unverifiable { border-left: 3px solid var(--unk); }
+  .claim-top { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-bottom: 8px; }
+  .badge { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line-strong); }
+  .badge.confirmed { color: var(--ok); border-color: rgba(143,227,176,0.35); background: rgba(143,227,176,0.06); }
+  .badge.failed { color: var(--bad); border-color: rgba(255,155,155,0.35); background: rgba(255,155,155,0.06); }
+  .badge.unverifiable { color: var(--unk); border-color: rgba(240,207,134,0.35); background: rgba(240,207,134,0.06); }
+  .claim-id { font-family: var(--mono); font-size: 12px; color: #c9c9d2; }
+  .question { margin: 0; font-size: 13.5px; color: #adadb8; }
+  .answer { margin: 8px 0 0; font-size: 15px; color: #f0f0f3; font-weight: 500; }
+  .source { margin-top: 10px; font-family: var(--mono); font-size: 11px; color: #74747f; word-break: break-word; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: #9a9aa6; font-size: 12px; font-family: var(--mono); user-select: none; }
+  summary:hover { color: #fff; }
+  pre { margin: 10px 0 0; background: #060608; border: 1px solid var(--line); border-radius: 8px; padding: 13px; overflow: auto; max-height: 360px; font: 11.5px/1.6 var(--mono); color: #b9b9c4; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-family: var(--mono); font-size: 11px; }
+  td.mono { font-family: var(--mono); font-size: 11.5px; }
+  td.num { text-align: right; font-family: var(--mono); }
+  .limitations { border-top: 1px solid var(--line); padding: 18px 22px 22px; background: rgba(255,255,255,0.015); }
+  .limitations h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-family: var(--mono); font-weight: 500; }
+  .limitations ul { margin: 0; padding-left: 18px; color: #8c8c98; font-size: 12.5px; }
+  .limitations li { margin: 5px 0; }
+  .trace-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 22px 20px; }
+  .note { margin: 34px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .note div { border: 1px solid var(--line); border-radius: 12px; padding: 16px 17px; background: rgba(255,255,255,0.018); }
+  .note h4 { margin: 0 0 6px; font-size: 12px; font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: #cfcfd7; font-weight: 500; }
+  .note p { margin: 0; font-size: 12.5px; color: #84848f; }
+  footer { margin-top: 44px; border-top: 1px solid var(--line); padding: 22px 0 34px; color: #62626d; font-size: 11.5px; font-family: var(--mono); }
+  .footer-in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+  @media (max-width: 760px) {
+    .grid2, .note { grid-template-columns: 1fr; }
+    .hero { padding-top: 38px; }
+    .live { display: none; }
+    .tabbody { padding: 18px 14px; }
+    .claims { padding: 14px; }
+    .trace-head, .limitations { padding: 16px 15px; }
+    .trace-actions { padding: 0 15px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">A</span>
+      <span class="word">ANDTRINX</span>
+    </div>
+    <div class="live"><span class="dot"></span> TRACER v0.1 · ROBINHOOD CHAIN 4663</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="kicker">VERIFIABLE WORK LAYER FOR AI AGENTS</p>
+    <h1>Proof, not promises.</h1>
+    <p class="lede">Tracers do real on-chain work and show their receipts. Every claim below ships with a status, an answer, evidence and a source — confirmed, failed, or unverifiable.</p>
+    <div class="legend" aria-label="Status legend">
+      <span class="chip confirmed">✓ confirmed — evidence supports the claim</span>
+      <span class="chip failed">✗ failed — evidence contradicts the claim</span>
+      <span class="chip unverifiable">? unverifiable — the check could not settle it</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Run the Tracer">
+    <div class="tabs" role="tablist" aria-label="Tracer tools">
+      <button class="tab" id="tab-btn-inspect" role="tab" aria-selected="true" aria-controls="pane-inspect" type="button">Inspect token</button>
+      <button class="tab" id="tab-btn-verify" role="tab" aria-selected="false" aria-controls="pane-verify" type="button">Verify payment / burn</button>
+    </div>
+
+    <div class="tabbody" id="pane-inspect" role="tabpanel" aria-labelledby="tab-btn-inspect">
+      <form id="inspect-form" novalidate>
+        <label for="token-address">Token contract address on Robinhood Chain
+          <input id="token-address" name="address" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" value="0xc84b411cae3b86eec20e9699256be7c43b17bd35" required />
+        </label>
+        <div class="actions">
+          <button class="primary" id="inspect-btn" type="submit">Run Tracer</button>
+          <div class="samples">
+            <span>Try:</span>
+            <button class="ghost" type="button" data-fill-address="0xc84b411cae3b86eec20e9699256be7c43b17bd35">MEMORIA</button>
+            <button class="ghost" type="button" data-fill-address="0x14c0a77e792f6c9818888630e95c50cf3b48c979">NOMAD</button>
+          </div>
+        </div>
+        <p class="hint">Read-only. Checks: contract bytecode, ERC-20 metadata, ownership renounced, live liquidity, Pons graduation / LP-lock evidence, top-10 holder concentration. The holder scan scans full token history on the free public RPC and typically takes 15–40 seconds.</p>
+      </form>
+    </div>
+
+    <div class="tabbody" id="pane-verify" role="tabpanel" aria-labelledby="tab-btn-verify" hidden>
+      <form id="verify-form" novalidate>
+        <label for="verify-tx">Transaction hash
+          <input id="verify-tx" name="txHash" type="text" autocomplete="off" spellcheck="false" placeholder="0x…" required />
+        </label>
+        <div class="grid2">
+          <label for="verify-token">ERC-20 token address <span class="opt">(leave empty for native ETH)</span>
+            <input id="verify-token" name="token" type="text" autocomplete="off" spellcheck="false" placeholder="0x… (optional)" />
+          </label>
+          <label for="verify-recipient">Claimed recipient <span class="opt">(zero / dead address = burn)</span>
+            <input id="verify-recipient" name="recipient" type="text" autocomplete="off" spellcheck="false" placeholder="0x… (optional)" />
+          </label>
+        </div>
+        <label for="verify-min">Minimum amount <span class="opt">(human units, optional)</span>
+          <input id="verify-min" name="minAmount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.05 or 100000" />
+        </label>
+        <div class="actions">
+          <button class="primary" id="verify-btn" type="submit">Verify transaction</button>
+          <div class="samples">
+            <span>Try:</span>
+            <button class="ghost" type="button" data-sample="native">native ETH sample</button>
+            <button class="ghost" type="button" data-sample="erc20">MEMORIA transfer sample</button>
+          </div>
+        </div>
+        <p class="hint">Use the zero address (0x000…0000) or 0x000…dEaD as the recipient to check a burn claim. Tracer reads the transaction receipt and Transfer logs directly from the chain.</p>
+      </form>
+    </div>
+  </section>
+
+  <section id="result" class="result" aria-live="polite"></section>
+
+  <section class="note" aria-label="Important notes">
+    <div>
+      <h4>What this is</h4>
+      <p>A deterministic Tracer: it reads Robinhood Chain RPC and keyless public market APIs. No LLM guesses, no wallet, no token required.</p>
+    </div>
+    <div>
+      <h4>What it is not</h4>
+      <p>Not a security audit, not financial advice, and not a verdict on team intent. A failed claim means the evidence contradicts the statement — not that the tool broke.</p>
+    </div>
+    <div>
+      <h4>Attestations</h4>
+      <p>Each Trace is hashed and signed with an Ed25519 key. By default that key is ephemeral and self-signed; verify with <code>npm run verify-trace -- &lt;file&gt;</code> and read the signer identity line.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-in">
+    <span>ANDTRINX TRACER v0.1 · schema andtrinx.trace/v0.1</span>
+    <span>No token deployed. No promises. Product reveal 02.01.2027.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const resultEl = $("#result");
+  let lastTrace = null;
+
+  const STATUS_ICON = { confirmed: "✓", failed: "✗", unverifiable: "?" };
+  const EXPLORER = "https://robinhoodchain.blockscout.com";
+
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+  function short(value) {
+    const s = String(value ?? "");
+    return s.length > 14 ? s.slice(0, 7) + "…" + s.slice(-5) : s;
+  }
+  function isAddress(value) { return /^0x[0-9a-fA-F]{40}$/.test(String(value || "").trim()); }
+  function isTxHash(value) { return /^0x[0-9a-fA-F]{64}$/.test(String(value || "").trim()); }
+  function addressLink(address) {
+    if (!isAddress(address)) return esc(address);
+    return '<a href="' + EXPLORER + '/address/' + esc(address.toLowerCase()) + '" target="_blank" rel="noopener noreferrer">' + esc(address) + "</a>";
+  }
+  function txLink(hash) {
+    if (!isTxHash(hash)) return esc(hash);
+    return '<a href="' + EXPLORER + '/tx/' + esc(hash.toLowerCase()) + '" target="_blank" rel="noopener noreferrer">' + esc(hash) + "</a>";
+  }
+
+  // ---- tabs --------------------------------------------------------------
+  function selectTab(name) {
+    const inspect = name === "inspect";
+    $("#tab-btn-inspect").setAttribute("aria-selected", String(inspect));
+    $("#tab-btn-verify").setAttribute("aria-selected", String(!inspect));
+    $("#pane-inspect").hidden = !inspect;
+    $("#pane-verify").hidden = inspect;
+  }
+  $("#tab-btn-inspect").addEventListener("click", () => selectTab("inspect"));
+  $("#tab-btn-verify").addEventListener("click", () => selectTab("verify"));
+
+  // ---- evidence extras ---------------------------------------------------
+  function extraEvidence(claim) {
+    const ev = claim.evidence;
+    if (!ev || typeof ev !== "object") return "";
+    if (claim.id === "top10_concentration" && Array.isArray(ev.top10) && ev.top10.length) {
+      const rows = ev.top10.map((h, i) =>
+        "<tr><td>" + (i + 1) + '</td><td class="mono">' + addressLink(h.address) + '</td><td class="num">' + esc(h.sharePct) + "%</td></tr>"
+      ).join("");
+      const ex = ev.excluded || {};
+      const exRows = ["poolManager", "ponsLocker", "dead"].filter((k) => ex[k]).map((k) =>
+        '<tr><td class="mono">' + esc(ex[k].label || k) + '</td><td class="mono">' + addressLink(ex[k].address) + '</td><td class="num">' + esc(ex[k].sharePct) + "%</td></tr>"
+      ).join("");
+      return (
+        '<table aria-label="Top eligible holders"><thead><tr><th>#</th><th>Holder (pools / locker / burn excluded)</th><th style="text-align:right">Share of supply</th></tr></thead><tbody>' +
+        rows + "</tbody></table>" +
+        (exRows ? '<table aria-label="Excluded balances"><thead><tr><th>Excluded balance</th><th>Address</th><th style="text-align:right">Share</th></tr></thead><tbody>' + exRows + "</tbody></table>" : "")
+      );
+    }
+    return "";
+  }
+
+  // ---- render ------------------------------------------------------------
+  function renderTrace(trace) {
+    lastTrace = trace;
+    const isToken = trace.subjectType === "token";
+    const subjectHtml = isToken
+      ? '<a href="' + EXPLORER + '/address/' + esc(trace.subject) + '" target="_blank" rel="noopener noreferrer">' + esc(trace.subject) + "</a>"
+      : txLink(trace.subject);
+
+    let attestation = '<div class="attest"><strong>attestation:</strong> none — unsigned trace</div>';
+    if (trace.attestation) {
+      const a = trace.attestation;
+      attestation =
+        '<div class="attest"><strong>attestation:</strong> ' + esc(a.algorithm) + " · signature " + esc(a.signature.slice(0, 22)) + "…<br>" +
+        "<strong>signer key:</strong> " + esc(a.signer.keyFingerprint) + " (" + esc(a.signer.keySource) + ")<br>" +
+        "<strong>identity:</strong> " + esc(a.signer.identity) + "<br>" +
+        "<strong>payload sha256:</strong> " + esc(a.payloadHash) + "</div>";
+    }
+
+    const claimsHtml = (trace.claims || []).map((claim) => {
+      const icon = STATUS_ICON[claim.status] || "·";
+      return (
+        '<article class="claim ' + esc(claim.status) + '">' +
+          '<div class="claim-top"><span class="badge ' + esc(claim.status) + '">' + icon + " " + esc(claim.status) + '</span><span class="claim-id">' + esc(claim.id) + "</span></div>" +
+          '<p class="question">' + esc(claim.question) + "</p>" +
+          '<p class="answer">' + esc(claim.answer) + "</p>" +
+          extraEvidence(claim) +
+          '<div class="source">source: ' + esc(claim.source?.name || "unknown") + (claim.source?.url ? " — " + esc(claim.source.url) : "") + " @ " + esc(claim.retrievedAt) + "</div>" +
+          (claim.evidence ? "<details><summary>Evidence (JSON)</summary><pre>" + esc(JSON.stringify(claim.evidence, null, 2)) + "</pre></details>" : "") +
+        "</article>"
+      );
+    }).join("");
+
+    const limitations = (trace.limitations || []).length
+      ? '<div class="limitations"><h3>Limitations</h3><ul>' + trace.limitations.map((l) => "<li>" + esc(l) + "</li>").join("") + "</ul></div>"
+      : "";
+
+    const s = trace.summary || {};
+    return (
+      '<div class="trace">' +
+        '<div class="trace-head">' +
+          '<div class="trace-top"><h2 class="trace-title">' + (isToken ? "Token Trace" : "Transaction Trace") + '</h2><span class="chip">' + esc(trace.status) + "</span></div>" +
+          '<div class="subject">' + esc(trace.task) + " · " + subjectHtml + "</div>" +
+          '<div class="counts">' +
+            '<span class="count confirmed"><b>' + esc(s.confirmed ?? 0) + "</b> confirmed</span>" +
+            '<span class="count failed"><b>' + esc(s.failed ?? 0) + "</b> failed</span>" +
+            '<span class="count unverifiable"><b>' + esc(s.unverifiable ?? 0) + "</b> unverifiable</span>" +
+            '<span class="count">' + esc(s.pending ?? 0) + " pending</span>" +
+          "</div>" +
+          attestation +
+          '<div class="source" style="margin-top:10px">trace ' + esc(trace.traceId) + " · " + esc(trace.agent?.name || "Andtrinx Tracer") + " v" + esc(trace.agent?.version || "0.1.0") + " · created " + esc(trace.createdAt) + " · " + (isToken ? '<a href="' + EXPLORER + "/address/" + esc(trace.subject) + '" target="_blank" rel="noopener noreferrer">view on explorer</a>' : '<a href="' + EXPLORER + "/tx/" + esc(trace.subject) + '" target="_blank" rel="noopener noreferrer">view on explorer</a>') + "</div>" +
+        "</div>" +
+        '<div class="claims">' + claimsHtml + "</div>" +
+        '<div class="trace-actions"><button class="ghost" type="button" id="copy-trace">Copy JSON Trace</button><button class="ghost" type="button" id="download-trace">Download JSON</button></div>' +
+        limitations +
+      "</div>"
+    );
+  }
+
+  function wireTraceActions() {
+    const copyBtn = $("#copy-trace");
+    const dlBtn = $("#download-trace");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(JSON.stringify(lastTrace, null, 2));
+          copyBtn.textContent = "Copied ✓";
+        } catch {
+          copyBtn.textContent = "Copy failed — use Download";
+        }
+        setTimeout(() => { copyBtn.textContent = "Copy JSON Trace"; }, 1800);
+      });
+    }
+    if (dlBtn) {
+      dlBtn.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(lastTrace, null, 2) + "\n"], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "andtrinx-trace-" + String(lastTrace.traceId || "trace").slice(0, 8) + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    }
+  }
+
+  function showLoading(text) {
+    resultEl.innerHTML = '<div class="loading"><span class="spinner" aria-hidden="true"></span><span>' + esc(text) + "</span></div>";
+  }
+  function showError(message) {
+    resultEl.innerHTML = '<div class="error"><strong>Error:</strong> ' + esc(message) + "</div>";
+  }
+  function showTrace(trace) {
+    resultEl.innerHTML = renderTrace(trace);
+    wireTraceActions();
+    resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // ---- inspect -----------------------------------------------------------
+  $("#inspect-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const address = $("#token-address").value.trim();
+    if (!isAddress(address)) { showError("Enter a 0x-prefixed 40-hex-character token address."); return; }
+    const btn = $("#inspect-btn");
+    btn.disabled = true;
+    showLoading("Reading Robinhood Chain + market data. The holder scan can take 15–40 seconds on the free public RPC…");
+    try {
+      const res = await fetch("/api/inspect?address=" + encodeURIComponent(address));
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "request failed (" + res.status + ")");
+      showTrace(data);
+    } catch (err) {
+      showError(err.message || String(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $$('[data-fill-address]').forEach((b) => b.addEventListener("click", () => {
+    $("#token-address").value = b.getAttribute("data-fill-address");
+    $("#token-address").focus();
+  }));
+
+  // ---- verify ------------------------------------------------------------
+  const SAMPLES = {
+    native: {
+      txHash: "0xecaf9ed25764b84e123383458f738cb844d768b821d19c7b4ed090ece4ea4096",
+      token: "",
+      recipient: "0x1cbaf24d53fe930fce8eff149fa797d2611da149",
+      minAmount: "0.05",
+    },
+    erc20: {
+      txHash: "0xe3043dcb549ccc8dd070a6187344ba7f569ebe4374fa1275b4efadc408572051",
+      token: "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+      recipient: "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+      minAmount: "100000",
+    },
+  };
+  $$('[data-sample]').forEach((b) => b.addEventListener("click", () => {
+    const s = SAMPLES[b.getAttribute("data-sample")];
+    $("#verify-tx").value = s.txHash;
+    $("#verify-token").value = s.token;
+    $("#verify-recipient").value = s.recipient;
+    $("#verify-min").value = s.minAmount;
+  }));
+
+  $("#verify-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const txHash = $("#verify-tx").value.trim();
+    const token = $("#verify-token").value.trim();
+    const recipient = $("#verify-recipient").value.trim();
+    const minAmount = $("#verify-min").value.trim();
+    if (!isTxHash(txHash)) { showError("Enter a 0x-prefixed 64-hex-character transaction hash."); return; }
+    if (token && !isAddress(token)) { showError("Token address must be 0x-prefixed 40-hex-character EVM address."); return; }
+    if (recipient && !isAddress(recipient)) { showError("Recipient must be 0x-prefixed 40-hex-character EVM address."); return; }
+    if (minAmount && !/^\d+(\.\d+)?$/.test(minAmount)) { showError("Minimum amount must be a positive decimal number."); return; }
+    const payload = { txHash };
+    if (token) payload.token = token;
+    if (recipient) payload.recipient = recipient;
+    if (minAmount) payload.minAmount = minAmount;
+    const btn = $("#verify-btn");
+    btn.disabled = true;
+    showLoading("Reading transaction receipt and Transfer logs…");
+    try {
+      const res = await fetch("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "request failed (" + res.status + ")");
+      showTrace(data);
+    } catch (err) {
+      showError(err.message || String(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

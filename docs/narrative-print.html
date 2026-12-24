@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Andtrinx — Founding Narrative v1</title>
+<style>
+  @page { margin: 20mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #111; line-height: 1.5; font-size: 10.5pt; margin: 0; }
+  .cover { border-bottom: 3px solid #111; padding-bottom: 14px; margin-bottom: 18px; }
+  .kicker { letter-spacing: 3px; text-transform: uppercase; font-size: 8.5pt; color: #555; margin: 0 0 6px; }
+  h1 { font-size: 30pt; margin: 0 0 2px; letter-spacing: -0.5px; }
+  .sub { font-size: 12pt; color: #333; margin: 4px 0 0; }
+  .meta { font-size: 8.5pt; color: #666; margin-top: 8px; }
+  h2 { font-size: 14pt; margin: 20px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #ddd; page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12px 0 4px; page-break-after: avoid; }
+  p { margin: 5px 0; }
+  ul, ol { margin: 5px 0 8px 20px; padding: 0; }
+  li { margin: 3px 0; }
+  blockquote { border-left: 3px solid #111; margin: 8px 0; padding: 6px 12px; background: #f5f5f5; font-size: 10pt; white-space: pre-line; }
+  .box { border: 1px solid #bbb; background: #fafafa; padding: 9px 12px; margin: 10px 0; border-radius: 4px; page-break-inside: avoid; }
+  .warn { border-left: 3px solid #111; background: #f2f2f2; padding: 8px 12px; margin: 10px 0; font-size: 9.5pt; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 9.5pt; }
+  th, td { border: 1px solid #ccc; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  code { font-family: Consolas, monospace; background: #eee; padding: 1px 4px; border-radius: 3px; font-size: 9pt; }
+  .no-break { page-break-inside: avoid; }
+  footer { margin-top: 22px; border-top: 1px solid #ccc; padding-top: 8px; font-size: 8.5pt; color: #666; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <p class="kicker">Founding Narrative · v1 · Single Source of Truth</p>
+  <h1>Andtrinx</h1>
+  <p class="sub">The verifiable work layer for AI agents.</p>
+  <p class="meta">Working name and ticker reserved (not deployed). Target: Robinhood Chain (chain ID 4663). Public product reveal: 2 January 2027. Prepared 24 December 2026.</p>
+</div>
+
+<div class="warn"><b>Note for any AI or collaborator reading this document:</b> this is the single source of truth for the Andtrinx brand, product scope and permitted public claims. Do not invent metrics, partnerships, integrations, prices, users or revenue. Do not promise token appreciation, yields, buybacks or guaranteed burns. If a claim is not in this document, do not make it. The token is not deployed and may never be; any mention of <code>$ANDRX</code> describes a reserved ticker and a candidate design only.</div>
+
+<h2>1. Identity</h2>
+<table>
+  <tr><th style="width:28%">Field</th><th>Value</th></tr>
+  <tr><td>Name</td><td>Andtrinx</td></tr>
+  <tr><td>Ticker (reserved, not deployed)</td><td>$ANDRX</td></tr>
+  <tr><td>Chain</td><td>Robinhood Chain — chain ID 4663; testnet 46630; ETH gas; USDG stablecoin</td></tr>
+  <tr><td>Launchpad (only if/when a token is justified)</td><td>Pons V2</td></tr>
+  <tr><td>Category</td><td>AI task-execution network — verifiable on-chain work for agents</td></tr>
+  <tr><td>One-liner</td><td>Andtrinx is an AI task-execution network where every completed job ships with a receipt: a signed report and the on-chain evidence to check it.</td></tr>
+  <tr><td>Taglines</td><td>"Proof, not promises." · "Every agent action, traceable." · "Agents that show their receipts."</td></tr>
+  <tr><td>Origin of the name (internal)</td><td>Andtrinx ≈ "and trace" + "matrix" — a network where agent work leaves a trace. $ANDRX reads as "And-RX" (receipt).</td></tr>
+</table>
+<p><b>Ticker safety notes:</b> zero exact-name collisions were found at time of search. <code>$ANDX</code> is a live US trademark owned by ANDX US in crypto/software/financial classes and a licensed exchange exists at andx.ai — avoid. <code>ANTRIX</code>/<code>$ATRX</code>/<code>$ANTRX</code> are used by existing tokens and validators. Anything <code>$ANT*</code> collides with Anthropic tokenized stock, which is live and heavily traded on Robinhood Chain. Never publish the ticker publicly before a contract address exists — ticker squatters deploy first.</p>
+
+<h2>2. The problem</h2>
+<p>AI agents have become excellent at <i>sounding</i> finished. They say "done", "checked", "verified", and "sent" without anyone being able to confirm it happened. In crypto this is worse than useless: trading decisions, due-diligence reports and community claims are built on outputs nobody can audit.</p>
+<p>On Robinhood Chain alone, traders already pay attention to — and argue over — whether a token's liquidity is locked, who holds the supply, whether claimed payments reached a treasury, whether a "verified builder" actually ships. Today that work is manual, inconsistent, and buried in screenshots.</p>
+<p><b>Andtrinx exists to make agent work checkable.</b> Not a chatbot that talks about work. A network where work is executed through real tools, and the result is recorded as confirmed, failed, or unverifiable — with the evidence attached.</p>
+
+<h2>3. What Andtrinx is (plain version)</h2>
+<ol>
+  <li>A user or protocol assigns a task with a clear, checkable answer.</li>
+  <li>A <b>Tracer</b> (an Andtrinx agent) plans the task, calls the tools needed to answer it, and pulls its facts from live sources (Robinhood Chain RPC, explorer, market data).</li>
+  <li>The result is written as a <b>Trace</b>: a signed, timestamped report where every claim links to its source and a transaction hash where one exists.</li>
+  <li>Every step carries an explicit state: <code>planned</code> → <code>attempted</code> → <code>confirmed</code> / <code>failed</code> / <code>unverifiable</code>. Nothing is shown as "done" until a source confirms it.</li>
+  <li>At launch, Andtrinx publishes only aggregate, privacy-preserving activity: task counts, status breakdown, and the public tx hashes that back confirmed results. No personal data, no invented numbers.</li>
+</ol>
+<p><b>First Tracer (the only one shipping on day one):</b> on-chain diligence for Robinhood Chain tokens and claims — for example LP lock status, top-holder concentration, owner/permission checks, contract red flags, and whether a project's claimed payment or burn actually landed at the stated address.</p>
+<p>Everything else — the broader task network, user-created agents, paid bounties — comes after the first Tracer works and people use it.</p>
+
+<h2>4. Why now / why this chain</h2>
+<ul>
+  <li><b>Robinhood Chain</b> (Arbitrum L2 on Ethereum, ETH gas, Blockscout explorer) has a live, fast-growing token ecosystem with a real due-diligence culture: HEY Research, BeforeApe, Larpcheck, PocketCoin, FomoLens.</li>
+  <li>The infrastructure for verifiable agents already exists here: <b>ERC-8004</b> identity and reputation registries, <b>x402 + USDG</b> payments, <b>Memoria</b> signed memory, <b>TOLLA</b> payment gateways, <b>AIDEN</b> agent directories.</li>
+  <li><b>Lessons from NOMAD and MEMORIA:</b> shipped code, on-chain receipts and verifiable payments created attention, but tiny paid usage (about 380K $MEMORIA in early payments) and about 2.45 ETH of creator fees moved out showed that payment-only utility is not enough. Demand must come from people needing the work done.</li>
+</ul>
+
+<h2>5. The token question (honest version)</h2>
+<p><b>Andtrinx can launch without a token. If a token is ever launched, it must earn its place.</b> Candidate role for <code>$ANDRX</code> — only after real usage and only with legal and security review:</p>
+<ul>
+  <li><b>Post a task or bounty</b> in <code>$ANDRX</code> (optionally alongside USDG via x402).</li>
+  <li><b>Mint a Tracer</b> for a fixed fee, modelled on NOMAD's published design: $5 in token, 20% burned, 80% treasury. Not yet a promise — a candidate.</li>
+  <li><b>Pay for signed Traces / credits</b>; basic public checks stay free or USDG-priced.</li>
+  <li><b>Stake for task escrow</b>, refunded on confirmed completion.</li>
+  <li><b>Treasury-funded developer bounties</b> for new verifiers and tools, each payout published as a tx hash.</li>
+</ul>
+<p><b>Not promised, ever:</b> price appreciation, staking yield, revenue share, buybacks on a schedule, or that burns raise price.</p>
+
+<h2>6. Principles (non-negotiable)</h2>
+<ul>
+  <li>No fake AI activity. No fake users. No fabricated transactions, revenue, or partnerships.</li>
+  <li>No product claim without a source, a timestamp, and a status.</li>
+  <li>Basic functionality stays usable without holding a token.</li>
+  <li>Purchases, transfers and any spend require explicit user approval and enforced caps.</li>
+  <li>A burn is permanent supply removal, not a demand mechanism. Treasury, revenue, liquidity and volume are always reported separately.</li>
+  <li>Nothing ships as "verified" because we say so — if a check cannot run, it is reported as <code>unverifiable</code>, not passed.</li>
+</ul>
+
+<h2>7. What ships on 2 January 2027 (product reveal — not a token promise)</h2>
+<div class="box no-break">
+<h3>In scope</h3>
+<ul>
+  <li>Public website with the Andtrinx narrative, Tracer demo, docs, and status legend.</li>
+  <li>One Tracer: on-chain diligence on Robinhood Chain, exposed as an MCP server plus a simple web demo.</li>
+  <li>Free read-only demo key anyone can test without a wallet.</li>
+  <li>Trace format with <code>planned / attempted / confirmed / failed / unverifiable</code> states and source / tx-hash evidence.</li>
+  <li>Public repo (licence, README, tests, real commit history).</li>
+  <li>ERC-8004 agent identity on Robinhood Chain testnet (46630).</li>
+  <li>X account, pinned thread, public roadmap showing what is and isn't done.</li>
+</ul>
+</div>
+<div class="box no-break">
+<h3>Out of scope for 2 January</h3>
+<ul>
+  <li>Token deployment, presale, airdrop, points.</li>
+  <li>Contracts holding user funds. Any checkout or purchasing.</li>
+  <li>A general-purpose task marketplace, user-created agents, bounties.</li>
+  <li>Discord/community management, paid marketing.</li>
+</ul>
+</div>
+<p><b>Token launch rule:</b> only if contracts, legal review, liquidity arrangements and security checks are genuinely ready. The date never overrides that.</p>
+
+<h2>8. Copy guidelines</h2>
+<p><b>We say:</b> Tracer, Trace, receipt, evidence, status, source, timestamp, confirmed, unverifiable, planned.<br>
+<b>We never say:</b> "guaranteed", "risk-free", "audited" (unless it is), "partnership" (unless signed), "autonomous profit", "AI that never fails", "verified" for unverified checks, or any price/target talk.</p>
+<h3>X bio (draft)</h3>
+<blockquote>Verifiable work layer for AI agents. Tracers do real on-chain research and show their receipts. Built on Robinhood Chain. Product reveal Jan 2, 2027.</blockquote>
+<h3>60-second pitch</h3>
+<blockquote>AI agents say "done" and nobody checks. Andtrinx is a task-execution network for verifiable work: a Tracer runs real on-chain diligence for Robinhood Chain tokens, and returns a signed Trace where every claim has a source and a tx hash — marked confirmed, failed, or unverifiable. Free to test. No token until the product earns one.</blockquote>
+<h3>Pinned thread (draft)</h3>
+<blockquote>1. Introducing Andtrinx — the verifiable work layer for AI agents, built on Robinhood Chain. Product reveal Jan 2, 2027.
+2. The problem: agents say "done" without proof. In crypto that's how people get hurt.
+3. What a Tracer does: runs real checks through real tools — LP lock, holder spread, owner permissions, whether a claimed payment actually landed.
+4. Every Trace ships with a status: planned, attempted, confirmed, failed, or unverifiable — plus the evidence. No source, no claim.
+5. What we're shipping Jan 2 (and what we're not): free Tracer demo, public repo, docs. No token. No promises. Everything verifiable in the repo.</blockquote>
+
+<h2>9. Open items</h2>
+<ul>
+  <li>Final PFP/cover visual review against "trace / receipt" positioning (cover currently carries "Build · Automate · Earn" and "Earn Rewards" — consider replacing with "Verify the work · Show the receipt · Build in public").</li>
+  <li>Confirm <code>andtrinx.xyz</code> / <code>.com</code>, <code>@andtrinx</code>, GitHub org; run USPTO Classes 9/36/42/35 check before spending on branding.</li>
+  <li>Re-check Pons/Fomo ticker collision on launch day.</li>
+  <li>Lock the 9-day schedule and assign each task.</li>
+</ul>
+
+<footer>Andtrinx — Founding Narrative v1 · 24 December 2026 · Internal working document. Not financial advice. The token is not deployed; nothing here is a promise of token launch, price, yield or burn.</footer>
+</body>
+</html>
