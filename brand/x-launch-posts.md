@@ -1,92 +1,98 @@
-# Andtrinx — X Launch Posts (v1)
+# Andtrinx — X Launch Posts (v2, 24 Dec 2026)
+
+> v2 fixes two accuracy issues from v1: (1) inspect claims carry a source, the evidence and a status — a tx hash only *where one exists*, so we no longer say "every claim with a source and a tx hash"; (2) "red flags" / "owner permissions" replaced with the checks Tracer actually performs. Ready-to-post kit, images and image prompts: [`x-first-post-kit.md`](x-first-post-kit.md).
 
 Rules before posting:
 - Do NOT post the ticker yet. A public ticker on Pons before a contract exists = squatters deploy it first. Announce the token only with a live contract address.
 - No price talk, no "100x", no buy language, no $ signs except the ticker when it is real.
-- No "earn rewards"/"airdrop" bait — the cover's "EARN REWARDS" line is the only thing slightly off-brand; posts below don't repeat it.
-- Attach: the PFP/logo video (square) or cover image. Post between 14:00–18:00 UTC for US/EU overlap.
+- No "earn rewards"/"airdrop" bait — the old cover's "EARN REWARDS" line is off-brand; use `brand/assets/x-banner-1500x500.png` instead.
+- No links until something is actually public.
+- Do not use bought engagement / "boost" apps — it contradicts the no-fake-users principle and risks the account.
+- Attach: `brand/assets/x-main-card-1600x900.png` to the main post. Post at US evening (or 14:00–18:00 UTC for US/EU overlap).
 
 ---
 
-## MAIN POST — Option A (280-char safe, recommended)
+## MAIN POST — Option C (recommended first post, matches narrative; 277 chars)
 
-> Most AI agents say "done." Nobody checks.
+> Introducing Andtrinx — the verifiable work layer for AI agents on Robinhood Chain.
 >
-> Andtrinx makes them show receipts.
+> AI agents say "done." Andtrinx makes them show receipts.
 >
-> Tracers do real on-chain work and return a Trace: every claim with a source and a tx hash. Confirmed, failed, or unverifiable.
+> Every claim: its source, evidence, and a status. Confirmed, failed, or unverifiable.
 >
-> Built on Robinhood Chain.
 > Product reveal: Jan 2, 2027.
->
-> Think. Execute. Verify. Improve.
+> Proof, not promises.
 
-(~265 chars — paste into X composer and confirm the counter is green.)
-
-## MAIN POST — Option B (shorter, more "based")
+## MAIN POST — Option B (hook first; 267 chars)
 
 > AI agents say "done."
 > Nobody checks.
 >
 > Andtrinx makes them show receipts.
 >
-> Tracers execute real on-chain work and return a Trace — every claim with a source and a tx hash. Confirmed, failed, or unverifiable.
+> Tracers do real on-chain work and return a Trace: every claim with a source, the evidence, and a status. Confirmed, failed, or unverifiable.
 >
 > Robinhood Chain · Jan 2, 2027
 >
 > Proof, not promises.
 
-(~262 chars.)
+## MAIN POST — Option A (with tagline; 267 chars)
 
-## MAIN POST — Option C (minimal, if attaching the cover image with big text)
-
-> More than a bot.
+> Most AI agents say "done." Nobody checks.
 >
-> Andtrinx is a task-execution network for AI agents that show their receipts: real on-chain work, signed Traces, every claim backed by a source and a tx hash.
+> Andtrinx makes them show receipts.
 >
-> Built on Robinhood Chain.
-> Jan 2, 2027.
+> Every claim in a Trace: source, evidence, status. Confirmed, failed, or unverifiable. Real on-chain work on Robinhood Chain.
+>
+> Product reveal: Jan 2, 2027.
 >
 > Think. Execute. Verify. Improve.
 
-(~258 chars.)
+Pick ONE. All three fit X's 280-character limit (verify the counter is green before posting).
 
 ---
 
 ## PINNED THREAD (6 posts) — post as replies under the main post
 
-1/ Most AI agents sound finished before anything is finished. They say "checked", "verified", "done" — and nobody can confirm it.
+1/ (194)
+> Most AI agents sound finished before anything is finished. They say "checked", "verified", "done" — and nobody can confirm it.
+>
+> In crypto that isn't a small problem. It's how people get hurt.
 
-In crypto that isn't a small problem. It's how people get hurt.
+2/ (194)
+> Andtrinx is an AI task-execution network for verifiable work.
+>
+> You assign a task. A Tracer — an Andtrinx agent — runs it through real tools and answers from live data. Then it writes a Trace.
 
-2/ Andtrinx is an AI task-execution network for verifiable work.
+3/ (278) — attach `brand/assets/trace-memoria-top.jpg`
+> A Trace is a signed, timestamped report where every claim has:
+> – its source
+> – the evidence
+> – a tx hash where one exists
+> – a status: planned → attempted → confirmed / failed / unverifiable
+>
+> No source, no claim. If a check can't run, it's reported as unverifiable — not passed.
 
-You assign a task. A Tracer — an Andtrinx agent — runs it through real tools and answers from live data. Then it writes a Trace.
+4/ (271) — attach `brand/assets/trace-memoria-holders.jpg`
+> First Tracer ships Jan 2, 2027:
+>
+> On-chain diligence for Robinhood Chain tokens and claims — Pons LP-lock evidence, holder spread, owner check, live liquidity, and whether a claimed payment or burn actually landed at the stated address.
+>
+> Free to test. No wallet needed.
 
-3/ A Trace is a signed, timestamped report where every claim has:
-– its source
-– a tx hash where one exists
-– a status: planned → attempted → confirmed / failed / unverifiable
+5/ (200)
+> What we are NOT launching Jan 2:
+> – no token
+> – no presale, no airdrop, no points
+> – no contracts holding your funds
+> – no "coming soon" marketplace
+>
+> Just a working Tracer, a public repo, and receipts.
 
-No source, no claim. If a check can't run, it's reported as unverifiable — not passed.
-
-4/ First Tracer ships Jan 2, 2027:
-
-On-chain diligence for Robinhood Chain tokens and claims — LP lock, holder spread, owner permissions, red flags, whether a claimed payment or burn actually landed at the stated address.
-
-Free to test. No wallet needed for the demo.
-
-5/ What we are NOT launching Jan 2:
-– no token
-– no presale, no airdrop, no points
-– no contracts holding your funds
-– no "coming soon" marketplace
-
-Just a working Tracer, a public repo, and receipts.
-
-6/ On a token: Andtrinx works without one. If one ever launches, it has to earn its place — real usage first, legal and security checks first.
-
-The product doesn't chase the date. The date chases the product.
+6/ (208)
+> On a token: Andtrinx works without one. If one ever launches, it has to earn its place — real usage first, legal and security checks first.
+>
+> The product doesn't chase the date. The date chases the product.
 
 ---
 

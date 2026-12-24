@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Andtrinx — PFP crop 1254×1254</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1254px; height: 1254px; overflow: hidden; background: #050506; }
+  .crop {
+    position: relative; width: 1254px; height: 1254px; overflow: hidden;
+    background: #050506 url("assets/pfp.png") no-repeat;
+    background-size: 1944px 1944px;
+    background-position: -416px -212px;
+  }
+  /* Hide the wordmark (starts ~y=1043) while keeping the whole A mark inside a circular crop. */
+  .fade {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(5,5,6,0) 990px, #050506 1030px);
+  }
+</style>
+</head>
+<body>
+  <div class="crop"><div class="fade"></div></div>
+</body>
+</html>

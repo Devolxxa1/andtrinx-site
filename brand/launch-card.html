@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Andtrinx — launch card 1600×900</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; background: #050506; }
+  body {
+    position: relative;
+    color: #ececef;
+    font-family: "Segoe UI", "Inter", Arial, sans-serif;
+    background:
+      radial-gradient(1100px 520px at 73% -12%, rgba(214, 218, 232, 0.24), transparent 62%),
+      radial-gradient(760px 420px at 8% 108%, rgba(150, 155, 175, 0.10), transparent 70%),
+      #050506;
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(1100px 700px at 50% 40%, #000 25%, transparent 82%);
+    -webkit-mask-image: radial-gradient(1100px 700px at 50% 40%, #000 25%, transparent 82%);
+  }
+  .vignette { position: absolute; inset: 0; box-shadow: inset 0 0 220px 60px rgba(0,0,0,0.85); }
+
+  .top { position: absolute; top: 54px; left: 84px; right: 84px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .mark {
+    width: 46px; height: 46px; border-radius: 11px;
+    background: linear-gradient(145deg, #f4f4f7 0%, #9b9ba6 42%, #3a3a44 62%, #dedee4 100%);
+    color: #08080a; font-weight: 900; font-size: 26px; display: grid; place-items: center;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.2), 0 10px 30px rgba(0,0,0,0.6);
+  }
+  .word { font-weight: 800; letter-spacing: 0.26em; font-size: 20px; }
+  .meta { font-family: Consolas, "Courier New", monospace; font-size: 15px; letter-spacing: 0.18em; color: #8f8f9b; }
+  .meta b { color: #cfcfd8; font-weight: 600; }
+
+  .hero { position: absolute; left: 84px; right: 84px; top: 196px; }
+  .kicker { font-family: Consolas, "Courier New", monospace; font-size: 15px; letter-spacing: 0.26em; color: #8f8f9b; margin-bottom: 22px; }
+  h1 {
+    font-size: 148px; line-height: 0.92; letter-spacing: -0.05em; font-weight: 800;
+    background: linear-gradient(180deg, #ffffff 6%, #d2d2dc 52%, #7c7c88 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    padding-bottom: 10px;
+  }
+  .sub { margin-top: 28px; font-size: 33px; color: #c3c3cc; letter-spacing: -0.01em; }
+  .sub b { color: #ffffff; font-weight: 600; }
+
+  .chips { position: absolute; left: 84px; right: 84px; top: 648px; display: flex; gap: 16px; }
+  .chip {
+    flex: 1; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 18px 22px;
+    background: rgba(255,255,255,0.025); font-family: Consolas, "Courier New", monospace; font-size: 19px;
+    display: flex; align-items: center; gap: 12px; letter-spacing: 0.01em;
+  }
+  .chip .ic { font-size: 22px; font-weight: 700; }
+  .chip.ok { color: #a9ebc2; border-color: rgba(143,227,176,0.36); }
+  .chip.bad { color: #ffb3b3; border-color: rgba(255,155,155,0.36); }
+  .chip.unk { color: #f4d899; border-color: rgba(240,207,134,0.36); }
+  .chip small { display: block; font-size: 14px; opacity: 0.72; margin-top: 4px; letter-spacing: 0.02em; }
+
+  .foot { position: absolute; left: 84px; right: 84px; bottom: 46px; display: flex; align-items: center; justify-content: space-between; font-family: Consolas, "Courier New", monospace; font-size: 15px; color: #7e7e8a; letter-spacing: 0.08em; }
+  .foot b { color: #d9d9e1; font-weight: 600; }
+  .dot { color: #b9b9c4; }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="top">
+    <div class="brand"><span class="mark">A</span><span class="word">ANDTRINX</span></div>
+    <div class="meta"><b>ROBINHOOD CHAIN</b> · 4663</div>
+  </div>
+
+  <div class="hero">
+    <div class="kicker">VERIFIABLE WORK LAYER FOR AI AGENTS</div>
+    <h1>Proof, not<br />promises.</h1>
+    <div class="sub">AI agents say &ldquo;done.&rdquo; <b>Andtrinx makes them show receipts.</b></div>
+  </div>
+
+  <div class="chips">
+    <div class="chip ok"><span class="ic">&#10003;</span><span>confirmed<small>evidence supports the claim</small></span></div>
+    <div class="chip bad"><span class="ic">&#10007;</span><span>failed<small>evidence contradicts the claim</small></span></div>
+    <div class="chip unk"><span class="ic">?</span><span>unverifiable<small>the check could not settle it</small></span></div>
+  </div>
+
+  <div class="foot">
+    <span>PRODUCT REVEAL <b>02.01.2027</b></span>
+    <span>NO TOKEN <span class="dot">·</span> NO PRESALE <span class="dot">·</span> NO PROMISES</span>
+  </div>
+  <div class="vignette"></div>
+</body>
+</html>
