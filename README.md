@@ -145,6 +145,10 @@ keyed by address + threshold; concurrent requests share one scan). `PORT` / `HOS
 (`0.0.0.0` by default in public mode). The UI is a single self-contained HTML file: Inter, Space Grotesk and
 JetBrains Mono are embedded as `woff2` data URIs (SIL OFL 1.1, see [`web/FONT-LICENSES.md`](web/FONT-LICENSES.md)),
 and the Andtrinx emblem is embedded as WebP data URIs — no external fonts, images, CDNs or trackers.
+The page is a landing-style console in Andtrinx's dark metallic palette: a centered hero over the 3D emblem,
+pill navigation, a three-card tool picker (Inspect / Burns / Verify), a six-card saved-results grid, and a
+"how it works" band. Every `Run Tracer` button jumps to the tool and focuses its input, and every result
+scrolls into view below the sticky header.
 
 ---
 
@@ -316,7 +320,7 @@ andtrinx/
 │     ├─ inspect.mjs         Tracer v0.1 — inspect_token + holder reconstruction
 │     ├─ verify.mjs          Tracer v0.1 — verify_transfer
 │     └─ burns.mjs           Burn Tracer (agent #2) — audit_burns
-├─ web/index.html            self-contained demo UI (three tabs + saved results; embedded fonts + 3D emblem)
+├─ web/index.html            self-contained demo UI (landing layout: tool picker, saved results, how-it-works; embedded fonts + 3D emblem)
 ├─ web/FONT-LICENSES.md      SIL OFL 1.1 notices for the embedded fonts (Inter, Space Grotesk, JetBrains Mono)
 ├─ test/                     offline unit tests (incl. web-server.test.mjs) + live smoke + MCP smoke
 ├─ scripts/keygen.mjs        generate a stable Ed25519 signing key
