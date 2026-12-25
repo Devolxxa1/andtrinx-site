@@ -46,11 +46,11 @@ Shipping working code does not create users. There is no audience yet, no market
 
 The entire free stack has sharp edges we already hit in practice:
 
-- Public RPC: max 10M blocks per `eth_getLogs` query, max 10,000 logs per query, no historical `eth_getCode`, and **aggressive HTTP 429 rate limits** (running two full-history scans concurrently gets both rejected; our own Burn Tracer scans sequentially for this reason).
+- Public RPC: max 10M blocks per `eth_getLogs` query, max 10,000 logs per query, no historical `eth_getCode`, and **aggressive HTTP 429 rate limits** (running two full-history scans concurrently gets both rejected; back-to-back scans in one smoke run can exhaust the window, and `eth_call`/`eth_getLogs` can be throttled independently).
 - Blockscout explorer API returns 403 to server-side requests — we do not depend on it.
 - GeckoTerminal / DexScreener keyless APIs are rate-limited and can disagree; market figures are cached 60s.
-- Full-history scans cost 15–30 `eth_getLogs` calls and take **15–45 seconds** per token on the public RPC when it is responsive — and **several minutes under heavy 429 throttling** (a live NOMAD burn audit took about 7 minutes on 25 Dec 2026). That is acceptable for a demo and bad for a product.
-- **Mitigation now:** shared scanner, recursive splitting for dense ranges, capped exponential backoff, sequential burn scans, 30s web cache, and honest `unverifiable` instead of guesses.
+- Full-history scans cost 15–17 `eth_getLogs` calls for a plain Transfer scan (and up to ~30 in Burn Tracer's filtered fallback for dense tokens). On the public RPC they take **15–45 seconds** per token when responsive — measured 19s for MEMORIA and 22s for NOMAD after the plain-scan-first change — and **several minutes under heavy 429 throttling** (the earlier 30-query NOMAD burn audit took about 7 minutes on 25 Dec 2026). That is acceptable for a demo and bad for a product.
+- **Mitigation now:** shared scanner, plain-scan-first burn audit (filtered per-burn-address scans only as a fallback for dense tokens), recursive splitting for dense ranges, capped exponential backoff that also retries JSON-RPC-level throttling, 30s web cache, and honest `unverifiable` instead of guesses (RPC failures during metadata reads are `unverifiable`, not `failed`).
 - **Mitigation later (costs money):** dedicated archive RPC or self-hosted indexer for fast reads; only when usage justifies paying for it.
 
 ### 2.3 Identity and trust in signatures
