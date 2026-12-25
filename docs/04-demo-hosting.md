@@ -1,8 +1,9 @@
 # Public demo — limits, hosting and go-live checklist
 
-Status: **public-demo mode is built and tested locally (25 Dec 2026); nothing is hosted yet.** Deploying needs
-a GitHub push and a host account (see §3 and `docs/03-roadmap.md` §7). Until it is live, do not link to it or
-say "hosted demo is live".
+Status: **public-demo mode is built and tested locally (25 Dec 2026); source is pushed to GitHub; nothing is
+permanently hosted yet.** Deploying needs a free Render account to apply `render.yaml` (see §3 Option A and
+`docs/03-roadmap.md` §7). Until the health check passes on the host, do not link to it or say "hosted demo is
+live". The public repo is <https://github.com/Devolxxa1/andtrinx-tracer>.
 
 The demo is the same zero-dependency Node server (`src/web-server.mjs`) that powers `npm run web`, started in
 **public mode**. It serves the same single-page site (`web/index.html`: three tools, saved results, light + dark
@@ -72,16 +73,13 @@ fixed sample ids.
 
 `render.yaml` in the repo root defines a free web service with public mode and the default limits.
 
-1. Create an empty public GitHub repo (no README, no `.gitignore`) and push this repo:
-   ```bash
-   git remote add origin https://github.com/<you>/<repo>.git
-   git branch -M main
-   git push -u origin main
-   ```
-   Or, with the GitHub CLI installed: `gh repo create <repo> --public --source . --remote origin --push`.
-   Before pushing, confirm `git status` is clean and no `.env` or key file is tracked.
-2. On [Render](https://render.com): **New → Blueprint**, pick the repo, apply. Render runs
-   `node src/web-server.mjs` with `DEMO_MODE=public`, `TRUST_PROXY=1`, and its own `PORT`.
+1. Source is public at <https://github.com/Devolxxa1/andtrinx-tracer>; `main` tracks `origin/main` and `git status`
+   is clean. (For a fresh copy: create an empty public repo, `git remote add origin <url>`, `git push -u origin main`.
+   No `.env` or key file is tracked.)
+2. On [Render](https://render.com): **New → Blueprint**, pick `Devolxxa1/andtrinx-tracer`, apply (or open
+   <https://render.com/deploy?repo=https://github.com/Devolxxa1/andtrinx-tracer> while signed in). Render runs
+   `node src/web-server.mjs` with `DEMO_MODE=public`, `TRUST_PROXY=1`, and its own `PORT`; the blueprint name is
+   `andtrinx-tracer-demo`.
 3. When the deploy is green, open `https://<service>.onrender.com/api/health` → `"ok": true, "mode": "public"`.
 4. **Free instances sleep after inactivity**; the first request after a pause can take 30–60 s to wake.
    The page will load after the cold start; scans then behave normally. Say "free demo, may be slow to wake"
@@ -161,8 +159,11 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
   (below 1280 px the header hides the status pill first; below 1120 px it hides the centre nav). Contrast of
   the light theme's small labels was checked against white/paper backgrounds (saved dates, footer meta, dim
   text ≥ 4.5:1); automated 5/5 theme checks, header 11/11 widths, narrow-mobile 8/8 checks.
-- **Not done yet:** GitHub push, host deploy, HTTPS URL, custom domain. See §6. (A temporary tunnel to the
-  dev machine is only for private testing and must never be posted to X.)
+- GitHub push done (25 Dec 2026, 16:50 UTC): public repo `Devolxxa1/andtrinx-tracer`, branch `main` at
+  `55102a2` ("Add light/dark theme toggle to Tracer demo UI"), 68 tracked files. Verified via GitHub API and
+  `git ls-remote`; no remote-tracking difference (`main...origin/main`).
+- **Not done yet:** Render host deploy, HTTPS URL, custom domain. See §6. (The temporary tunnel to the dev
+  machine is only for private testing and must never be posted to X.)
 
 ---
 

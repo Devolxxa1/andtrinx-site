@@ -9,6 +9,8 @@ Andtrinx is a verification-first ecosystem: specialised agents investigating tok
 
 Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. **Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
+> **Source code:** public at **[github.com/Devolxxa1/andtrinx-tracer](https://github.com/Devolxxa1/andtrinx-tracer)** (pushed 25 Dec 2026). The free Render deploy is the next step — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md).
+
 > **Status: 25 December 2026 — working code, not a token launch.**
 > No token is deployed. No contracts hold funds. No wallet or paid API key is required.
 > Public product reveal target: **2 January 2027** (a product reveal, not a token launch). Planned order: **Tracer → ANDTRINX token → specialised agents.** The token launches after Tracer, only when contracts, legal review, liquidity and security are genuinely ready — no date promised. See [`docs/03-roadmap.md`](docs/03-roadmap.md) for the roadmap and the honest list of hard problems.
@@ -31,7 +33,7 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | Offline tests | **Passing** | `npm test` — 87 tests, ~0.7s, no network |
 | Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits) |
 | MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls all three tools; same rate-limit retry) |
-| Public demo URL / website / domain | **Not deployed** | Needs the GitHub push + a free host account (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md)); on the Jan 2 checklist |
+| Public demo URL / website / domain | **Not deployed** | Source is on GitHub; needs a free Render account to apply `render.yaml` (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md)); on the Jan 2 checklist |
 | ERC-8004 on-chain identity | Not registered | Next step on Robinhood Chain testnet (46630) |
 | Future agents (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) | **Planned — not built** | No code. Tracer v0.1 already has one-shot `liquidity_present`, `lp_locked_pons` (Pons only) and top-10 holder concentration claims. See [`docs/03-roadmap.md`](docs/03-roadmap.md) §3 |
 | `$ANDRX` token / contracts | **Not deployed** | Planned after Tracer, before the specialised agents; no date promise. No presale, no airdrop, no points |
