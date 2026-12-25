@@ -1,171 +1,424 @@
-﻿# Andtrinx Roadmap & Hard Problems
+# Andtrinx Roadmap — Ecosystem Vision, Tracer Capabilities & Hard Problems
 
 > Status: 25 December 2026. Companion to [`01-narrative.md`](01-narrative.md) and
 > [`02-tracer.md`](02-tracer.md). If code and this document disagree, code in `src/` wins.
+>
+> **Core principle: "If an agent makes a claim, it must be able to show evidence."**
+>
 > Public reveal target: **2 January 2027**. Nothing here overrides the honesty rules:
-> no invented numbers, no promised price/yield/buybacks, no "launch" claim without the thing being live.
+> no invented numbers, no promised price/yield/buybacks, no "launch" claim without the thing
+> being live, and no future agent described as built until its code and tests exist.
 
 ---
 
-## 1. Where Andtrinx actually is today (25 Dec 2026)
+## 1. The vision (target state)
 
-**Built, tested, and live against Robinhood Chain mainnet (4663):**
+**ANDTRINX is a verification-first crypto AI ecosystem.** Specialised verification agents investigate
+tokens, wallets, liquidity and crypto-related claims, and every agent produces evidence-backed reports
+through a shared proof engine. The product prioritises accuracy, transparency and verifiable results over
+the number of features or agents. We build one reliable capability at a time.
+
+Today the ecosystem is one product, **Tracer**, with two Trace-issuing identities — Tracer v0.1
+(`inspect_token`, `verify_transfer`) and Burn Tracer (`audit_burns`) — sharing the proof layer in
+`src/tracer/`. Everything else in this document is a plan, not a shipped product.
+
+---
+
+## 2. Current product: Tracer — what is actually implemented (25 Dec 2026)
+
+### 2.1 Capability audit
+
+The wider vision lists six Tracer capabilities. The table records what the code and tests confirm
+today; "Implemented" always means **v0.1 scope**, never a complete audit of the subject.
+
+| Capability | Where it lives | Status | What the code actually checks | Known gaps / not claimed |
+|---|---|---|---|---|
+| **LP-lock verification** | `inspect_token` → `lp_locked_pons` | **Partial — Pons only** | GeckoTerminal `launchpad_details.completed === true` **and** a positive `balanceOf()` at the documented Pons launch locker; reports Pons-locker and Uniswap v4 PoolManager shares | Not a generic LP-lock verifier: no locker bytecode audit, no unlock schedule/expiry, no LP-NFT ownership check, no non-Pons lockers. Completed graduation with a zero or unreadable locker balance → `unverifiable`. Permanence is per Pons documentation. |
+| **Burn Tracer** | `audit_burns` — tool and Trace `agent` identity "Andtrinx Burn Tracer" | **Implemented — v0.1 scope** | Full Transfer history from block 0 to the zero (`0x0`) and dead (`0xdead`) addresses, reconciled with live `balanceOf()`; burned raw/formatted supply and share; optional `minBurnedPct` / `--min-share` claim test | Counts only ERC-20 `Transfer` events emitted by the token contract that credit `0x0` or `0xdead`. Custom burn events, direct supply reduction, other burn wallets and later re-minting are not detected. |
+| **Holder distribution** | `inspect_token` → `top10_concentration` | **Implemented — v0.1 scope** | Rebuilds every balance from full Transfer history, reconciles with `totalSupply()` and live `balanceOf()`, excludes PoolManager / Pons locker / dead address, reports top-10 share against a fixed 25% threshold | Snapshot only. No holder-count history, deltas or large-holder accumulation/distribution tracking (that is the planned Holder Delta agent), no wallet clustering/Sybil detection. The 25% threshold is a Tracer v0.1 heuristic, not a safety line. |
+| **Contract ownership** | `inspect_token` → `ownership_renounced` | **Partial** | `owner()` returns the zero address → renounced; non-zero → active owner; revert or RPC failure → `unverifiable` with the reason stated | Only `owner()`. No proxy admin, `pendingOwner`, role-based access control (`hasRole`), timelock/multisig detection or renouncement history. A missing or reverted `owner()` does **not** mean there is no privileged control. |
+| **Liquidity checks** | `inspect_token` → `liquidity_present` | **Partial** | Whether GeckoTerminal and/or DexScreener report at least one pool with positive reserves; each source is kept separate in evidence (never blended) | Uses market-data-reported reserves, not independently verified on-chain LP positions or reserves. No lock expiry, withdrawal history or LP movement monitoring (that is the planned Liquidity Watch agent). If no pool-data source responds, the claim is `unverifiable`, even when the token lookup succeeded. |
+| **Payment verification** | `verify_transfer` | **Implemented — v0.1 scope** | One transaction: receipt success/revert, native ETH top-level value and recipient, or ERC-20 `Transfer` logs emitted by the specified token contract; optional recipient (zero/dead address = burn claim) and minimum amount | Does not inspect internal ETH transfers, bridge messages, off-chain payments or the purpose of a payment. ERC-20 `decimals()`/`symbol()` fallback to 18/`TOKEN` with a limitation when unreadable. |
+| Supporting claims | `contract_exists`, `token_metadata` (in both token Tracers) | **Implemented** | `eth_getCode` and ERC-20 `name()/symbol()/decimals()/totalSupply()` reads; RPC failures are `unverifiable`, reverts/empty results are `failed` | — |
+
+**Status legend:** **Implemented** = works against mainnet data and is covered by offline tests and a live signed
+Trace; **Partial** = works for a defined subset and states its limits; **Planned** = not built.
+
+Notes:
+
+- Burn Tracer is listed inside the Tracer product because it shares the same proof layer and interfaces.
+  It is emitted with its own tool name and Trace agent identity (`Andtrinx Burn Tracer`, task
+  `audit_burns`). Whether it is presented as a separate agent or a Tracer module is a packaging decision;
+  the capability audit does not change.
+- None of the six capabilities is a security audit of contract code, and none assesses team intent,
+  roadmap or social claims.
+
+### 2.2 What is built and verified
 
 | What | Evidence |
 |---|---|
 | Tracer v0.1 — `inspect_token` | 6 claims per token; holder balances rebuilt from full Transfer history and reconciled with `totalSupply()` + live `balanceOf()`; live Traces for MEMORIA and NOMAD in `traces/` |
 | Tracer v0.1 — `verify_transfer` | Native ETH and ERC-20 payment/burn verification; live Traces in `traces/` |
-| Burn Tracer (agent #2) — `audit_burns` | Full-history reconstruction of supply sent to `0x0` / `0xdead`, reconciled with live `balanceOf()`, optional claimed-minimum-burn test; live Traces in `traces/` |
-| Trace format + attestation | `planned / attempted / confirmed / failed / unverifiable`; Ed25519 signature over SHA-256 of canonical JSON; `verify-trace` detects tampering |
+| Burn Tracer — `audit_burns` | 6 claims; full-history reconstruction of supply sent to `0x0` / `0xdead`, reconciled with live `balanceOf()`; live Traces in `traces/` |
+| Trace format + attestation | `planned / attempted / confirmed / failed / unverifiable`; Ed25519 signature over SHA-256 of canonical JSON; `verify-trace` detects tampering; canonical ecosystem status mapping in `PROOF_STATUS` (`src/tracer/trace.mjs`) |
 | Interfaces | CLI (`inspect`, `burns`, `verify`, `verify-trace`), MCP server (3 tools), local web demo (3 tabs, zero dependencies) |
-| Tests | 64 offline unit tests (`npm test`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`) |
-| Shared scanner | `src/tracer/scan.mjs` — full-history `eth_getLogs` walk with adaptive splitting, caps, capped exponential retry/backoff |
+| Tests | 77 offline unit tests (`npm test`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`), headless-browser UI check |
+| Shared scanner | `src/tracer/scan.mjs` — full-history `eth_getLogs` walk with adaptive splitting, caps, capped exponential retry/backoff, no splitting on rate-limit errors |
 
-**Not built (do not claim as existing):**
+### 2.3 Not built (do not claim as existing)
 
-- Token contract, supply/treasury design, liquidity, presale, airdrop, points — **nothing deployed**.
+- **Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower** — no code.
+- Scheduled re-runs, notification/alert delivery, historical snapshot storage.
+- LLM research assistant, user-created agents, task/bounty network, marketplace, paid tier (x402/USDG),
+  hosted API, SLA.
+- Stable public signing identity / ERC-8004 on-chain identity for any signing key (ephemeral self-signed
+  keys are the default).
 - Public website/domain, public GitHub repo, X account assets beyond the local brand kit.
-- ERC-8004 on-chain identity for any signing key (currently ephemeral self-signed keys by default).
-- Any other Tracer/agent: no research agent, no automation/alerts, no task network, no bounties, no marketplace, no user-created agents, no LLM-driven agents.
-- Paid tier (x402/USDG), hosted API, SLA.
+- Token contract, supply/treasury design, liquidity, presale, airdrop, points, legal review, audit —
+  **nothing deployed**.
 
 ---
 
-## 2. What will prove difficult (honest list)
+## 3. Future specialised agents (planned — none built)
+
+> These are planned capabilities, not completed products. Some may eventually become modules inside
+> Tracer rather than standalone agents. Actual user demand and architecture decide.
+
+| Agent | Purpose | Status | Main building blocks needed |
+|---|---|---|---|
+| **Liquidity Watch** | Monitor token liquidity pools and changes | **Planned** — no code | Historical liquidity snapshots/comparison; on-chain LP/reserve reads; scheduled or two-block runs |
+| **Holder Delta** | Understand how token ownership changes over time | **Planned** — no code | Balance reconstruction at two blocks or snapshot storage; diff logic; thresholds tested on real tokens |
+| **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
+| **Claim Checker** | Check claims made by crypto projects against evidence | **Planned** as an agent; some checks already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
+| **Watchtower** | Monitor selected wallets and important activity | **Planned** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
+
+### A. Liquidity Watch
+
+**Purpose:** monitor a token's liquidity pools.
+
+**Planned capabilities:** liquidity changes; pool activity; liquidity withdrawals; significant liquidity
+movements; historical liquidity comparisons.
+
+**Where it stands:** today `liquidity_present` and `lp_locked_pons` are one-shot snapshots. Liquidity Watch
+would need historical liquidity data (from event logs and/or repeated market-data snapshots), comparison
+logic and clear thresholds for "significant". Some of it may land first as a Tracer module.
+
+### B. Holder Delta
+
+**Purpose:** understand how token ownership changes over time.
+
+**Planned capabilities:** holder concentration; top-holder changes; large holder accumulation; large holder
+distribution; historical holder comparisons.
+
+**Where it stands:** the shared scanner already rebuilds balances from full Transfer history at one latest
+block, and `top10_concentration` reports a single-snapshot concentration. Holder Delta needs balances at two
+blocks (or stored snapshots), diffing, and tested thresholds for "large" movements.
+
+### C. Deployer & Funding Trace
+
+**Purpose:** investigate token deployers and wallet funding relationships.
+
+**Planned capabilities:** deployer wallet identification; funding transaction tracing; related wallet
+activity; funding-source evidence; relevant wallet connections.
+
+**Hard rule:** interacting wallets are **not** assumed to have the same owner. Output states observed
+relationships ("funded by tx …", "interacted with tx …") with evidence, never an identity conclusion the
+chain data cannot prove. Contract-creation discovery also needs care because the public RPC has no historical
+`eth_getCode`.
+
+### D. Claim Checker
+
+**Purpose:** investigate claims made by crypto projects.
+
+**Example claims:** has a claimed token burn actually happened? Was a payment received? Is the claimed
+liquidity lock verifiable? Does the contract support the advertised features? Does the evidence support the
+project's announcement?
+
+**Where it stands:** planned as an agent, but several checks already exist inside Tracer and can be used
+today — `audit_burns` (burn claim, with optional claimed minimum share), `verify_transfer` (payment claim) and
+`lp_locked_pons` (Pons-graduation lock claim, Pons-only). A Claim Checker must map each claim to a check that
+can actually test it; anything else (marketing statements, roadmap promises, off-chain claims) stays
+`unverifiable` rather than being called false.
+
+### E. Watchtower
+
+**Purpose:** monitor selected blockchain wallets and important activity.
+
+**Planned capabilities:** large transfers; unusual wallet activity; important token movements; configurable
+alerts; wallet activity history.
+
+**Where it stands:** planned; requires persistent watch lists, scheduled polling (or an indexer/webhook
+feed), alert delivery, deduplication and a hosting budget. "Unusual" must be defined by deterministic,
+testable rules before it can become a claim.
+
+Each future agent, when it is actually built, must ship with: offline tests, a live sample Trace, documented
+limitations, and a public statement of what it cannot see. None of these five has code today.
+
+---
+
+## 4. Shared Proof Engine
+
+Every agent must eventually use the same evidence infrastructure. This section separates what the proof
+layer already does from what is still a target.
+
+### 4.1 What already exists (Trace schema v0.1)
+
+| Proof-engine need | Status today |
+|---|---|
+| Standardised evidence reports | **Done** — every Trace has `task`, `subject`, `subjectType`, `chain`, `agent`, `createdAt`, `finalizedAt`, `status`, `summary`, `claims[]`, `limitations[]` |
+| Per-claim evidence, answer, source and timestamp | **Done** — `id`, `question`, `status`, `answer`, `evidence`, `source`, `retrievedAt` |
+| Blockchain and block references | **Done where applicable** — chain name, chain id and explorer in every Trace; block numbers, log indices, transaction hashes and raw integer amounts in evidence where relevant |
+| Cryptographic report signing | **Done, self-signed** — Ed25519 over canonical JSON, SHA-256 payload hash, signer fingerprint; a stable key can be supplied via env var, ERC-8004 binding is not done |
+| Tamper detection | **Done** — `verify-trace` recomputes the digest and verifies the signature |
+| Known limitations | **Done** — per-Trace `limitations[]`; every claim also states failures and unknowns in its answer |
+| Consistent verification statuses | **Partial** — see §4.2; `UNAVAILABLE` is folded into `unverifiable` in v0.1 |
+| Shared chain-reading code | **Done for existing tools** — `chain.mjs` (RPC retry/backoff, ABI helpers, data-source failure classification), `scan.mjs` (full-history Transfer scanner), `attest.mjs`, `trace.mjs` |
+
+### 4.2 Status vocabulary
+
+Ecosystem-level proof statuses and their v0.1 Trace status (exported as `PROOF_STATUS` in
+`src/tracer/trace.mjs`):
+
+| Ecosystem status | Meaning | v0.1 claim status | Notes |
+|---|---|---|---|
+| **VERIFIED** | Evidence supports the claim | `confirmed` | — |
+| **FAILED** | Evidence contradicts the claim | `failed` | A finding about the subject, not a tool error |
+| **UNVERIFIED** | The check could not settle the claim | `unverifiable` | Never silently treated as passed |
+| **UNAVAILABLE** | A required source or check could not be reached or run | `unverifiable` **with the error recorded** in answer/evidence | A missing data source is **never** proof the claim is false. A separate `unavailable` status would be a schema change and is not part of v0.1 |
+
+`planned` and `attempted` are non-terminal lifecycle states inside a Trace (check defined but not run /
+no terminal observation yet); they are not ecosystem verdicts.
+
+Current failure-classification rules that implement this:
+
+- RPC/transport failures during `eth_getCode`, ERC-20 metadata, `owner()` or pool-data lookups produce
+  `unverifiable` with the error, never `failed` (evidence contradicts).
+- A successful GeckoTerminal token lookup is not evidence of liquidity; `liquidity_present` is `failed`
+  only when a pool-data source actually responded with no live pool.
+- Burn totals are `unverifiable` unless the full history scan completed and burn-address `balanceOf()`
+  reconciles.
+- Holder concentration is `unverifiable` unless log-derived balances sum to `totalSupply()` and live
+  `balanceOf()` spot checks agree.
+
+### 4.3 Gaps to close before / while adding agents (none built yet)
+
+- Split `UNAVAILABLE` into its own status field (schema v0.2 candidate with migration) while keeping the
+  rule that it is never treated as `failed`.
+- Stable public signing key and ERC-8004 identity binding, so a Trace proves who signed it.
+- Snapshot/history storage for time-based agents (Liquidity Watch, Holder Delta).
+- Scheduled execution, deduplication and alert delivery (Watchtower, scheduled audits).
+- A shared, bounded wallet/funding traversal module (Deployer & Funding Trace).
+- A per-agent release checklist: offline tests, live sample Trace, documented limitations, no regression
+  in existing tools.
+
+---
+
+## 5. What will prove difficult (honest list)
 
 Ordered roughly by how likely each is to kill the project.
 
-### 2.1 Distribution and attention — the hardest problem, and it is not code
+### 5.1 Distribution and attention — the hardest problem, and it is not code
 
-Shipping working code does not create users. There is no audience yet, no marketing budget, and no bought engagement (no "boost" apps, no fake followers). The Robinhood Chain community already has diligence tools (HEY Research, BeforeApe, Larpcheck, PocketCoin, FomoLens), so "another tool" gets ignored unless it is **visibly different** and **useful on a real question** someone is already asking.
+Shipping working code does not create users. There is no audience yet, no marketing budget, and no bought
+engagement (no "boost" apps, no fake followers). The Robinhood Chain community already has diligence tools
+(HEY Research, BeforeApe, Larpcheck, PocketCoin, FomoLens), so "another tool" gets ignored unless it is
+**visibly different** and **useful on a real question** someone is already asking.
 
-- **What makes it survivable:** post real Traces (not hype), answer real token questions with them, make every claim independently checkable, and let people run the tool themselves for free. One genuinely useful audit seen by 200 right people beats 10,000 impressions.
-- **What will not work:** posting generic "AI + crypto + token" threads and expecting usage; we should not pretend otherwise.
+- **What makes it survivable:** post real Traces (not hype), answer real token questions with them, make
+  every claim independently checkable, and let people run the tool themselves for free. One genuinely useful
+  audit seen by 200 right people beats 10,000 impressions.
+- **What will not work:** posting generic "AI + crypto + token" threads and expecting usage; we should not
+  pretend otherwise.
 
-### 2.2 Reliable data at $0
+### 5.2 Reliable data at $0
 
 The entire free stack has sharp edges we already hit in practice:
 
-- Public RPC: max 10M blocks per `eth_getLogs` query, max 10,000 logs per query, no historical `eth_getCode`, and **aggressive HTTP 429 rate limits** (running two full-history scans concurrently gets both rejected; back-to-back scans in one smoke run can exhaust the window, and `eth_call`/`eth_getLogs` can be throttled independently).
+- Public RPC: max 10M blocks per `eth_getLogs` query, max 10,000 logs per query, no historical
+  `eth_getCode`, and **aggressive HTTP 429 rate limits** (running two full-history scans concurrently gets
+  both rejected; back-to-back scans in one smoke run can exhaust the window, and `eth_call`/`eth_getLogs`
+  can be throttled independently).
 - Blockscout explorer API returns 403 to server-side requests — we do not depend on it.
 - GeckoTerminal / DexScreener keyless APIs are rate-limited and can disagree; market figures are cached 60s.
-- Full-history scans cost 15–17 `eth_getLogs` calls for a plain Transfer scan (and up to ~30 in Burn Tracer's filtered fallback for dense tokens). On the public RPC they take **15–45 seconds** per token when responsive — measured 19s for MEMORIA and 22s for NOMAD after the plain-scan-first change — and **several minutes under heavy 429 throttling** (the earlier 30-query NOMAD burn audit took about 7 minutes on 25 Dec 2026). That is acceptable for a demo and bad for a product.
-- **Mitigation now:** shared scanner, plain-scan-first burn audit (filtered per-burn-address scans only as a fallback for dense tokens), recursive splitting for dense ranges, capped exponential backoff that also retries JSON-RPC-level throttling, 30s web cache, and honest `unverifiable` instead of guesses (RPC failures during metadata reads are `unverifiable`, not `failed`).
-- **Mitigation later (costs money):** dedicated archive RPC or self-hosted indexer for fast reads; only when usage justifies paying for it.
+- Full-history scans cost 15–17 `eth_getLogs` calls for a plain Transfer scan (and up to ~30 in Burn
+  Tracer's filtered fallback for dense tokens). On the public RPC they take **15–45 seconds** per token when
+  responsive — measured 19s for MEMORIA and 22s for NOMAD after the plain-scan-first change — and **several
+  minutes under heavy 429 throttling** (the earlier 30-query NOMAD burn audit took about 7 minutes on
+  25 Dec 2026). That is acceptable for a demo and bad for a product.
+- **Mitigation now:** shared scanner, plain-scan-first burn audit (filtered per-burn-address scans only as a
+  fallback for dense tokens), recursive splitting for dense ranges, capped exponential backoff that also
+  retries JSON-RPC-level throttling, 30s web cache, and honest `unverifiable` instead of guesses — RPC
+  failures during metadata/ownership checks are `unverifiable`, pool-data source failures do not become
+  "no liquidity", and a completed graduation with an unreadable locker balance is not reported as a zero
+  balance.
+- **Mitigation later (costs money):** dedicated archive RPC or self-hosted indexer for fast reads; only when
+  usage justifies paying for it.
 
-### 2.3 Identity and trust in signatures
+### 5.3 Identity and trust in signatures
 
-Today a Trace is signed with an **ephemeral per-process key** (or a key in an env var) and the signer identity says "no on-chain identity bound". That is tamper-evident but it does **not** prove who signed.
+Today a Trace is signed with an **ephemeral per-process key** (or a key in an env var) and the signer
+identity says "no on-chain identity bound". That is tamper-evident but it does **not** prove who signed.
 
-- Needs: a stable signing key held safely (secret), then binding it to an **ERC-8004** agent identity on Robinhood Chain testnet (46630) / mainnet — which requires a wallet and a little gas.
+- Needs: a stable signing key held safely (secret), then binding it to an **ERC-8004** agent identity on
+  Robinhood Chain testnet (46630) / mainnet — which requires a wallet and a little gas.
 - Until that is done, public copy must say "self-signed" and never "identity-verified".
 
-### 2.4 Correctness across weird tokens
+### 5.4 Correctness across weird tokens
 
-Real tokens are non-standard: rebasing, reflections, fee-on-transfer, proxies, custom `burn()` events that do not send to `0x0`, privileged mint/rescue roles. A confident wrong answer is worse than "unverifiable".
+Real tokens are non-standard: rebasing, reflections, fee-on-transfer, proxies, custom `burn()` events that do
+not send to `0x0`, privileged mint/rescue roles. A confident wrong answer is worse than "unverifiable".
 
-- Current guards: every holder/burn figure is reconciled against `totalSupply()` and live `balanceOf()`; mismatches become `unverifiable`; remints after a burn are not detectable from current state alone and are stated in limitations.
-- Hard part: expanding claims (proxy upgradeability, unlock schedules, fee detection) without silently lowering the evidence bar. Each new claim needs tests against real counterexamples, not just happy-path tokens.
+- Current guards: every holder/burn figure is reconciled against `totalSupply()` and live `balanceOf()`;
+  mismatches become `unverifiable`; remints after a burn are not detectable from current state alone and are
+  stated in limitations. Ownership checks only read `owner()` and say so.
+- Hard part: expanding claims (proxy upgradeability, unlock schedules, fee detection, funding graphs) without
+  silently lowering the evidence bar. Each new claim needs tests against real counterexamples, not just
+  happy-path tokens.
 
-### 2.5 Scope creep: the narrative promises an ecosystem, the code has two agents
+### 5.5 Scope creep: the narrative promises an ecosystem; the code has one product
 
-The current brand narrative lists AI agents, automation, research and real task execution. Each of those is a product-sized project. Shipping one Tracer that works and is used is worth more than five half-built agents with impressive READMEs.
+The current narrative lists AI agents, automation, research and real task execution; each of those is a
+product-sized project, and the five future agents in §3 have no code. Shipping one Tracer that works and is
+used is worth more than five half-built agents with impressive READMEs.
 
-- **Rule:** one agent at a time, each must ship with tests, a live sample Trace, docs and limitations before the next begins.
+- **Rule:** one reliable capability at a time. Each must ship with tests, a live sample Trace, docs and
+  limitations before the next begins.
 - **Freeze features before 31 Dec 2026** so the reveal shows only things that work.
+- Future agents wait for Phase 4 feedback (§6); they are not a backlog to rush.
 
-### 2.6 The token
+### 5.6 The token
 
-An honest token launch is not a copy-paste. It needs a real utility design (what the token is actually used for), supply/treasury transparency, legal review (securities, consumer protection, marketing rules), a security review/audit of contracts, liquidity arrangements, a launch mechanism (Pons V2 was the only candidate), and protection against ticker/contract squatters.
+An honest token launch is not a copy-paste. It needs a real utility design (what the token is actually used
+for), supply/treasury transparency, legal review (securities, consumer protection, marketing rules), a
+security review/audit of contracts, liquidity arrangements, a launch mechanism (Pons V2 was the only
+candidate), and protection against ticker/contract squatters.
 
 - As of 25 Dec 2026: **none of this exists** — no contract, no audit, no legal review, no liquidity.
-- With $0 and 8 days, a Jan 2 token launch cannot be done honestly. Rushing it would break the core promise of the project.
-- **Rule:** no public ticker/contract address until a real contract is deployed; the date never overrides readiness. The token gate is in §5.
+- With $0 and 8 days, a Jan 2 token launch cannot be done honestly. Rushing it would break the core promise
+  of the project.
+- **Rule:** no public ticker/contract address until a real contract is deployed; the date never overrides
+  readiness. The token gate is in §8.
 
-### 2.7 Sustainability (money and time)
+### 5.7 Sustainability (money and time)
 
-Free hosting, free RPC and free APIs are fine for the demo, not for a service. A single founder also has limited hours; over-promising scope causes burnout and broken dates.
+Free hosting, free RPC and free APIs are fine for the demo, not for a service. A single founder also has
+limited hours; over-promising scope causes burnout and broken dates.
 
-- Path: keep the $0 stack for the reveal, measure real usage, and only then add a small paid tier (e.g. USDG via x402) or paid RPC when the demand is proven. No treasury-funded spending before a treasury exists.
+- Path: keep the $0 stack for the reveal, measure real usage, and only then add a small paid tier (e.g.
+  USDG via x402) or paid RPC when the demand is proven. No treasury-funded spending before a treasury exists.
 
-### 2.8 LLM agents: expensive and prone to confident nonsense
+### 5.8 LLM agents: expensive and prone to confident nonsense
 
-Adding a language model "brain" costs API money per call and can invent facts. Tracers are deliberately deterministic; an LLM is optional orchestration through the MCP server, not the source of truth.
+Adding a language model "brain" costs API money per call and can invent facts. Tracers are deliberately
+deterministic; an LLM is optional orchestration through the MCP server, not the source of truth.
 
-- If a research agent is ever added (Phase 4+), its output must still be a Trace with evidence for every checkable claim, and it must be labeled as an LLM-assisted step.
+- If an LLM-assisted research/orchestration step is ever added (after Phase 5), its output must still be a
+  Trace with evidence for every checkable claim, and it must be labelled as an LLM-assisted step.
 
 ---
 
-## 3. Roadmap
+## 6. Development order
 
-### Phase 0 — Foundation (done: 24–25 Dec 2026)
+Order follows the ecosystem plan: **stabilise → publish → identity and real cases → feedback → expand →
+token only when ready.** Phases 2–3 run alongside the tail of Phase 1; the 2 January reveal happens after the
+Phase 1 freeze.
 
-Narrative and brand kit; Tracer v0.1 (`inspect_token`, `verify_transfer`); Burn Tracer (`audit_burns`); shared scanner; CLI; MCP server; local web demo; 64 offline tests; live smoke tests; sample signed Traces; roadmap and docs.
+### Phase 1 — Stabilise existing Tracer and Burn Tracer (now → freeze 31 Dec 2026)
 
-### Phase 1 — Pre-reveal hardening (26–31 Dec 2026)
+Bug fixes, tests and documentation only: no new agents, no rewrites of working functionality, no mandatory
+paid APIs, free infrastructure preserved, limitations documented.
 
 | Date | Work | Needs |
 |---|---|---|
-| 26 Dec | Docs and copy synced; full offline + live smoke tests green; browser test of the 3-tab demo; commit everything | assistant |
+| 26 Dec | Capability audit, roadmap and docs synced with code; full offline tests (77), live smoke, MCP smoke and browser demo check green; commit everything | assistant |
 | 27 Dec | Publish repo on GitHub (clean history, MIT licence, README); deploy the web demo on a free host and confirm it works from another network | user accounts (GitHub, host); assistant supports deploy |
 | 28 Dec | Generate a stable signing key; register it / the agent on ERC-8004 testnet (46630); record the real identity or state clearly that it is not registered | user wallet + a little testnet ETH |
-| 29 Dec | Run both Tracers on 3–5 real Robinhood Chain tokens (include at least one `failed` and one `unverifiable` example); save Traces; draft short "how to verify a Trace" post | assistant runs, user posts |
+| 29 Dec | Run Tracer + Burn Tracer on 3–5 real Robinhood Chain tokens (include at least one `failed` and one `unverifiable` example); save Traces; draft short "how to verify a Trace" post | assistant runs, user posts |
 | 30 Dec | Collect feedback from real traders/builders; fix bugs only; no new features | user |
 | 31 Dec | Freeze. Final checklist: every public link live, every claim checkable, every X post ≤280 chars, no token promise without readiness | user + assistant |
 | 1 Jan | Buffer / rest; no launches on holidays | — |
 
-### Phase 2 — Public reveal (2 Jan 2027)
+**Phase 1 exit gate:** all tests green; README, roadmap and `02-tracer.md` agree with code; limitations
+documented; no new agent or feature merged after 31 Dec.
 
-- Publish the pinned launch thread with links to the live site, repo and real Traces.
-- Demonstrate a live audit; publish what exists and what does not (status table from README).
+### Phase 2 — Publish repository and deploy public demo (27 Dec 2026 → live at 2 Jan reveal)
+
+- Public GitHub repo with real commit history, MIT licence and README.
+- Free-hosted web demo (three tabs) with rate limiting/observability before it is promoted widely.
+- Publish the pinned launch thread on **2 Jan 2027** with links to the live site, repo and real Traces.
+- Demonstrate a live audit; publish what exists and what does not (capability audit above).
 - Answer questions with Traces, not adjectives.
 - **Do not** claim a token launch, listing, price, airdrop or points on Jan 2.
 
-### Phase 3 — Prove usage (3–31 Jan 2027)
+### Phase 3 — Stable signing identity and real-world audit cases (28 Dec 2026 → ongoing through Jan 2027)
+
+- Stable signing key held as a secret; register the agent/signing key on ERC-8004 testnet (46630) once a
+  wallet and testnet gas are available. Until registered, every Trace says self-signed / no on-chain identity
+  bound.
+- Run real audit cases on actual Robinhood Chain tokens and claims; save signed Traces, including failed and
+  unverifiable findings.
+- Fix issues found with regression tests; document each new counterexample and limitation.
+
+### Phase 4 — Gather actual user feedback and identify the most valuable capabilities (3–31 Jan 2027)
 
 - Free hosted demo with rate limiting and uptime monitoring.
-- Publish aggregate, verifiable activity only (number of Traces generated, status breakdown, links to example evidence); never invented user numbers.
+- Publish aggregate, verifiable activity only (number of Traces generated, status breakdown, links to example
+  evidence); never invented user numbers.
 - Track cost per report and what people actually ask to audit.
-- Weekly feedback loop; decide the next agent from demand.
+- Weekly feedback loop; rank the candidate capabilities in §3 by demonstrated demand and technical
+  feasibility; decide whether any should be a Tracer module instead of a separate agent.
 - If hosting/usage costs appear, evaluate a small USDG/x402 paid tier (no token required).
 
-### Phase 4 — Next Tracers (Feb 2027+, only after Phase 3 feedback)
+### Phase 5 — Expand into specialised agents, based on demand and technical feasibility (Feb 2027+)
 
-Candidates, easiest and most deterministic first — **none are built yet**:
+Only after Phase 4 evidence. Candidate capabilities (order set by feedback, not by this list):
 
-1. **Liquidity Watch Tracer** — track pool/locker balances and lock-address changes for a token over time; flags when locked liquidity or a pool position moves.
-2. **Holder Delta Tracer** — compare top-holder balances between two blocks (the scanner already rebuilds balances from full history); shows accumulation/distribution changes.
-3. **Deployer & Funding Trace** — where the deployer wallet was funded from and what else it deployed, strictly from on-chain data.
-4. **Claim Checker** — takes a project's specific numeric claims ("1% burned", "2-year LP lock") and maps each to the matching Tracer check; unresolvable claims stay `unverifiable`.
-5. **Scheduled audits / alerts** — re-run selected Traces on a schedule and publish diffs (needs hosting/cron, still no LLM required).
-6. **LLM research assistant** — optional orchestration over MCP tools with every checkable claim backed by a Trace; costs API money, so last.
-7. **Task/bounty network, user-created agents, x402/USDG payments** — only after real usage and legal clarity; this is where the original "task-execution network" narrative would actually begin.
+1. **Liquidity Watch** — pool/locker balances, withdrawals and liquidity changes over time.
+2. **Holder Delta** — top-holder and concentration changes between blocks/snapshots.
+3. **Deployer & Funding Trace** — deployer wallet, funding sources and related wallet activity, strictly from
+   on-chain evidence and without assuming common ownership.
+4. **Claim Checker** — maps specific project claims to checks that can actually test them; unresolvable
+   claims stay `unverifiable`.
+5. **Watchtower** — configurable wallet/token activity monitoring and alerts.
 
-Each of the above needs: tests (offline), a live sample Trace, documented limitations, and a public statement of what it cannot see.
+Rules for every new agent: modular and independently testable; own offline tests, live sample Trace, docs and
+limitations; no regression in Tracer or Burn Tracer; free infrastructure where practical; no mandatory paid
+API without approval. An optional LLM research assistant (orchestration over MCP, claims backed by Traces,
+labelled as LLM-assisted) and any task/bounty network, user-created agents or x402/USDG payments come after
+these and only with real usage and legal clarity.
 
-### Phase 5 — Token (gated; no date promise)
+### Phase 6 — Prepare ANDTRINX token launch when requirements are satisfied (gated; no date)
 
-Only when the §5 gate is cleared. Candidate roles remain candidates, not promises (from `docs/01-narrative.md` §5): paying for tasks/bounties, minting/crediting Traces, escrow staking, treasury-funded verifier bounties. Never promised: price appreciation, yield, revenue share, scheduled buybacks, or that burns raise price.
+Only when the §8 gate is cleared. Candidate roles remain candidates, not promises (from
+`docs/01-narrative.md` §5): paying for tasks/bounties, minting a Tracer, paying for signed Traces/credits,
+escrow staking, treasury-funded verifier bounties. Never promised: price appreciation, yield, revenue share,
+scheduled buybacks, or that burns raise price.
+
+**Do not let the token launch date override product readiness.**
 
 ---
 
-## 4. Immediate next actions (owner split)
+## 7. Immediate next actions (owner split)
 
 **User:**
-1. Create/choose GitHub remote and push the local repo (or authorize assistant to prepare commands for you to authenticate).
+1. Create/choose the GitHub remote and push the local repo (or authorize the assistant to prepare commands
+   for you to authenticate).
 2. Choose free hosting for the web demo (or a tunnel) and a domain if any.
 3. Provide a wallet for ERC-8004 testnet registration (small testnet ETH for gas).
-4. Confirm the public wording on the token: "planned with no date promise" vs any specific claim — before more public posts.
+4. Confirm the public wording on the token: "planned with no date promise" vs any specific claim — before
+   more public posts.
 5. Post only live links; keep every post ≤280 chars (no blue tick).
 
 **Assistant:**
-1. Keep tests, docs and Traces in sync; support deployment/hosting; run live audits for sample tokens.
-2. Fix any bug or counterexample found during feedback, with regression tests.
+1. Keep tests, docs, roadmap and Traces in sync with code; finish Phase 1 stabilisation; fix bugs and
+   counterexamples with regression tests.
+2. Support deployment/hosting; run live audits for sample tokens.
 3. Prepare the ERC-8004 registration script/instructions once a wallet is available.
+4. Do not start any §3 agent until Phase 4 feedback says which capability is worth building.
 
 ---
 
-## 5. Token gate (all must be true before any public launch claim)
+## 8. Token gate (all must be true before any public launch claim)
 
 - [ ] Utility spec written: what the token pays for / unlocks, and why a token is needed instead of USDG.
 - [ ] Supply, allocation, treasury and emission design published (no hidden allocations, no promised returns).
@@ -180,11 +433,15 @@ Only when the §5 gate is cleared. Candidate roles remain candidates, not promis
 
 ---
 
-## 6. Anti-goals (what we refuse to do)
+## 9. Anti-goals (what we refuse to do)
 
 - Buy followers, engagement, or "boosts"; fabricate metrics, users, partnerships, revenue or audits.
 - Promise price, yield, buybacks, burns-as-price-support, or "guaranteed" anything.
-- Announce a token contract/ticker before it exists or launch a token to satisfy a date.
+- Announce a token contract/ticker before it exists or launch a token to satisfy a date; let a token launch
+  date override product readiness.
 - Ship a claim without a source, timestamp and status.
+- Describe a future agent (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker,
+  Watchtower) as built or available when it has no code.
+- Treat a missing data source as proof that a claim is false.
 - Build a generic chatbot, or contracts holding user funds for Jan 2.
 - Hide failures: `failed` and `unverifiable` findings are part of the product.

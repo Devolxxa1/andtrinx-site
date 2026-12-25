@@ -25,6 +25,19 @@ export const STATUSES = Object.freeze([
   "unverifiable",
 ]);
 
+// Ecosystem-level proof statuses (docs/03-roadmap.md §4) and how the v0.1 Trace
+// vocabulary expresses them. `UNAVAILABLE` has no separate v0.1 status: a source
+// or check that could not be reached is recorded as `unverifiable` with the error
+// in the claim's answer/evidence, so it is never mistaken for `failed` (which
+// means the evidence contradicts the claim). Splitting `UNAVAILABLE` into its own
+// status is a future schema change, not part of v0.1.
+export const PROOF_STATUS = Object.freeze({
+  VERIFIED: "confirmed",
+  FAILED: "failed",
+  UNVERIFIED: "unverifiable",
+  UNAVAILABLE: "unverifiable",
+});
+
 const TERMINAL = new Set(["confirmed", "failed", "unverifiable"]);
 
 export function createTrace({ task, subject, subjectType = "unknown", agent = null }) {

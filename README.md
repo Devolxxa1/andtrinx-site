@@ -1,11 +1,13 @@
-﻿# Andtrinx — Tracers v0.1
+# Andtrinx — Tracers v0.1
 
 **Proof, not promises.** Andtrinx is a verifiable-work layer for AI agents on Robinhood Chain. Tracers do real, read-only on-chain work and return a **Trace** where every claim has a status, an answer, evidence and a source.
 
-Two Tracers are built and tested against live Robinhood Chain data:
+Andtrinx is a verification-first ecosystem: specialised agents investigating tokens, wallets, liquidity and crypto-related claims, all producing evidence-backed reports through a shared proof engine. **Only the Tracer product exists in code today**, built and tested against live Robinhood Chain data:
 
 - **Tracer v0.1** — token diligence (`inspect_token`) and payment / burn verification (`verify_transfer`).
-- **Burn Tracer** (agent #2) — burned-supply audit (`audit_burns`): full-history burn reconstruction, reconciled against live `balanceOf()`.
+- **Burn Tracer** (agent #2, part of the Tracer product line) — burned-supply audit (`audit_burns`): full-history burn reconstruction, reconciled against live `balanceOf()`.
+
+Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. **Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
 > **Status: 25 December 2026 — working code, not a token launch.**
 > No token is deployed. No contracts hold funds. No wallet or paid API key is required.
@@ -25,12 +27,12 @@ Two Tracers are built and tested against live Robinhood Chain data:
 | CLI | **Working** | `inspect`, `burns`, `verify`, `verify-trace` |
 | MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all three tools |
 | Local web demo | **Working** | `npm run web` → http://127.0.0.1:8787 (three tabs) |
-| Offline tests | **Passing** | `npm test` — 64 tests, ~0.3s, no network |
+| Offline tests | **Passing** | `npm test` — 77 tests, ~0.4s, no network |
 | Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits) |
 | MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls all three tools; same rate-limit retry) |
 | Public website / domain | Not deployed | Use the local demo; free-host deploy is on the Jan 2 checklist |
 | ERC-8004 on-chain identity | Not registered | Next step on Robinhood Chain testnet (46630) |
-| Other Tracers (liquidity, holder delta, etc.) | Not built | Roadmap only — see [`docs/03-roadmap.md`](docs/03-roadmap.md) |
+| Future agents (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) | **Planned — not built** | No code. Tracer v0.1 already has one-shot `liquidity_present`, `lp_locked_pons` (Pons only) and top-10 holder concentration claims. See [`docs/03-roadmap.md`](docs/03-roadmap.md) §3 |
 | `$ANDRX` token / contracts | **Not deployed** | No presale, no airdrop, no points, no promises |
 
 ---
@@ -42,7 +44,7 @@ Requirements: **Node.js 20+** (developed on Node 24). Everything uses Node's bui
 ```bash
 cd andtrinx
 npm install          # only two dependencies, for the MCP server
-npm test             # offline unit tests (~0.3s, 64 tests)
+npm test             # offline unit tests (~0.4s, 77 tests)
 npm run smoke        # live end-to-end test (network; ~2–4 min, 4 checks; retries the burn scan if the RPC rate-limits)
 npm run mcp:smoke    # live MCP client test over stdio (~2–4 min, 3 tools)
 npm run trace        # inspect MEMORIA live
@@ -137,9 +139,9 @@ For a token address on Robinhood Chain (4663), Tracer records these claims:
 |---|---|---|
 | `contract_exists` | Does the address contain contract bytecode? | `eth_getCode` |
 | `token_metadata` | Is there readable ERC-20 `name`, `symbol`, `decimals`, `totalSupply`? | `eth_call` |
-| `ownership_renounced` | Does `owner()` return the zero address? | `eth_call`; a revert is reported `unverifiable`, never guessed |
-| `liquidity_present` | Is there a live pool with reported reserves? | GeckoTerminal + DexScreener free APIs |
-| `lp_locked_pons` | Did the token graduate on Pons, with liquidity held under the documented Pons lock? | GeckoTerminal launchpad metadata + on-chain balances of the Pons launch locker and Uniswap v4 PoolManager |
+| `ownership_renounced` | Does `owner()` return the zero address? | `eth_call`; a revert is reported `unverifiable` (owner() reverted/not implemented) and an RPC failure is reported `unverifiable` with the RPC error as a distinct answer — never guessed. Only `owner()` is checked; proxy admin/roles are not |
+| `liquidity_present` | Is there a live pool with reported reserves? | GeckoTerminal pools + DexScreener free APIs (market-data-reported reserves, not on-chain reserve verification). `failed` only when a pool-data source responded with no live pool; if both pool-data sources fail, `unverifiable` even when the token lookup succeeded |
+| `lp_locked_pons` | Did the token graduate on Pons, with liquidity held under the documented Pons lock? | GeckoTerminal launchpad metadata + on-chain balances of the Pons launch locker and Uniswap v4 PoolManager. **Pons only**; `confirmed` only for completed graduation with a positive locker balance; a zero or unreadable locker balance, or a failed GeckoTerminal lookup, is `unverifiable` with the actual reason |
 | `top10_concentration` | Do the top 10 non-pool, non-locker holders control **less than 25%** of supply? | Full Transfer-log reconstruction, reconciled against `totalSupply()` and live `balanceOf()` calls |
 
 **Holder scan details**
@@ -149,7 +151,7 @@ For a token address on Robinhood Chain (4663), Tracer records these claims:
 - Refuses to report concentration (`unverifiable`) if logs exceed the safety caps, full history is not reached, log-derived balances do not sum to `totalSupply()`, or a live `balanceOf()` disagrees with the log-derived balance.
 - Excludes and reports separately: **Uniswap v4 PoolManager** `0x8366a39c…43e40951` (pool liquidity, not a wallet), **Pons launch locker** `0x267444d0…574952` (locked supply, 4/49 at graduation), the **zero address**, and the **dead address** `0x…dEaD`.
 
-**LP-lock honesty:** `lp_locked_pons` is `confirmed` only when GeckoTerminal reports completed Pons graduation **and** the documented Pons launch locker actually holds a token balance. Tracer does not audit locker bytecode; permanence is per Pons documentation. This is stated in every Trace's limitations.
+**LP-lock honesty:** `lp_locked_pons` is `confirmed` only when GeckoTerminal reports completed Pons graduation **and** the documented Pons launch locker actually holds a token balance. If graduation is reported but the locker balance is zero or cannot be read (or PoolManager cannot be read), the claim is `unverifiable` with the specific reason — never "no balance" when the read merely failed. Tracer does not audit locker bytecode; permanence is per Pons documentation, and non-Pons locks are not assessed. This is stated in every Trace's limitations.
 
 ### `verify_transfer` — payments and burns
 
@@ -205,6 +207,8 @@ Example live results (25 Dec 2026, `traces/*-burns-trace.json`):
 
 A Trace is `completed` only when no claim is left `planned` or `attempted`. Every claim carries `question`, `status`, `answer`, `evidence`, `source` and `retrievedAt`.
 
+**Ecosystem proof-status mapping** (`PROOF_STATUS` in `src/tracer/trace.mjs`): `confirmed` = **VERIFIED**, `failed` = **FAILED**, `unverifiable` = **UNVERIFIED**. **UNAVAILABLE** (a required source or check could not be reached or run) is currently folded into `unverifiable` with the error recorded in the claim's answer/evidence — never reported as `failed`, because a missing data source is not proof a claim is false. Splitting `unavailable` into its own status would be a schema change and is not part of v0.1.
+
 ---
 
 ## Attestation — what signing does and does not prove
@@ -256,15 +260,17 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 
 ## Roadmap
 
-The full roadmap — phase-by-phase schedule to 2 January 2027, the honest list of what will be hard, candidate next Tracers, and the token gate — lives in [`docs/03-roadmap.md`](docs/03-roadmap.md).
+The full roadmap — ecosystem vision, Tracer capability audit, shared proof engine, planned future agents, phase-by-phase plan, the honest list of what will be hard, and the token gate — lives in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-**Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, local web demo, 64 offline tests, live smoke tests, sample Traces.
+**Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, local web demo, 77 offline tests, live smoke tests, sample Traces.
 
-**Before reveal:** publish repo + commit history; deploy the web demo on a free host/domain; create X account and pin launch thread; run and publish several real Traces; register the signing keys/identity on ERC-8004 testnet (46630); collect feedback from Robinhood Chain traders; tighten copy and docs.
+**Phase 1 — stabilise Tracer and Burn Tracer (now → freeze 31 Dec 2026):** bug fixes, tests and docs only; publish repo + commit history; deploy the web demo on a free host/domain; stable signing key and ERC-8004 testnet identity (46630); run and publish several real Traces including failed/unverifiable examples; collect feedback from Robinhood Chain traders; tighten copy and docs. No new agents or features after the freeze.
 
-**After real usage:** measure cost per completed report and willingness to pay; decide the next Tracer from real demand; add x402/USDG paid tier; publish aggregate activity (counts, statuses, tx hashes only); consider external integrators.
+**Phase 2–4 — reveal and prove usage (2 Jan 2027 → 31 Jan):** pinned launch thread with live links; 2 Jan is a product reveal, not a token launch. Free hosted demo with rate limits; publish aggregate verifiable activity only; measure cost per report and willingness to pay; gather actual user feedback to rank which verification capability matters most.
 
-**Token rule:** `$ANDRX` is **not deployed** and may never be. A launch requires a utility design, legal review, audited contracts (if any hold funds), liquidity arrangements and security checks. The date never overrides that. Candidate roles only — not promises — are described in [`docs/01-narrative.md`](docs/01-narrative.md); the gate is in [`docs/03-roadmap.md`](docs/03-roadmap.md).
+**Phase 5 — expand (Feb 2027+, only after feedback):** build the planned agents — Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower — in the order demand and technical feasibility justify. Each needs offline tests, a live sample Trace, docs and limitations; none is built today.
+
+**Token rule (Phase 6, gated, no date):** `$ANDRX` is **not deployed** and may never be. A launch requires a utility design, tokenomics, legal review, audited contracts (if any hold funds), liquidity arrangements and security checks. The date never overrides that. Candidate roles only — not promises — are described in [`docs/01-narrative.md`](docs/01-narrative.md); the gate is in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
 ---
 
@@ -278,7 +284,7 @@ andtrinx/
 │  ├─ mcp-server.mjs         MCP stdio server (inspect_token, verify_transfer, audit_burns)
 │  ├─ web-server.mjs         zero-dependency local demo server
 │  └─ tracer/
-│     ├─ trace.mjs           Trace model + status rules + renderer (+ per-agent identity)
+│     ├─ trace.mjs           Trace model + status rules + ecosystem PROOF_STATUS mapping + renderer
 │     ├─ attest.mjs          canonical JSON, SHA-256 digest, Ed25519 sign/verify
 │     ├─ scan.mjs            shared full-history ERC-20 Transfer log scanner
 │     ├─ inspect.mjs         Tracer v0.1 — inspect_token + holder reconstruction

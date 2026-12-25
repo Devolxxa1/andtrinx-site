@@ -1,4 +1,4 @@
-﻿# Tracer v0.1 — Architecture & Operations
+# Tracer v0.1 — Architecture & Operations
 
 > Companion to [`01-narrative.md`](01-narrative.md). This document describes what is actually implemented, how each claim is produced, and where the edges are. If code and docs disagree, the code in `src/` is the truth and this file should be fixed.
 
@@ -14,7 +14,7 @@ Web demo ──────────┘    verifyTransfer()        │
                                                 └── burn addresses / limits (in burns.mjs, inspect.mjs)
 ```
 
-Agents today: **Tracer v0.1** (`inspectToken`, `verifyTransfer`) and **Burn Tracer** (`auditBurns`, agent #2). `createTrace({ agent })` lets each Tracer stamp its own name/version on the Trace.
+Agents today: **Tracer v0.1** (`inspectToken`, `verifyTransfer`) and **Burn Tracer** (`auditBurns`, agent #2). `createTrace({ agent })` lets each Tracer stamp its own name/version on the Trace. No other agent exists in code; the future agents (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) are planned in [`03-roadmap.md`](03-roadmap.md) §3 and the Tracer capability audit is in §2 there.
 
 No database, no backend service, no wallet, no LLM call. Every run is a fresh deterministic read of live sources. Market responses are cached in-process for 60 seconds; the web server caches completed inspections and burn audits for 30 seconds (in-flight requests are shared; burn audits keyed by address + threshold).
 
@@ -41,15 +41,19 @@ Each claim:
 - `unverifiable`: the check could not run or the evidence cannot settle the claim. Never silently treated as passed.
 - A Trace is `completed` when it has at least one claim and no claim is `planned`/`attempted`.
 
+Ecosystem status mapping (`PROOF_STATUS` in `trace.mjs`): `confirmed` = **VERIFIED**, `failed` = **FAILED**, `unverifiable` = **UNVERIFIED**. **UNAVAILABLE** (a required source or check could not be reached or run) is currently recorded as `unverifiable` with the error in the claim's answer/evidence — never as `failed`, because a missing data source is not proof the claim is false. Splitting `unavailable` into its own status is a future schema change, not part of v0.1.
+
 ## 3. `inspect_token` (`src/tracer/inspect.mjs`)
+
+`inspectToken(address, options)` accepts injectable chain/market functions for offline tests — `getCodeFn`, `ethCallFn`, `getLogsFn`, `getBlockNumberFn`, `balanceOfFn`, `fetchGeckoTokenFn`, `fetchGeckoPoolsFn`, `fetchDexScreenerPairsFn` — defaulting to the live functions from `chain.mjs` (the same pattern as `auditBurns`).
 
 Order of checks:
 
-1. **Contract bytecode** — `eth_getCode`. If the address is an EOA, the Trace stops after this claim. If the RPC call itself fails, the claim is `unverifiable`.
-2. **ERC-20 metadata** — `name()`, `symbol()`, `decimals()`, `totalSupply()` in parallel. All four readable → `confirmed`; none → `failed`; partial → `unverifiable`. Dynamic strings and bytes32 names/symbols are both decoded.
-3. **Ownership** — `owner()`. Zero address → `confirmed` (renounced). Non-zero → `failed` (active owner). Revert → `unverifiable`; the Tracer does not guess that a missing `owner()` means renounced.
-4. **Market data** — GeckoTerminal token endpoint, GeckoTerminal pools endpoint, DexScreener token endpoint in parallel. Each source is kept separate in evidence; numbers are never blended. At least one live pool with positive reported reserve → `confirmed`; sources replied but no live pool → `failed`; every source failed → `unverifiable`.
-5. **Pons graduation / LP lock** — reads GeckoTerminal `launchpad_details`, plus `balanceOf` at the Pons launch locker and Uniswap v4 PoolManager. Confirmed only if graduation is reported completed **and** the locker holds a positive balance. GeckoTerminal metadata missing → `unverifiable`. Locker bytecode is not audited; this limitation is always attached.
+1. **Contract bytecode** — `eth_getCode`. Bytecode present → `confirmed`; no bytecode (EOA/unused) → `failed` and the Trace stops after this claim; RPC failure → `unverifiable` and no further checks run.
+2. **ERC-20 metadata** — `name()`, `symbol()`, `decimals()`, `totalSupply()` in parallel. All four readable → `confirmed`; none readable with only reverts/empty results → `failed`; none readable but at least one call failed with an RPC/transport error → `unverifiable` (the contract was not actually tested); partial → `unverifiable`. Dynamic strings and bytes32 names/symbols are both decoded.
+3. **Ownership** — `owner()`. Zero address → `confirmed` (renounced). Non-zero → `failed` (active owner). Revert/not implemented → `unverifiable` ("owner() reverted or is not implemented"); RPC/transport failure → `unverifiable` with a distinct RPC-failure answer and `evidence.rpcFailure = true`. Only `owner()` is checked — no proxy admin, `pendingOwner`, roles or renouncement history; a missing `owner()` never implies no privileged control.
+4. **Market data** — GeckoTerminal token endpoint, GeckoTerminal pools endpoint, DexScreener token endpoint in parallel. Each source is kept separate in evidence; numbers are never blended. At least one live pool with positive reported reserve → `confirmed`; at least one **pool-data** source (GeckoTerminal pools or DexScreener) replied with no live pool → `failed`; both pool-data sources failed → `unverifiable`, even when the GeckoTerminal token lookup succeeded. Token metadata is not evidence about liquidity.
+5. **Pons graduation / LP lock** — reads GeckoTerminal `launchpad_details`, plus `balanceOf` at the Pons launch locker and Uniswap v4 PoolManager. **Pons only**; non-Pons locks, unlock schedules and LP-NFT ownership are not assessed. `confirmed` only if graduation is reported completed **and** the locker balance is > 0. `failed` if graduation is reported not completed. `unverifiable` when: launchpad metadata is missing (the answer distinguishes a failed GeckoTerminal lookup from a successful lookup that returned no Pons metadata); graduation is completed but the locker balance could not be read (RPC error stated — never reported as a zero balance); or graduation is completed with a zero locker balance and PoolManager could not be read. Locker bytecode is not audited; this limitation is attached whenever launchpad metadata exists.
 6. **Top-10 concentration** — see below.
 
 ### 3.1 Holder reconstruction
@@ -136,7 +140,7 @@ Limitation: this is self-signing until the public key is bound to an ERC-8004 id
 ## 7. Failure behaviour
 
 - Invalid addresses/hashes/amounts are rejected before any RPC call (CLI exits non-zero; MCP returns `isError`).
-- RPC or data-source failures during an inspection are captured inside the relevant claim as `unverifiable` with the error in evidence, not thrown as a crash — except invalid input or a failed signature setup, which surface as errors.
+- RPC or data-source failures during an inspection are captured inside the relevant claim as `unverifiable` with the error in the answer/evidence and a source-specific reason (RPC failure vs revert, pool-data lookup failure vs no pool, locker balance unreadable vs zero), never as `failed` and never thrown as a crash — except invalid input or a failed signature setup, which surface as errors.
 - Signing failures do not discard the Trace: it is returned unsigned with a limitation explaining why.
 - A Trace can be `completed` while one or more claims are `failed` or `unverifiable`. Consumers must read claim statuses, not just `trace.status`.
 
@@ -158,11 +162,11 @@ Limitation: this is self-signing until the public key is bound to an ERC-8004 id
 
 ## 10. Verification status
 
-- `npm test`: offline unit tests covering ABI helpers, Trace model, canonicalisation, signing/tamper detection, the shared scanner (`scan.mjs`: full-history chunking, single-recipient filter, no splitting on rate-limit/backend errors, adaptive split on log-limit errors, chunk/log/query caps), holder reconstruction (normal, adaptive split, mismatch, scan-window and log-cap failures), verify_transfer (ERC-20, native, burn, revert, pending, RPC failure, metadata fallback, precision errors, invalid inputs), and Burn Tracer (`audit_burns`: totals + reconciliation + signing, threshold met/missed, zero burns, live mismatch, unreadable zero-address balance, removed logs, incomplete history, unreadable metadata, EOA, invalid inputs, decimals formatting).
-- `npm test`: 64 offline tests (~0.3s).
+- `npm test`: offline unit tests covering ABI helpers, Trace model + `PROOF_STATUS` mapping, canonicalisation, signing/tamper detection, the shared scanner (`scan.mjs`: full-history chunking, single-recipient filter, no splitting on rate-limit/backend errors, adaptive split on log-limit errors, chunk/log/query caps), holder reconstruction (normal, adaptive split, mismatch, scan-window and log-cap failures), `inspect_token` end-to-end with injected dependencies (healthy token; `eth_getCode` RPC failure; EOA; `owner()` revert / RPC failure / renounced; pool-data source failures vs empty pools; Pons lock confirmed, locker balance unreadable, zero locker with unreadable PoolManager, GeckoTerminal lookup failure, no launchpad metadata), verify_transfer (ERC-20, native, burn, revert, pending, RPC failure, metadata fallback, precision errors, invalid inputs), and Burn Tracer (`audit_burns`: totals + reconciliation + signing, threshold met/missed, zero burns, live mismatch, unreadable zero-address balance, removed logs, incomplete history, unreadable metadata, EOA, invalid inputs, decimals formatting).
+- `npm test`: 77 offline tests (~0.4s).
 - `npm run smoke`: live test of `inspect_token(MEMORIA)`, `audit_burns(MEMORIA)`, an ERC-20 transfer verification, and a native ETH transfer verification, including attestation checks. It pauses 15s before the burn scan and retries it (up to 3 attempts, 60s apart) if the public RPC rate-limits the scan; a rate-limited scan is reported `unverifiable`, never as a failed claim.
 - `npm run mcp:smoke`: starts the real MCP server over stdio, lists the tools (`audit_burns`, `inspect_token`, `verify_transfer`), calls each through the official SDK client, checks attestations, and checks that invalid input is rejected. Same pause/retry for the burn scan.
-- RPC failures are classified with `isRpcFailure()` (`src/chain.mjs`): if every ERC-20 metadata call fails because of an RPC/transport error, `token_metadata` is `unverifiable` (the contract was not actually tested) rather than `failed`; only reverts/empty results make it `failed`.
+- RPC failures are classified with `isRpcFailure()` (`src/chain.mjs`): if every ERC-20 metadata call fails because of an RPC/transport error, `token_metadata` is `unverifiable` (the contract was not actually tested) rather than `failed`; only reverts/empty results make it `failed`. The same distinction is applied to `contract_exists`, `ownership_renounced`, the pool-data sources behind `liquidity_present`, and the Pons locker/lookup reads behind `lp_locked_pons` — a source failure is never turned into a negative finding about the token.
 - Sample signed Traces from live runs live in `traces/` (ephemeral self-signed keys — verify with `npm run verify-trace -- <file>`): `memoria-trace.json`, `nomad-trace.json`, `erc20-verify-trace.json`, `native-verify-trace.json`, `memoria-burns-trace.json`, `nomad-burns-trace.json`.
 
 ## 11. Remaining work before 2 January 2027

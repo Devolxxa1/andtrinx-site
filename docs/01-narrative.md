@@ -40,9 +40,9 @@ On Robinhood Chain alone, traders already pay attention to — and argue over �
 4. Every step carries an explicit state: `planned` → `attempted` → `confirmed` / `failed` / `unverifiable`. Nothing is ever shown as "done" until a source confirms it.
 5. At launch, Andtrinx publishes only aggregate, privacy-preserving activity: task counts, status breakdown, and the public tx hashes that back confirmed results. No personal data, no invented numbers.
 
-**Tracers shipping today:** Tracer v0.1 does on-chain diligence for Robinhood Chain tokens and claims — LP-lock evidence, top-holder concentration, owner check, live liquidity, and whether a claimed payment or burn transaction actually landed at the stated address. **Burn Tracer** (agent #2) audits a token's burned supply from full Transfer history — how much sits at `0x0` / `0xdead`, reconciled against live `balanceOf()`, with an optional minimum-burned threshold to test a claim.
+**Tracers shipping today:** Tracer v0.1 does on-chain diligence for Robinhood Chain tokens and claims — Pons LP-lock evidence (Pons graduation only), top-10 holder concentration, an `owner()` check, market-data-reported liquidity, and whether a claimed payment or burn transaction actually landed at the stated address. **Burn Tracer** (agent #2) audits a token's burned supply from full Transfer history — how much sits at `0x0` / `0xdead`, reconciled against live `balanceOf()`, with an optional minimum-burned threshold to test a claim. The capability audit in [`03-roadmap.md`](03-roadmap.md) §2 records which parts are implemented, partial or planned.
 
-Everything else — more Tracers, the broader task network, user-created agents, paid bounties — comes after these Tracers work and people use them. (The token narrative is under review; the readiness gate is tracked in [`03-roadmap.md`](03-roadmap.md).)
+Everything else — future agents (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower), the broader task network, user-created agents, paid bounties — is planned, not built, and comes after these Tracers work and people use them. (The token narrative is under review; the readiness gate is tracked in [`03-roadmap.md`](03-roadmap.md).)
 
 ---
 

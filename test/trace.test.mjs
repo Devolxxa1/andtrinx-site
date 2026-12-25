@@ -2,7 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { attestTrace, canonicalize, traceDigest, verifyAttestation } from "../src/tracer/attest.mjs";
-import { addClaim, addLimitation, createTrace, finalizeTrace, isTerminal, renderTrace } from "../src/tracer/trace.mjs";
+import {
+  PROOF_STATUS,
+  STATUSES,
+  addClaim,
+  addLimitation,
+  createTrace,
+  finalizeTrace,
+  isTerminal,
+  renderTrace,
+} from "../src/tracer/trace.mjs";
 
 function sampleTrace() {
   const trace = createTrace({ task: "inspect_token", subject: "0xabc", subjectType: "token" });
@@ -155,4 +164,14 @@ test("renderTrace shows statuses, attestation and limitations", () => {
   const rendered = renderTrace(signed);
   assert.match(rendered, /attestation: ed25519/);
   assert.match(rendered, /no on-chain identity bound/);
+});
+
+test("PROOF_STATUS maps the ecosystem vocabulary onto valid v0.1 Trace statuses", () => {
+  assert.deepEqual(Object.keys(PROOF_STATUS), ["VERIFIED", "FAILED", "UNVERIFIED", "UNAVAILABLE"]);
+  for (const value of Object.values(PROOF_STATUS)) assert.ok(STATUSES.includes(value), value);
+  assert.equal(PROOF_STATUS.VERIFIED, "confirmed");
+  assert.equal(PROOF_STATUS.FAILED, "failed");
+  assert.equal(PROOF_STATUS.UNVERIFIED, "unverifiable");
+  // UNAVAILABLE is folded into unverifiable in v0.1, never into failed.
+  assert.equal(PROOF_STATUS.UNAVAILABLE, "unverifiable");
 });

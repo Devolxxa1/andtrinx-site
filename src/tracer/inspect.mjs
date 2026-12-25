@@ -58,18 +58,158 @@ async function tryRead(fn) {
   }
 }
 
-async function readTokenMeta(token) {
+async function readTokenMeta(token, ethCallFn = ethCall) {
   const [name, symbol, decimalsRaw, totalSupplyRaw] = await Promise.all([
-    tryRead(async () => decodeAbiString(await ethCall(token, SELECTORS.name))),
-    tryRead(async () => decodeAbiString(await ethCall(token, SELECTORS.symbol))),
+    tryRead(async () => decodeAbiString(await ethCallFn(token, SELECTORS.name))),
+    tryRead(async () => decodeAbiString(await ethCallFn(token, SELECTORS.symbol))),
     tryRead(async () => {
-      const d = decodeAbiUint(await ethCall(token, SELECTORS.decimals));
+      const d = decodeAbiUint(await ethCallFn(token, SELECTORS.decimals));
       if (d > 36n) throw new Error(`implausible decimals value: ${d.toString()}`);
       return Number(d);
     }),
-    tryRead(async () => decodeAbiUint(await ethCall(token, SELECTORS.totalSupply))),
+    tryRead(async () => decodeAbiUint(await ethCallFn(token, SELECTORS.totalSupply))),
   ]);
   return { name, symbol, decimalsRaw, totalSupplyRaw };
+}
+
+/**
+ * Assess ownership renunciation from an owner() read result.
+ * A revert and an RPC/transport failure are both `unverifiable`, but the answer
+ * says which happened: an unavailable RPC is not evidence that owner() is missing.
+ */
+export function assessOwnership(ownerRes) {
+  if (ownerRes.ok) {
+    const owner = ownerRes.value;
+    const renounced = owner === KNOWN_ADDRESSES.ZERO;
+    return {
+      status: renounced ? "confirmed" : "failed",
+      answer: renounced
+        ? "Yes — owner() returns the zero address (0x000…0000)."
+        : `No — owner() returns ${owner}; an active owner address exists and may control owner-only functions.`,
+      evidence: { owner, renounced, method: "owner()" },
+    };
+  }
+  const rpcFailure = isRpcFailure(ownerRes.error);
+  return {
+    status: "unverifiable",
+    answer: rpcFailure
+      ? `Could not check — the owner() call failed (${ownerRes.error}). The RPC or transport was unavailable, so ownership status is unknown.`
+      : "Could not determine — owner() reverted or is not implemented. The contract may have no owner function, use a different access-control model, or be renounced in another way; Tracer does not guess.",
+    evidence: { error: ownerRes.error, rpcFailure },
+  };
+}
+
+/**
+ * Assess whether a live liquidity pool with reported reserves exists, using only
+ * pool-data sources (GeckoTerminal pools + DexScreener). A successful token
+ * lookup is NOT evidence about liquidity: if both pool-data sources fail the
+ * claim is `unverifiable`, never `failed`.
+ */
+export function assessLiquidityPresence({
+  hasLiveLiquidity,
+  geckoPoolsOk = false,
+  geckoPoolCount = 0,
+  geckoReserveSum = 0,
+  largestGeckoReserveUsd,
+  dexOk = false,
+  dexPairCount = 0,
+  dexMaxLiquidityUsd = 0,
+  marketErrors = {},
+}) {
+  if (hasLiveLiquidity) {
+    const parts = [];
+    if (geckoPoolsOk) {
+      parts.push(
+        `GeckoTerminal lists ${geckoPoolCount} pool(s) with ${usd(geckoReserveSum)} total reported reserve` +
+          (largestGeckoReserveUsd !== undefined ? ` (largest ${usd(largestGeckoReserveUsd)})` : "")
+      );
+    }
+    if (dexOk) {
+      parts.push(
+        `DexScreener lists ${dexPairCount} pair(s)` +
+          (dexPairCount > 0 ? ` with ${usd(dexMaxLiquidityUsd)} max reported liquidity` : "")
+      );
+    }
+    return { status: "confirmed", answer: `Yes — ${parts.join("; ")}.` };
+  }
+  if (geckoPoolsOk || dexOk) {
+    return {
+      status: "failed",
+      answer: "No — no pool with reported reserves was found in the pool-data sources that responded.",
+    };
+  }
+  return {
+    status: "unverifiable",
+    answer: `Could not check — no pool-data source responded (${Object.entries(marketErrors)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join("; ")}). Liquidity status is unknown, not absent.`,
+  };
+}
+
+/**
+ * Assess the Pons graduation LP lock. Confirmed only when GeckoTerminal reports
+ * completed graduation AND the documented Pons launch locker holds a positive
+ * balance. A failed locker balance read is reported as unreadable, never as a
+ * zero balance; a failed GeckoTerminal lookup is reported as a lookup failure,
+ * never as "not a Pons launch".
+ */
+export function assessPonsLock({
+  geckoTokenOk,
+  geckoTokenError = null,
+  launchpad,
+  lockerBal,
+  lockerError = null,
+  poolManagerBal,
+  poolManagerError = null,
+  lockShares,
+}) {
+  if (launchpad) {
+    const completed = launchpad.completed === true;
+    const graduationPct = num(launchpad.graduation_percentage);
+    if (!completed) {
+      return {
+        status: "failed",
+        answer: `No — GeckoTerminal reports Pons graduation at ${graduationPct ?? 0}% (not completed). Liquidity is not yet in a graduated Pons pool.`,
+      };
+    }
+    if (lockerBal === null) {
+      return {
+        status: "unverifiable",
+        answer: `GeckoTerminal reports completed Pons graduation (${graduationPct ?? 100}%${launchpad.completed_at ? `, completed ${launchpad.completed_at}` : ""}), but the on-chain balance at the Pons launch locker could not be read${lockerError ? ` (${lockerError})` : ""}; Tracer cannot confirm the lock.`,
+      };
+    }
+    if (lockerBal > 0n) {
+      return {
+        status: "confirmed",
+        answer:
+          `Yes — GeckoTerminal reports Pons graduation at ${graduationPct ?? 100}%` +
+          (launchpad.completed_at ? ` (completed ${launchpad.completed_at})` : "") +
+          `, migrated to pool ${launchpad.migrated_destination_pool_address ?? "n/a"}. On-chain balances show the Pons launch locker holds ` +
+          `${lockShares.ponsLockerPct ?? "n/a"}% of supply and the Uniswap v4 PoolManager holds ${lockShares.poolManagerPct ?? "n/a"}% ` +
+          `(about 4/49 of supply is the documented locker slice).`,
+      };
+    }
+    return {
+      status: "unverifiable",
+      answer:
+        "Graduation is reported by GeckoTerminal, but live balanceOf() at the documented Pons launch locker is 0" +
+        (poolManagerBal === null
+          ? ` and the Uniswap v4 PoolManager balance could not be read${poolManagerError ? ` (${poolManagerError})` : ""}`
+          : "") +
+        "; Tracer cannot confirm the lock.",
+    };
+  }
+  if (!geckoTokenOk) {
+    return {
+      status: "unverifiable",
+      answer: `Could not check — GeckoTerminal token lookup failed (${geckoTokenError}); Pons launchpad metadata and LP lock status were not assessed.`,
+    };
+  }
+  return {
+    status: "unverifiable",
+    answer:
+      "Could not determine — GeckoTerminal returned no Pons launchpad metadata for this token. It may not be a Pons launch, or the metadata may be unavailable; LP lock status was not assessed.",
+  };
 }
 
 /**
@@ -218,10 +358,25 @@ export async function computeHolderConcentration(
 
 /**
  * Inspect a Robinhood Chain token and return a Trace.
- * Options: { sign = true, privateKeyPem?, holderScan?: { maxChunks, chunkBlocks, maxLogs } }
+ * Options: { sign = true, privateKeyPem?, holderScan?: { maxChunks, chunkBlocks, maxLogs, ... },
+ *            getCodeFn?, ethCallFn?, getLogsFn?, getBlockNumberFn?, balanceOfFn?,
+ *            fetchGeckoTokenFn?, fetchGeckoPoolsFn?, fetchDexScreenerPairsFn? }
+ * The *_Fn overrides mirror auditBurns() and exist for offline tests.
  */
 export async function inspectToken(address, options = {}) {
-  const { sign = true, privateKeyPem, holderScan = {} } = options;
+  const {
+    sign = true,
+    privateKeyPem,
+    holderScan = {},
+    getCodeFn = getCode,
+    ethCallFn = ethCall,
+    getLogsFn = getLogs,
+    getBlockNumberFn = getBlockNumber,
+    balanceOfFn = balanceOf,
+    fetchGeckoTokenFn = fetchGeckoToken,
+    fetchGeckoPoolsFn = fetchGeckoPools,
+    fetchDexScreenerPairsFn = fetchDexScreenerPairs,
+  } = options;
   if (!isAddress(address)) throw new Error(`invalid token address: ${address}`);
   const token = address.toLowerCase();
 
@@ -232,12 +387,12 @@ export async function inspectToken(address, options = {}) {
   });
 
   // 1. Contract bytecode ------------------------------------------------------
-  const code = await tryRead(() => getCode(token));
+  const code = await tryRead(() => getCodeFn(token));
   const hasCode = code.ok && typeof code.value === "string" && code.value !== "0x";
   addClaim(trace, {
     id: "contract_exists",
     question: "Does the address contain contract bytecode on Robinhood Chain?",
-    status: hasCode ? "confirmed" : "failed",
+    status: hasCode ? "confirmed" : code.ok ? "failed" : "unverifiable",
     answer: hasCode
       ? `Yes — contract bytecode is deployed (${(code.value.length - 2) / 2} bytes at latest block).`
       : code.ok
@@ -249,18 +404,18 @@ export async function inspectToken(address, options = {}) {
   });
   if (!hasCode) {
     // If the RPC failed we cannot say anything else; if it is an EOA, token checks do not apply.
-    if (!code.ok) {
-      trace.claims[0].status = "unverifiable";
-      addLimitation(trace, "Contract existence could not be checked because the RPC call failed.");
-    } else {
-      addLimitation(trace, "No token checks were run because the address has no contract bytecode.");
-    }
+    addLimitation(
+      trace,
+      code.ok
+        ? "No token checks were run because the address has no contract bytecode."
+        : "Contract existence could not be checked because the RPC call failed."
+    );
     finalizeTrace(trace);
     return sign ? attestTrace(trace, { privateKeyPem }) : trace;
   }
 
   // 2. ERC-20 metadata --------------------------------------------------------
-  const meta = await readTokenMeta(token);
+  const meta = await readTokenMeta(token, ethCallFn);
   const name = meta.name.ok && meta.name.value.trim() ? meta.name.value.trim() : null;
   const symbol = meta.symbol.ok && meta.symbol.value.trim() ? meta.symbol.value.trim() : null;
   const decimals = meta.decimalsRaw.ok ? meta.decimalsRaw.value : null;
@@ -303,39 +458,23 @@ export async function inspectToken(address, options = {}) {
   });
 
   // 3. Ownership --------------------------------------------------------------
-  const ownerRes = await tryRead(async () => decodeAbiAddress(await ethCall(token, SELECTORS.owner)));
-  if (ownerRes.ok) {
-    const owner = ownerRes.value;
-    const renounced = owner === KNOWN_ADDRESSES.ZERO;
-    addClaim(trace, {
-      id: "ownership_renounced",
-      question: "Is contract ownership renounced (owner() returns the zero address)?",
-      status: renounced ? "confirmed" : "failed",
-      answer: renounced
-        ? "Yes — owner() returns the zero address (0x000…0000)."
-        : `No — owner() returns ${owner}; an active owner address exists and may control owner-only functions.`,
-      evidence: { owner, renounced, method: "owner()" },
-      source: { ...RPC_SOURCE, method: "eth_call (owner)" },
-      retrievedAt: nowIso(),
-    });
-  } else {
-    addClaim(trace, {
-      id: "ownership_renounced",
-      question: "Is contract ownership renounced (owner() returns the zero address)?",
-      status: "unverifiable",
-      answer:
-        "Could not determine — owner() reverted or is not implemented. The contract may have no owner function, use a different access-control model, or be renounced in another way; Tracer does not guess.",
-      evidence: { error: ownerRes.error },
-      source: { ...RPC_SOURCE, method: "eth_call (owner)" },
-      retrievedAt: nowIso(),
-    });
-  }
+  const ownerRes = await tryRead(async () => decodeAbiAddress(await ethCallFn(token, SELECTORS.owner)));
+  const ownership = assessOwnership(ownerRes);
+  addClaim(trace, {
+    id: "ownership_renounced",
+    question: "Is contract ownership renounced (owner() returns the zero address)?",
+    status: ownership.status,
+    answer: ownership.answer,
+    evidence: ownership.evidence,
+    source: { ...RPC_SOURCE, method: "eth_call (owner)" },
+    retrievedAt: nowIso(),
+  });
 
   // 4. Market data / live liquidity ------------------------------------------
   const [geckoTokenRes, geckoPoolsRes, dexRes] = await Promise.all([
-    tryRead(() => fetchGeckoToken(token)),
-    tryRead(() => fetchGeckoPools(token)),
-    tryRead(() => fetchDexScreenerPairs(token)),
+    tryRead(() => fetchGeckoTokenFn(token)),
+    tryRead(() => fetchGeckoPoolsFn(token)),
+    tryRead(() => fetchDexScreenerPairsFn(token)),
   ]);
   const geckoToken = geckoTokenRes.ok ? geckoTokenRes.value : null;
   const geckoPools = geckoPoolsRes.ok ? geckoPoolsRes.value : [];
@@ -344,7 +483,6 @@ export async function inspectToken(address, options = {}) {
   if (!geckoTokenRes.ok) marketErrors.geckoToken = geckoTokenRes.error;
   if (!geckoPoolsRes.ok) marketErrors.geckoPools = geckoPoolsRes.error;
   if (!dexRes.ok) marketErrors.dexScreener = dexRes.error;
-  const anyMarketSource = geckoTokenRes.ok || geckoPoolsRes.ok || dexRes.ok;
 
   const sortedGeckoPools = [...geckoPools].sort((a, b) => (num(b.reserve_in_usd) ?? 0) - (num(a.reserve_in_usd) ?? 0));
   const geckoReserveSum = geckoPools.reduce((acc, p) => acc + (num(p.reserve_in_usd) ?? 0), 0);
@@ -354,34 +492,22 @@ export async function inspectToken(address, options = {}) {
   const dexLive = dexPairs.some((p) => (num(p.liquidity?.usd) ?? 0) > 0);
   const hasLiveLiquidity = geckoLive || dexLive;
 
-  let liquidityAnswer;
-  if (hasLiveLiquidity) {
-    const parts = [];
-    if (geckoPoolsRes.ok) {
-      parts.push(
-        `GeckoTerminal lists ${geckoPools.length} pool(s) with ${usd(geckoReserveSum)} total reported reserve` +
-          (sortedGeckoPools[0] ? ` (largest ${usd(sortedGeckoPools[0].reserve_in_usd)})` : "")
-      );
-    }
-    if (dexRes.ok) {
-      parts.push(
-        `DexScreener lists ${dexPairs.length} pair(s)` +
-          (sortedDexPairs.length ? ` with ${usd(dexMaxLiquidity)} max reported liquidity` : "")
-      );
-    }
-    liquidityAnswer = `Yes — ${parts.join("; ")}.`;
-  } else if (anyMarketSource) {
-    liquidityAnswer = "No — no pool with reported reserves was found in the market-data sources that responded.";
-  } else {
-    liquidityAnswer = `Could not check — every market-data source failed (${Object.entries(marketErrors)
-      .map(([k, v]) => `${k}: ${v}`)
-      .join("; ")}).`;
-  }
+  const liquidity = assessLiquidityPresence({
+    hasLiveLiquidity,
+    geckoPoolsOk: geckoPoolsRes.ok,
+    geckoPoolCount: geckoPools.length,
+    geckoReserveSum,
+    largestGeckoReserveUsd: sortedGeckoPools[0] ? sortedGeckoPools[0].reserve_in_usd : undefined,
+    dexOk: dexRes.ok,
+    dexPairCount: dexPairs.length,
+    dexMaxLiquidityUsd: dexMaxLiquidity,
+    marketErrors,
+  });
   addClaim(trace, {
     id: "liquidity_present",
     question: "Is there a live liquidity pool with reported reserves for this token?",
-    status: hasLiveLiquidity ? "confirmed" : anyMarketSource ? "failed" : "unverifiable",
-    answer: liquidityAnswer,
+    status: liquidity.status,
+    answer: liquidity.answer,
     evidence: {
       geckoTerminal: geckoTokenRes.ok
         ? {
@@ -425,8 +551,8 @@ export async function inspectToken(address, options = {}) {
 
   // 5. Pons graduation / LP lock ---------------------------------------------
   const [lockerBalRes, poolManagerBalRes] = await Promise.all([
-    tryRead(() => balanceOf(token, KNOWN_ADDRESSES.PONS_LAUNCH_LOCKER)),
-    tryRead(() => balanceOf(token, KNOWN_ADDRESSES.UNISWAP_V4_POOL_MANAGER)),
+    tryRead(() => balanceOfFn(token, KNOWN_ADDRESSES.PONS_LAUNCH_LOCKER)),
+    tryRead(() => balanceOfFn(token, KNOWN_ADDRESSES.UNISWAP_V4_POOL_MANAGER)),
   ]);
   const launchpad = geckoToken?.launchpad_details ?? null;
   const lockerBal = lockerBalRes.ok ? lockerBalRes.value : null;
@@ -436,82 +562,59 @@ export async function inspectToken(address, options = {}) {
     poolManagerPct: poolManagerBal !== null && totalSupply ? sharePct(poolManagerBal, totalSupply) : null,
   };
 
+  const ponsLock = assessPonsLock({
+    geckoTokenOk: geckoTokenRes.ok,
+    geckoTokenError: geckoTokenRes.ok ? null : geckoTokenRes.error,
+    launchpad,
+    lockerBal,
+    lockerError: lockerBalRes.ok ? null : lockerBalRes.error,
+    poolManagerBal,
+    poolManagerError: poolManagerBalRes.ok ? null : poolManagerBalRes.error,
+    lockShares,
+  });
+  addClaim(trace, {
+    id: "lp_locked_pons",
+    question: "Has the token graduated on Pons and is its liquidity held under the documented Pons graduation lock?",
+    status: ponsLock.status,
+    answer: ponsLock.answer,
+    evidence: {
+      launchpad,
+      ponsLocker: {
+        address: KNOWN_ADDRESSES.PONS_LAUNCH_LOCKER,
+        balanceRaw: lockerBal !== null ? lockerBal.toString() : null,
+        sharePct: lockShares.ponsLockerPct,
+        error: lockerBalRes.ok ? undefined : lockerBalRes.error,
+      },
+      poolManager: {
+        address: KNOWN_ADDRESSES.UNISWAP_V4_POOL_MANAGER,
+        balanceRaw: poolManagerBal !== null ? poolManagerBal.toString() : null,
+        sharePct: lockShares.poolManagerPct,
+        error: poolManagerBalRes.ok ? undefined : poolManagerBalRes.error,
+      },
+      ...(geckoTokenRes.ok ? {} : { geckoTokenError: geckoTokenRes.error }),
+    },
+    source: {
+      name: "GeckoTerminal launchpad metadata + Robinhood Chain RPC (balanceOf)",
+      url: `https://api.geckoterminal.com/api/v2/networks/${ROBINHOOD_CHAIN.geckoNetwork}/tokens/${token}`,
+    },
+    retrievedAt: nowIso(),
+  });
   if (launchpad) {
-    const completed = launchpad.completed === true;
-    const graduationPct = num(launchpad.graduation_percentage);
-    const balancesKnown = lockerBal !== null || poolManagerBal !== null;
-    const lockerNonZero = (lockerBal ?? 0n) > 0n;
-    let status;
-    let answer;
-    if (completed && lockerNonZero) {
-      status = "confirmed";
-      answer =
-        `Yes — GeckoTerminal reports Pons graduation at ${graduationPct ?? 100}%` +
-        (launchpad.completed_at ? ` (completed ${launchpad.completed_at})` : "") +
-        `, migrated to pool ${launchpad.migrated_destination_pool_address ?? "n/a"}. On-chain balances show the Pons launch locker holds ` +
-        `${lockShares.ponsLockerPct ?? "n/a"}% of supply and the Uniswap v4 PoolManager holds ${lockShares.poolManagerPct ?? "n/a"}% ` +
-        `(about 4/49 of supply is the documented locker slice).`;
-    } else if (completed && balancesKnown) {
-      status = "unverifiable";
-      answer =
-        "Graduation is reported by GeckoTerminal, but no token balance was found at the documented Pons launch locker address; Tracer cannot confirm the lock.";
-    } else if (completed) {
-      status = "unverifiable";
-      answer = `GeckoTerminal reports completed Pons graduation (${graduationPct ?? 100}%), but on-chain locker/PoolManager balances could not be read.`;
-    } else {
-      status = "failed";
-      answer = `No — GeckoTerminal reports Pons graduation at ${graduationPct ?? 0}% (not completed). Liquidity is not yet in a graduated Pons pool.`;
-    }
-    addClaim(trace, {
-      id: "lp_locked_pons",
-      question: "Has the token graduated on Pons and is its liquidity held under the documented Pons graduation lock?",
-      status,
-      answer,
-      evidence: {
-        launchpad,
-        ponsLocker: {
-          address: KNOWN_ADDRESSES.PONS_LAUNCH_LOCKER,
-          balanceRaw: lockerBal !== null ? lockerBal.toString() : null,
-          sharePct: lockShares.ponsLockerPct,
-          error: lockerBalRes.ok ? undefined : lockerBalRes.error,
-        },
-        poolManager: {
-          address: KNOWN_ADDRESSES.UNISWAP_V4_POOL_MANAGER,
-          balanceRaw: poolManagerBal !== null ? poolManagerBal.toString() : null,
-          sharePct: lockShares.poolManagerPct,
-          error: poolManagerBalRes.ok ? undefined : poolManagerBalRes.error,
-        },
-      },
-      source: {
-        name: "GeckoTerminal launchpad metadata + Robinhood Chain RPC (balanceOf)",
-        url: `https://api.geckoterminal.com/api/v2/networks/${ROBINHOOD_CHAIN.geckoNetwork}/tokens/${token}`,
-      },
-      retrievedAt: nowIso(),
-    });
     addLimitation(
       trace,
       "LP-lock confirmation relies on GeckoTerminal's Pons graduation metadata plus balances at the documented Pons launch locker and Uniswap v4 PoolManager addresses. Tracer did not audit the locker bytecode; lock permanence is per Pons documentation."
     );
-  } else {
-    addClaim(trace, {
-      id: "lp_locked_pons",
-      question: "Has the token graduated on Pons and is its liquidity held under the documented Pons graduation lock?",
-      status: "unverifiable",
-      answer:
-        "Could not determine — GeckoTerminal returned no Pons launchpad metadata for this token. It may not be a Pons launch, or the metadata may be unavailable; LP lock status was not assessed.",
-      evidence: { launchpad: null, ponsLockerPct: lockShares.ponsLockerPct, poolManagerPct: lockShares.poolManagerPct },
-      source: {
-        name: "GeckoTerminal launchpad metadata + Robinhood Chain RPC (balanceOf)",
-        url: `https://api.geckoterminal.com/api/v2/networks/${ROBINHOOD_CHAIN.geckoNetwork}/tokens/${token}`,
-      },
-      retrievedAt: nowIso(),
-    });
   }
 
   // 6. Holder concentration ---------------------------------------------------
   let holderRes;
   try {
-    holderRes = await computeHolderConcentration(token, totalSupply, holderScan);
+    holderRes = await computeHolderConcentration(token, totalSupply, {
+      getLogsFn,
+      getBlockNumberFn,
+      balanceOfFn,
+      ...holderScan,
+    });
   } catch (err) {
     holderRes = { ok: false, reason: errText(err) };
   }
