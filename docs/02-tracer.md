@@ -171,4 +171,4 @@ Limitation: this is self-signing until the public key is bound to an ERC-8004 id
 
 ## 11. Remaining work before 2 January 2027
 
-See [`03-roadmap.md`](03-roadmap.md) for the full phase-by-phase plan, owner split and hard-problems analysis. Summary: publish repo + deploy demo; stable signing key and ERC-8004 testnet identity; run and publish real Traces (including failed/unverifiable examples); collect feedback; freeze on 31 Dec; reveal on 2 Jan. Not on the list: token deployment, presale, airdrop, points, contracts holding funds.
+See [`03-roadmap.md`](03-roadmap.md) for the full phase-by-phase plan, owner split and hard-problems analysis. Summary: publish repo + deploy demo; stable signing key and ERC-8004 testnet identity; run and publish real Traces (including failed/unverifiable examples); collect feedback; freeze on 31 Dec; reveal on 2 Jan. Planned order (set 25 Dec 2026): Tracer → ANDTRINX token (only when the readiness gate is cleared, no date promised) → specialised agents. Not on the list: token deployment before the gate, presale, airdrop, points, contracts holding funds.

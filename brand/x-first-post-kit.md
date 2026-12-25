@@ -1,5 +1,10 @@
 # Andtrinx — First X Post Kit (evening of 24 Dec 2026)
 
+> **Historical — already posted as the pinned intro thread.** Kept as posted, not updated. Two things changed
+> since: (1) Tracer's capabilities are covered in the follow-up thread [`x-tracer-thread.md`](x-tracer-thread.md)
+> (25 Dec 2026); (2) the token order is now set — **Tracer first → ANDTRINX token (gated, no date) → specialised
+> agents**. Older wording below such as "if one ever launches" is superseded; do not reuse it.
+
 Everything here is copy-paste ready. Every post is under X's 280-character limit (no Premium needed).
 
 ---

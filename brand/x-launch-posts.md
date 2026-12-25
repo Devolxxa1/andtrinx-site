@@ -1,5 +1,9 @@
 # Andtrinx — X Launch Posts (v2, 24 Dec 2026)
 
+> **Historical.** Superseded as the current posting kit by [`x-tracer-thread.md`](x-tracer-thread.md) (25 Dec 2026)
+> and by the token order set that day: **Tracer → ANDTRINX token (gated, no date) → specialised agents**.
+> Do not reuse the older "if one ever launches" token wording; the rules below still apply.
+
 > v2 fixes two accuracy issues from v1: (1) inspect claims carry a source, the evidence and a status — a tx hash only *where one exists*, so we no longer say "every claim with a source and a tx hash"; (2) "red flags" / "owner permissions" replaced with the checks Tracer actually performs. Ready-to-post kit, images and image prompts: [`x-first-post-kit.md`](x-first-post-kit.md).
 
 Rules before posting:

@@ -22,6 +22,10 @@ Today the ecosystem is one product, **Tracer**, with two Trace-issuing identitie
 (`inspect_token`, `verify_transfer`) and Burn Tracer (`audit_burns`) — sharing the proof layer in
 `src/tracer/`. Everything else in this document is a plan, not a shipped product.
 
+**Planned order (set 25 Dec 2026): Tracer → ANDTRINX token (gated, no date) → specialised agents.** The
+token is planned to launch after Tracer is live and proven; the other agents follow after the token. No
+launch date is promised, and no ticker or contract address is announced before a real contract exists.
+
 ---
 
 ## 2. Current product: Tracer — what is actually implemented (25 Dec 2026)
@@ -284,7 +288,8 @@ used is worth more than five half-built agents with impressive READMEs.
 - **Rule:** one reliable capability at a time. Each must ship with tests, a live sample Trace, docs and
   limitations before the next begins.
 - **Freeze features before 31 Dec 2026** so the reveal shows only things that work.
-- Future agents wait for Phase 4 feedback (§6); they are not a backlog to rush.
+- Future agents wait for the ANDTRINX token launch (Phase 5) and for Phase 4 feedback (§6); they are not a
+  backlog to rush.
 
 ### 5.6 The token
 
@@ -293,11 +298,12 @@ for), supply/treasury transparency, legal review (securities, consumer protectio
 security review/audit of contracts, liquidity arrangements, a launch mechanism (Pons V2 was the only
 candidate), and protection against ticker/contract squatters.
 
+- **Order (25 Dec 2026):** the token is planned to launch **after Tracer**, before the specialised agents.
+  It is not a Jan 2 item: Tracer's reveal on 2 Jan 2027 is not a token launch.
 - As of 25 Dec 2026: **none of this exists** — no contract, no audit, no legal review, no liquidity.
 - With $0 and 8 days, a Jan 2 token launch cannot be done honestly. Rushing it would break the core promise
-  of the project.
-- **Rule:** no public ticker/contract address until a real contract is deployed; the date never overrides
-  readiness. The token gate is in §8.
+  of the project. The token launches only after Tracer is live and the §8 gate is cleared — with no date
+  promised and no public ticker/contract address before a real contract is deployed.
 
 ### 5.7 Sustainability (money and time)
 
@@ -312,16 +318,19 @@ limited hours; over-promising scope causes burnout and broken dates.
 Adding a language model "brain" costs API money per call and can invent facts. Tracers are deliberately
 deterministic; an LLM is optional orchestration through the MCP server, not the source of truth.
 
-- If an LLM-assisted research/orchestration step is ever added (after Phase 5), its output must still be a
-  Trace with evidence for every checkable claim, and it must be labelled as an LLM-assisted step.
+- If an LLM-assisted research/orchestration step is ever added (after the Phase 6 specialised agents), its
+  output must still be a Trace with evidence for every checkable claim, and it must be labelled as an
+  LLM-assisted step.
 
 ---
 
 ## 6. Development order
 
-Order follows the ecosystem plan: **stabilise → publish → identity and real cases → feedback → expand →
-token only when ready.** Phases 2–3 run alongside the tail of Phase 1; the 2 January reveal happens after the
-Phase 1 freeze.
+Order (set 25 Dec 2026): **stabilise Tracer → publish → identity and real audit cases → feedback and token
+preparation → ANDTRINX token when the gate is cleared (no date) → specialised agents follow.** Phases 2–3
+run alongside the tail of Phase 1; the 2 January reveal happens after the Phase 1 freeze. The token is the
+next milestone after Tracer, and the other agents come after the token — but no date is promised for the
+token, and the date never overrides readiness.
 
 ### Phase 1 — Stabilise existing Tracer and Burn Tracer (now → freeze 31 Dec 2026)
 
@@ -359,19 +368,37 @@ documented; no new agent or feature merged after 31 Dec.
   unverifiable findings.
 - Fix issues found with regression tests; document each new counterexample and limitation.
 
-### Phase 4 — Gather actual user feedback and identify the most valuable capabilities (3–31 Jan 2027)
+### Phase 4 — Gather feedback and prepare the ANDTRINX token (3 Jan 2027 onward; gated, no date)
 
-- Free hosted demo with rate limiting and uptime monitoring.
+- Free hosted demo with rate limiting and uptime monitoring; keep improving Tracer from real usage.
 - Publish aggregate, verifiable activity only (number of Traces generated, status breakdown, links to example
   evidence); never invented user numbers.
 - Track cost per report and what people actually ask to audit.
 - Weekly feedback loop; rank the candidate capabilities in §3 by demonstrated demand and technical
-  feasibility; decide whether any should be a Tracer module instead of a separate agent.
+  feasibility; decide whether any should be a Tracer module instead of a separate agent. This list informs
+  Phase 6, it does not start any agent early.
+- Prepare the token against the §8 gate: utility spec, supply/treasury/emission design, legal review,
+  contract written/tested/audited (if it holds funds), liquidity arrangements, security/ops and the
+  ticker/contract squatter check. Progress is reported as gate items actually cleared — never as a promise
+  that the rest will be.
 - If hosting/usage costs appear, evaluate a small USDG/x402 paid tier (no token required).
+- **No token launch date is promised in advance.** A date is set only once the gate is actually cleared.
 
-### Phase 5 — Expand into specialised agents, based on demand and technical feasibility (Feb 2027+)
+### Phase 5 — Launch the ANDTRINX token when the gate is cleared (after Tracer; no date)
 
-Only after Phase 4 evidence. Candidate capabilities (order set by feedback, not by this list):
+- Only when every §8 box is checked. If the gate stalls, Tracer keeps improving and the token waits.
+- Deploy and verify the contract first; announce the public ticker/contract address only after deployment.
+  Liquidity, treasury and security arrangements are in place and documented; legal review is done.
+- Candidate roles remain candidates, not promises (from `docs/01-narrative.md` §5): paying for
+  tasks/bounties, minting a Tracer, paying for signed Traces/credits, escrow staking, treasury-funded
+  verifier bounties. Never promised: price appreciation, yield, revenue share, scheduled buybacks, or that
+  burns raise price.
+- **Do not let the token launch date override product readiness.**
+
+### Phase 6 — Specialised agents follow the token launch (timing set by demand and technical feasibility)
+
+After the token launch and the Phase 4 evidence. Candidate capabilities (order set by feedback, not by this
+list):
 
 1. **Liquidity Watch** — pool/locker balances, withdrawals and liquidity changes over time.
 2. **Holder Delta** — top-holder and concentration changes between blocks/snapshots.
@@ -387,15 +414,6 @@ API without approval. An optional LLM research assistant (orchestration over MCP
 labelled as LLM-assisted) and any task/bounty network, user-created agents or x402/USDG payments come after
 these and only with real usage and legal clarity.
 
-### Phase 6 — Prepare ANDTRINX token launch when requirements are satisfied (gated; no date)
-
-Only when the §8 gate is cleared. Candidate roles remain candidates, not promises (from
-`docs/01-narrative.md` §5): paying for tasks/bounties, minting a Tracer, paying for signed Traces/credits,
-escrow staking, treasury-funded verifier bounties. Never promised: price appreciation, yield, revenue share,
-scheduled buybacks, or that burns raise price.
-
-**Do not let the token launch date override product readiness.**
-
 ---
 
 ## 7. Immediate next actions (owner split)
@@ -405,8 +423,9 @@ scheduled buybacks, or that burns raise price.
    for you to authenticate).
 2. Choose free hosting for the web demo (or a tunnel) and a domain if any.
 3. Provide a wallet for ERC-8004 testnet registration (small testnet ETH for gas).
-4. Confirm the public wording on the token: "planned with no date promise" vs any specific claim — before
-   more public posts.
+4. Token order is decided (Tracer → ANDTRINX token → specialised agents, no date promised, gate in §8);
+   decide when to say more publicly. No ticker/contract address or launch promise before a real contract
+   exists.
 5. Post only live links; keep every post ≤280 chars (no blue tick).
 
 **Assistant:**
@@ -414,11 +433,16 @@ scheduled buybacks, or that burns raise price.
    counterexamples with regression tests.
 2. Support deployment/hosting; run live audits for sample tokens.
 3. Prepare the ERC-8004 registration script/instructions once a wallet is available.
-4. Do not start any §3 agent until Phase 4 feedback says which capability is worth building.
+4. Do not start any §3 agent until the token launch is done (or deliberately deferred) and Phase 4
+   feedback says which capability is worth building.
 
 ---
 
 ## 8. Token gate (all must be true before any public launch claim)
+
+**Order (set 25 Dec 2026): Tracer first → ANDTRINX token (this gate) → specialised agents.** The token is
+planned to launch after Tracer, with no date promised. Nothing is announced as launched, and no ticker or
+contract address is published, before the box "Contract actually deployed, verified on-chain" is checked.
 
 - [ ] Utility spec written: what the token pays for / unlocks, and why a token is needed instead of USDG.
 - [ ] Supply, allocation, treasury and emission design published (no hidden allocations, no promised returns).

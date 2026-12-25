@@ -11,7 +11,7 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 
 > **Status: 25 December 2026 — working code, not a token launch.**
 > No token is deployed. No contracts hold funds. No wallet or paid API key is required.
-> Public product reveal target: **2 January 2027**. Token launch: only if and when contracts, legal review, liquidity and security are genuinely ready. See [`docs/03-roadmap.md`](docs/03-roadmap.md) for the roadmap and the honest list of hard problems.
+> Public product reveal target: **2 January 2027** (a product reveal, not a token launch). Planned order: **Tracer → ANDTRINX token → specialised agents.** The token launches after Tracer, only when contracts, legal review, liquidity and security are genuinely ready — no date promised. See [`docs/03-roadmap.md`](docs/03-roadmap.md) for the roadmap and the honest list of hard problems.
 
 ---
 
@@ -33,7 +33,7 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | Public website / domain | Not deployed | Use the local demo; free-host deploy is on the Jan 2 checklist |
 | ERC-8004 on-chain identity | Not registered | Next step on Robinhood Chain testnet (46630) |
 | Future agents (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) | **Planned — not built** | No code. Tracer v0.1 already has one-shot `liquidity_present`, `lp_locked_pons` (Pons only) and top-10 holder concentration claims. See [`docs/03-roadmap.md`](docs/03-roadmap.md) §3 |
-| `$ANDRX` token / contracts | **Not deployed** | No presale, no airdrop, no points, no promises |
+| `$ANDRX` token / contracts | **Not deployed** | Planned after Tracer, before the specialised agents; no date promise. No presale, no airdrop, no points |
 
 ---
 
@@ -264,13 +264,17 @@ The full roadmap — ecosystem vision, Tracer capability audit, shared proof eng
 
 **Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, local web demo, 77 offline tests, live smoke tests, sample Traces.
 
+**Planned order (set 25 Dec 2026): Tracer → ANDTRINX token → specialised agents.** No token date is promised, and no ticker or contract address is published before a real contract is deployed.
+
 **Phase 1 — stabilise Tracer and Burn Tracer (now → freeze 31 Dec 2026):** bug fixes, tests and docs only; publish repo + commit history; deploy the web demo on a free host/domain; stable signing key and ERC-8004 testnet identity (46630); run and publish several real Traces including failed/unverifiable examples; collect feedback from Robinhood Chain traders; tighten copy and docs. No new agents or features after the freeze.
 
-**Phase 2–4 — reveal and prove usage (2 Jan 2027 → 31 Jan):** pinned launch thread with live links; 2 Jan is a product reveal, not a token launch. Free hosted demo with rate limits; publish aggregate verifiable activity only; measure cost per report and willingness to pay; gather actual user feedback to rank which verification capability matters most.
+**Phases 2–3 — publish and prove (27 Dec 2026 → ongoing):** pinned launch thread with live links on 2 Jan 2027 (a product reveal, not a token launch); free hosted demo with rate limits; stable signing key; real audit cases with signed Traces.
 
-**Phase 5 — expand (Feb 2027+, only after feedback):** build the planned agents — Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower — in the order demand and technical feasibility justify. Each needs offline tests, a live sample Trace, docs and limitations; none is built today.
+**Phase 4 — feedback and token preparation (3 Jan 2027 onward; gated, no date):** publish aggregate verifiable activity only; measure cost per report and willingness to pay; gather actual user feedback; prepare the token against the §8 gate (utility spec, supply/treasury, legal review, contract + audit if it holds funds, liquidity, security/ops, squatter check). No token launch date is promised in advance.
 
-**Token rule (Phase 6, gated, no date):** `$ANDRX` is **not deployed** and may never be. A launch requires a utility design, tokenomics, legal review, audited contracts (if any hold funds), liquidity arrangements and security checks. The date never overrides that. Candidate roles only — not promises — are described in [`docs/01-narrative.md`](docs/01-narrative.md); the gate is in [`docs/03-roadmap.md`](docs/03-roadmap.md).
+**Phase 5 — ANDTRINX token launch (after Tracer; only when the gate is cleared):** deploy and verify the contract first, then announce ticker/contract address. Candidate roles only — not promises — are in [`docs/01-narrative.md`](docs/01-narrative.md); the gate is in [`docs/03-roadmap.md`](docs/03-roadmap.md) §8. The date never overrides readiness; if the gate stalls, Tracer keeps improving and the token waits.
+
+**Phase 6 — specialised agents follow the token launch:** Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower, in the order demand and technical feasibility justify. Each needs offline tests, a live sample Trace, docs and limitations; none is built today.
 
 ---
 

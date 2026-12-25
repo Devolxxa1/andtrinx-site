@@ -42,7 +42,7 @@ On Robinhood Chain alone, traders already pay attention to — and argue over �
 
 **Tracers shipping today:** Tracer v0.1 does on-chain diligence for Robinhood Chain tokens and claims — Pons LP-lock evidence (Pons graduation only), top-10 holder concentration, an `owner()` check, market-data-reported liquidity, and whether a claimed payment or burn transaction actually landed at the stated address. **Burn Tracer** (agent #2) audits a token's burned supply from full Transfer history — how much sits at `0x0` / `0xdead`, reconciled against live `balanceOf()`, with an optional minimum-burned threshold to test a claim. The capability audit in [`03-roadmap.md`](03-roadmap.md) §2 records which parts are implemented, partial or planned.
 
-Everything else — future agents (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower), the broader task network, user-created agents, paid bounties — is planned, not built, and comes after these Tracers work and people use them. (The token narrative is under review; the readiness gate is tracked in [`03-roadmap.md`](03-roadmap.md).)
+Everything else is planned, not built. **Order (set 25 Dec 2026): Tracer first, then the ANDTRINX token (only once the readiness gate in [`03-roadmap.md`](03-roadmap.md) is cleared), then the specialised agents** — Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower. The broader task network, user-created agents and paid bounties come later. No token launch date is promised, and no ticker or contract address is announced before a real contract exists.
 
 ---
 
@@ -56,7 +56,7 @@ Everything else — future agents (Liquidity Watch, Holder Delta, Deployer & Fun
 
 ## 5. The token question (honest version)
 
-**Andtrinx can launch without a token. If a token is ever launched, it must earn its place.**
+**Tracer first, then the ANDTRINX token, then the specialised agents (set 25 Dec 2026).** Andtrinx works without a token, and the token must earn its place: it is planned to launch **after Tracer** is live and proven, and only once the readiness gate in [`03-roadmap.md`](03-roadmap.md) §8 is cleared. No launch date is promised; contracts, legal review, liquidity and security come before any announcement, and no ticker or contract address is published before a real contract is deployed. The specialised agents follow after the token.
 
 Candidate role for `$ANDRX` — only after real usage and only with legal/security review:
 
@@ -98,7 +98,7 @@ Not promised, ever: price appreciation, staking yield, revenue share, buybacks o
 - A general-purpose task marketplace, user-created agents, bounties.
 - Discord/community management, paid marketing.
 
-**Token launch rule:** only if contracts, legal review, liquidity arrangements and security checks are genuinely ready. The date never overrides that.
+**Token launch rule:** the ANDTRINX token is planned after Tracer, and launches only once contracts, legal review, liquidity arrangements and security checks are genuinely ready. No launch date is promised; the date never overrides readiness. Jan 2 is a product reveal, not a token launch.
 
 ---
 
@@ -111,14 +111,14 @@ Not promised, ever: price appreciation, staking yield, revenue share, buybacks o
 > Verifiable work layer for AI agents. Tracers do real on-chain research and show their receipts. Built on Robinhood Chain. Product reveal Jan 2, 2027.
 
 **60-second pitch**
-> AI agents say "done" and nobody checks. Andtrinx is a task-execution network for verifiable work: a Tracer runs real on-chain diligence for Robinhood Chain tokens, and returns a signed Trace where every claim has a source and a tx hash — marked confirmed, failed, or unverifiable. Free to test. No token until the product earns one.
+> AI agents say "done" and nobody checks. Andtrinx is a task-execution network for verifiable work: a Tracer runs real on-chain diligence for Robinhood Chain tokens, and returns a signed Trace where every claim has a source and a tx hash — marked confirmed, failed, or unverifiable. Free to test. Tracer first; the token comes after, when it earns it, then more agents.
 
 **Pinned thread (draft)**
 1. Introducing Andtrinx — the verifiable work layer for AI agents, built on Robinhood Chain. Product reveal Jan 2, 2027.
 2. The problem: agents say "done" without proof. In crypto that's how people get hurt.
 3. What a Tracer does: runs real checks through real tools — LP lock, holder spread, owner permissions, whether a claimed payment actually landed.
 4. Every Trace ships with a status: planned, attempted, confirmed, failed, or unverifiable — plus the evidence. No source, no claim.
-5. What we're shipping Jan 2 (and what we're not): free Tracer demo, public repo, docs. No token. No promises. Everything verifiable in the repo.
+5. What we're shipping Jan 2 (and what we're not): free Tracer demo, public repo, docs. No token on Jan 2 — Tracer first, the token after when it's ready. No promises. Everything verifiable in the repo.
 
 ---
 
