@@ -25,9 +25,9 @@ Two Tracers are built and tested against live Robinhood Chain data:
 | CLI | **Working** | `inspect`, `burns`, `verify`, `verify-trace` |
 | MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all three tools |
 | Local web demo | **Working** | `npm run web` → http://127.0.0.1:8787 (three tabs) |
-| Offline tests | **Passing** | `npm test` — 60 tests, ~0.3s, no network |
-| Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks) |
-| MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls all three tools) |
+| Offline tests | **Passing** | `npm test` — 64 tests, ~0.3s, no network |
+| Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits) |
+| MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls all three tools; same rate-limit retry) |
 | Public website / domain | Not deployed | Use the local demo; free-host deploy is on the Jan 2 checklist |
 | ERC-8004 on-chain identity | Not registered | Next step on Robinhood Chain testnet (46630) |
 | Other Tracers (liquidity, holder delta, etc.) | Not built | Roadmap only — see [`docs/03-roadmap.md`](docs/03-roadmap.md) |
@@ -42,9 +42,9 @@ Requirements: **Node.js 20+** (developed on Node 24). Everything uses Node's bui
 ```bash
 cd andtrinx
 npm install          # only two dependencies, for the MCP server
-npm test             # offline unit tests (~0.3s, 60 tests)
-npm run smoke        # live end-to-end test (network; ~1–2 min, 4 checks)
-npm run mcp:smoke    # live MCP client test over stdio (~1–2 min, 3 tools)
+npm test             # offline unit tests (~0.3s, 64 tests)
+npm run smoke        # live end-to-end test (network; ~2–4 min, 4 checks; retries the burn scan if the RPC rate-limits)
+npm run mcp:smoke    # live MCP client test over stdio (~2–4 min, 3 tools)
 npm run trace        # inspect MEMORIA live
 npm run burns -- 0xc84b411cae3b86eec20e9699256be7c43b17bd35   # audit MEMORIA burns live
 npm run web          # local demo at http://127.0.0.1:8787
@@ -172,7 +172,7 @@ For a token address, Burn Tracer reconstructs how much of the supply sits at rec
 |---|---|---|
 | `contract_exists` | Does the address contain contract bytecode? | `eth_getCode`; stops here for an EOA |
 | `token_metadata` | Is there readable ERC-20 `name`, `symbol`, `decimals`, `totalSupply`? | `eth_call`; `decimals` + `totalSupply` are required to continue |
-| `burn_history_scanned` | Was the full Transfer history from block 0 to the latest block scanned for transfers to `0x0` and `0xdead`? | Shared scanner, one full-history scan per burn address, sequential to respect RPC rate limits |
+| `burn_history_scanned` | Was the full Transfer history from block 0 to the latest block scanned for transfers to `0x0` and `0xdead`? | Shared scanner: one plain Transfer scan for the whole token (~15 queries); falls back to one filtered scan per burn address (sequential, ~30 queries) only if the token exceeds the log cap or emits malformed Transfer logs |
 | `burn_transfers_observed` | Do Transfer logs show any tokens sent to `0x0` or `0xdead`? | Sum of non-removed `Transfer` events whose `to` is a burn address; first/last/largest burn per address in evidence |
 | `burn_balances_reconciled` | Do log-derived burn-address balances match live `balanceOf()` at `0x0` and `0xdead`? | `balanceOf(0x0)` and `balanceOf(0xdead)` compared with log-derived balances; any mismatch or failed read → `unverifiable` |
 | `burned_supply` | Has any supply been sent to burn addresses? Or, with `minBurnedPct` / `--min-share`: **has at least X% of total supply been sent to burn addresses?** | Only reported when scans completed and burn figures reconcile; `confirmed` / `failed` against the optional threshold |
@@ -240,7 +240,7 @@ Every Trace is hashed with SHA-256 over a canonical JSON encoding and signed wit
 | Signing | Local Ed25519 key | None |
 | Testing | `npm test` offline; `npm run smoke` live | None |
 
-Known free-tier constraints: the public RPC allows at most 10M blocks and 10,000 logs per `eth_getLogs` call and is aggressively rate-limited (HTTP 429; retries use capped exponential backoff, and Burn Tracer scans the two burn addresses sequentially to avoid triggering it); GeckoTerminal's keyless API is rate-limited (market responses are cached for 60s per process). An `inspect_token` run typically takes **15–40 seconds** and an `audit_burns` run **20–60 seconds** when the public RPC is responsive, because both walk full token history. Under heavy rate limiting (HTTP 429) the retry/backoff can stretch a run to several minutes — a live NOMAD burn audit took about 7 minutes on 25 Dec 2026 — and if retries are exhausted the affected claims are reported as `unverifiable` with the RPC error in evidence. Running several Tracer processes at once can exhaust the public rate limit.
+Known free-tier constraints: the public RPC allows at most 10M blocks and 10,000 logs per `eth_getLogs` call and is aggressively rate-limited (HTTP 429; retries use capped exponential backoff; Burn Tracer uses one plain Transfer scan for the whole token and only falls back to sequential per-burn-address scans when the token exceeds the log cap); GeckoTerminal's keyless API is rate-limited (market responses are cached for 60s per process). An `inspect_token` run typically takes **15–40 seconds** and an `audit_burns` run **20–60 seconds** when the public RPC is responsive, because both walk full token history. Under heavy rate limiting (HTTP 429) the retry/backoff can stretch a run to several minutes — a live NOMAD burn audit took about 7 minutes on 25 Dec 2026 — and if retries are exhausted the affected claims are reported as `unverifiable` with the RPC error in evidence. Running several Tracer processes at once can exhaust the public rate limit.
 
 Environment variables (all optional — see [`.env.example`](.env.example); the project does not load `.env` automatically):
 
@@ -258,7 +258,7 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 
 The full roadmap — phase-by-phase schedule to 2 January 2027, the honest list of what will be hard, candidate next Tracers, and the token gate — lives in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-**Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, local web demo, 60 offline tests, live smoke tests, sample Traces.
+**Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, local web demo, 64 offline tests, live smoke tests, sample Traces.
 
 **Before reveal:** publish repo + commit history; deploy the web demo on a free host/domain; create X account and pin launch thread; run and publish several real Traces; register the signing keys/identity on ERC-8004 testnet (46630); collect feedback from Robinhood Chain traders; tighten copy and docs.
 

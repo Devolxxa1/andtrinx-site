@@ -50,6 +50,17 @@ function isTransientStatus(status) {
 const TRANSIENT_RPC_MESSAGE =
   /too many requests|rate.?limit|failed to call backend endpoint|temporarily unavailable|try again|timed? ?out/i;
 
+/**
+ * True when an error message describes an RPC/transport failure (throttling,
+ * timeouts, backend errors) rather than a contract revert or an empty result.
+ * Used to report `unverifiable` instead of claiming a contract misbehaves.
+ */
+export function isRpcFailure(message) {
+  return /RPC HTTP \d+|RPC request failed|fetch failed|aborted|timed? ?out|ECONN|ENOTFOUND|EAI_AGAIN|socket|network|too many requests|rate.?limit|failed to call backend endpoint|temporarily unavailable/i.test(
+    String(message ?? "")
+  );
+}
+
 function rpcError(jsonError, fallback) {
   const err = new Error(jsonError.message || fallback);
   err.rpcCode = jsonError.code;

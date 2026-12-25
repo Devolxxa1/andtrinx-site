@@ -1,5 +1,5 @@
 {
-  "traceId": "fde1106b-eddd-495e-a76e-7f65505b7a81",
+  "traceId": "251d2ee2-6145-40b1-b6c7-bc2525a2b1ab",
   "schema": "andtrinx.trace/v0.1",
   "task": "audit_burns",
   "subject": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
@@ -13,7 +13,7 @@
     "name": "Andtrinx Burn Tracer",
     "version": "0.1.0"
   },
-  "createdAt": "2026-12-25T08:30:53.778Z",
+  "createdAt": "2026-12-25T09:33:34.377Z",
   "status": "completed",
   "summary": {
     "confirmed": 6,
@@ -37,7 +37,7 @@
         "url": "https://rpc.mainnet.chain.robinhood.com",
         "method": "eth_getCode"
       },
-      "retrievedAt": "2026-12-25T08:30:56.204Z"
+      "retrievedAt": "2026-12-25T09:33:36.300Z"
     },
     {
       "id": "token_metadata",
@@ -57,15 +57,16 @@
         "url": "https://rpc.mainnet.chain.robinhood.com",
         "method": "eth_call (name, symbol, decimals, totalSupply)"
       },
-      "retrievedAt": "2026-12-25T08:30:57.932Z"
+      "retrievedAt": "2026-12-25T09:33:38.173Z"
     },
     {
       "id": "burn_history_scanned",
       "question": "Was the full Transfer history from block 0 to the latest block scanned for transfers to 0x0 and 0xdead?",
       "status": "confirmed",
-      "answer": "Yes — Transfer history was scanned from block 0 to block 146255323 for both burn addresses (30 eth_getLogs queries; 1 burn transfer(s) found).",
+      "answer": "Yes — full Transfer history was scanned from block 0 to block 146285549 (15 eth_getLogs queries, 12559 transfers inspected; 1 burn transfer(s) found).",
       "evidence": {
         "complete": true,
+        "mode": "all_transfers",
         "addresses": [
           {
             "key": "zero",
@@ -75,9 +76,9 @@
             "transferCount": 0,
             "logicalChunks": 15,
             "rpcQueries": 15,
-            "totalLogs": 0,
+            "totalLogs": 12559,
             "scannedFromBlock": 0,
-            "scannedToBlock": 146255323
+            "scannedToBlock": 146285549
           },
           {
             "key": "dead",
@@ -87,25 +88,26 @@
             "transferCount": 1,
             "logicalChunks": 15,
             "rpcQueries": 15,
-            "totalLogs": 1,
+            "totalLogs": 12559,
             "scannedFromBlock": 0,
-            "scannedToBlock": 146255323
+            "scannedToBlock": 146285549
           }
         ]
       },
       "source": {
         "name": "Robinhood Chain RPC",
         "url": "https://rpc.mainnet.chain.robinhood.com",
-        "method": "eth_getLogs (Transfer, topics[2] = burn address, chunks back to block 0)"
+        "method": "eth_getLogs (Transfer, chunks back to block 0) filtered to 0x0 and 0xdead"
       },
-      "retrievedAt": "2026-12-25T08:31:09.660Z"
+      "retrievedAt": "2026-12-25T09:33:52.164Z"
     },
     {
       "id": "burn_transfers_observed",
       "question": "Do Transfer logs show any tokens sent to recognized burn addresses (0x0 or 0xdead)?",
       "status": "confirmed",
-      "answer": "Yes — 1 Transfer(s) totaling 4705385.772794559687802871 MEMORIA (0.4705% of total supply) were sent to recognized burn addresses. 0x0000…0000 (zero address): 0 transfer(s), 0 MEMORIA; 0x0000…dead (dead address): 1 transfer(s), 4705385.772794559687802871 MEMORIA.",
+      "answer": "Yes — 1 Transfer(s) totaling 4705385.772794559687802871 MEMORIA (0.4705% of total supply) were sent to recognized burn addresses. zero address: 0 transfer(s), 0 MEMORIA; dead address: 1 transfer(s), 4705385.772794559687802871 MEMORIA.",
       "evidence": {
+        "symbol": "MEMORIA",
         "totalBurnTransfers": 1,
         "totalBurnedRaw": "4705385772794559687802871",
         "totalBurnedFormatted": "4705385.772794559687802871",
@@ -162,9 +164,9 @@
       "source": {
         "name": "Robinhood Chain RPC",
         "url": "https://rpc.mainnet.chain.robinhood.com",
-        "method": "eth_getLogs (Transfer to 0x0 and 0xdead)"
+        "method": "eth_getLogs (Transfer) filtered to 0x0 and 0xdead"
       },
-      "retrievedAt": "2026-12-25T08:31:09.661Z"
+      "retrievedAt": "2026-12-25T09:33:52.164Z"
     },
     {
       "id": "burn_balances_reconciled",
@@ -207,13 +209,13 @@
         "url": "https://rpc.mainnet.chain.robinhood.com",
         "method": "eth_getLogs (Transfer) + eth_call (balanceOf, totalSupply)"
       },
-      "retrievedAt": "2026-12-25T08:31:10.890Z"
+      "retrievedAt": "2026-12-25T09:33:53.529Z"
     },
     {
       "id": "burned_supply",
       "question": "Has any supply been sent to recognized burn addresses (0x0 or 0xdead)?",
       "status": "confirmed",
-      "answer": "Yes — 4705385.772794559687802871 MEMORIA (0.4705% of total supply) sits at recognized burn addresses (0x0000…0000 (zero address): 0 transfer(s), 0 MEMORIA; 0x0000…dead (dead address): 1 transfer(s), 4705385.772794559687802871 MEMORIA).",
+      "answer": "Yes — 4705385.772794559687802871 MEMORIA (0.4705% of total supply) sits at recognized burn addresses (zero address: 0 transfer(s), 0 MEMORIA; dead address: 1 transfer(s), 4705385.772794559687802871 MEMORIA).",
       "evidence": {
         "symbol": "MEMORIA",
         "decimals": 18,
@@ -249,7 +251,7 @@
         "url": "https://rpc.mainnet.chain.robinhood.com",
         "method": "eth_getLogs (Transfer to burn addresses) + eth_call (balanceOf, totalSupply, decimals)"
       },
-      "retrievedAt": "2026-12-25T08:31:10.890Z"
+      "retrievedAt": "2026-12-25T09:33:53.529Z"
     }
   ],
   "limitations": [
@@ -259,18 +261,18 @@
     "A burn is supply removal, not a demand mechanism. This Trace makes no statement about price, liquidity, holders or team intent.",
     "Free public data sources were used: the public Robinhood Chain RPC. Results depend on that service being available and accurate."
   ],
-  "finalizedAt": "2026-12-25T08:31:10.890Z",
+  "finalizedAt": "2026-12-25T09:33:53.529Z",
   "attestation": {
     "scheme": "andtrinx.attestation/v0.1",
     "algorithm": "ed25519",
-    "payloadHash": "3e0e1498c7856c1e041ad5e3b93ba89767b39e7d8ab1e4bbe6b44c03c0f353ea",
-    "signedAt": "2026-12-25T08:31:10.892Z",
+    "payloadHash": "07966576fb1d987bd2b7fa3808a5baecf45744a20529981f5a00869b6c994fd7",
+    "signedAt": "2026-12-25T09:33:53.532Z",
     "signer": {
-      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAI+ywLj1/cgVLmQS925vfVqufkOqXrQ1k4DKoImDsS30=\n-----END PUBLIC KEY-----\n",
-      "keyFingerprint": "9dc32e484a31e4f717c564bcb6290659404bcd2c9dfa2b7db90abc3ce5ffa9ab",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAqGeJx9SHIFnGLXnuIAltVre+m989URTP2ly01demnbQ=\n-----END PUBLIC KEY-----\n",
+      "keyFingerprint": "2cf5461347ea60451a63014adaee2cee547382620edf2c3e80df985019c5975b",
       "keySource": "ephemeral",
       "identity": "self-signed (ephemeral key; no on-chain identity bound)"
     },
-    "signature": "WLyafw/AhsKYCr15HDyhlJ6KFfzy8v37VHBXmCbT0I+U0u+9LOendFopBJcOD+aAOi5A8Ud7vxqX3gzTE5SYAw=="
+    "signature": "VsrZ6BQOyoqro4yD5CkY2D3GtItWV/27BjBTh9W2veR9dGpWGerdciEJ3v8arTmfFQWPa9TTIw7s/6G/m1SkDw=="
   }
 }

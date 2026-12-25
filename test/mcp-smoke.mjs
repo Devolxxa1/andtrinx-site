@@ -28,6 +28,7 @@ function parseTraceFromResult(result) {
   return JSON.parse(text.slice(jsonStart));
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const t0 = Date.now();
 const transport = new StdioClientTransport({
   command: process.execPath,
@@ -74,8 +75,18 @@ try {
   );
 
   console.log("3/3 audit_burns(MEMORIA) via MCP — live burn scan can take 20–60s (longer under rate limiting) ...");
-  const burnsResult = await client.callTool({ name: "audit_burns", arguments: { address: MEMORIA } });
-  const burnsTrace = parseTraceFromResult(burnsResult);
+  await sleep(15_000); // let the public RPC rate-limit window recover after the holder scan
+  let burnsTrace;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const burnsResult = await client.callTool({ name: "audit_burns", arguments: { address: MEMORIA } });
+    burnsTrace = parseTraceFromResult(burnsResult);
+    const scan = burnsTrace.claims.find((c) => c.id === "burn_history_scanned");
+    if (scan.status === "confirmed") break;
+    const rateLimited = /429|too many requests|backend endpoint|rate.?limit/i.test(scan.answer);
+    if (!rateLimited || attempt === 3) break;
+    console.log(`   burn scan was rate-limited by the public RPC (attempt ${attempt}/3); waiting 60s before retrying ...`);
+    await sleep(60_000);
+  }
   assert.equal(burnsTrace.task, "audit_burns");
   assert.equal(burnsTrace.agent.name, "Andtrinx Burn Tracer");
   assert.equal(burnsTrace.status, "completed");

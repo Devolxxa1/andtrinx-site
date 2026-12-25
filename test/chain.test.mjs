@@ -6,6 +6,7 @@ import {
   decodeAbiUint,
   formatUnits,
   isAddress,
+  isRpcFailure,
   isTxHash,
   padAddress,
   parseUnits,
@@ -70,4 +71,22 @@ test("sharePct computes basis-point-free 4dp shares with BigInt", () => {
   assert.equal(sharePct(1n, 3n), 33.3333);
   assert.equal(sharePct(0n, 0n), 0);
   assert.equal(sharePct(4n, 5n), 80);
+});
+
+test("isRpcFailure separates RPC/transport errors from contract reverts and empty results", () => {
+  for (const msg of [
+    "RPC HTTP 429 for eth_call",
+    "RPC request failed for eth_call after 5 attempts: RPC HTTP 429 for eth_call",
+    "eth_getLogs failed after 7 attempts: Too Many Requests",
+    "failed to call backend endpoint",
+    "fetch failed",
+    "The operation was aborted due to timeout",
+    "connect ECONNREFUSED 127.0.0.1:8545",
+    "temporarily unavailable",
+  ]) {
+    assert.equal(isRpcFailure(msg), true, msg);
+  }
+  for (const msg of ["execution reverted", "empty result", "", null, undefined, "invalid token address"]) {
+    assert.equal(isRpcFailure(msg), false, String(msg));
+  }
 });

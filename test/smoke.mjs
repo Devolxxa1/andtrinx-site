@@ -15,7 +15,23 @@ const POOL_MANAGER = "0x8366a39cc670b4001a1121b8f6a443a643e40951";
 const NATIVE_RECIPIENT = "0x1cbaf24d53fe930fce8eff149fa797d2611da149";
 
 const claim = (trace, id) => trace.claims.find((c) => c.id === id);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const t0 = Date.now();
+
+// The free public RPC rate-limits aggressively (HTTP 429 / "failed to call backend
+// endpoint"). Two full-history scans back-to-back can exhaust the window, so the
+// burn audit is retried after a pause when the scan itself was rate-limited.
+async function auditBurnsWithRetry(token, attempts = 3) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const trace = await auditBurns(token);
+    const scan = claim(trace, "burn_history_scanned");
+    if (scan.status === "confirmed") return trace;
+    const rateLimited = /429|too many requests|backend endpoint|rate.?limit/i.test(scan.answer);
+    if (!rateLimited || attempt === attempts) return trace;
+    console.log(`   burn scan was rate-limited by the public RPC (attempt ${attempt}/${attempts}); waiting 60s before retrying ...`);
+    await sleep(60_000);
+  }
+}
 
 console.log("1/4 inspect_token(MEMORIA) — live holder scan can take 15–40s ...");
 const trace = await inspectToken(MEMORIA);
@@ -34,7 +50,8 @@ console.log(`   ${trace.summary.confirmed} confirmed, ${trace.summary.failed} fa
 console.log(`   attestation: valid (${trace.attestation.signer.keySource} key)`);
 
 console.log("2/4 audit_burns(MEMORIA) — live burn scan can take 20–60s (longer under rate limiting) ...");
-const burns = await auditBurns(MEMORIA);
+await sleep(15_000); // let the public RPC rate-limit window recover after the holder scan
+const burns = await auditBurnsWithRetry(MEMORIA);
 assert.equal(burns.status, "completed");
 assert.equal(burns.task, "audit_burns");
 assert.equal(burns.agent.name, "Andtrinx Burn Tracer");

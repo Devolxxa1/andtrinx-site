@@ -125,6 +125,8 @@ test("auditBurns confirms burned supply, reconstructs totals, reconciles live ba
   const c = claimById(trace);
   assert.equal(c.burn_history_scanned.status, "confirmed");
   assert.equal(c.burn_history_scanned.evidence.complete, true);
+  assert.equal(c.burn_history_scanned.evidence.mode, "all_transfers");
+  assert.match(c.burn_history_scanned.answer, /full Transfer history was scanned from block 0 to block 25000000 \(3 eth_getLogs queries, 4 transfers inspected; 2 burn transfer\(s\) found\)/);
   assert.equal(c.burn_history_scanned.evidence.addresses.length, 2);
   assert.equal(c.burn_history_scanned.evidence.addresses[0].address, ZERO);
   assert.equal(c.burn_history_scanned.evidence.addresses[1].address, DEAD);
@@ -254,6 +256,22 @@ test("auditBurns keeps the burned total trustworthy when an unreadable zero-addr
   assert.ok(trace.limitations.some((l) => /Live balanceOf\(\) could not be read at 0x0000…0000/.test(l)));
 });
 
+test("auditBurns falls back to per-burn-address scans when the plain scan exceeds the log cap", async () => {
+  const chain = fakeChain();
+  const trace = await auditBurns(TOKEN, {
+    ...baseOptions(chain, { sign: false }),
+    scan: { chunkBlocks: 10_000_000, maxChunks: 5, maxLogs: 3 },
+  });
+  const c = claimById(trace);
+  assert.equal(c.burn_history_scanned.status, "confirmed");
+  assert.equal(c.burn_history_scanned.evidence.mode, "recipient_filtered");
+  assert.match(c.burn_history_scanned.answer, /scanned from block 0 to block 25000000 for both burn addresses/);
+  assert.equal(c.burned_supply.status, "confirmed");
+  assert.equal(c.burned_supply.evidence.burnedRaw, "150");
+  // 3 queries for the plain scan (it hits the cap on the last chunk) + 3 per filtered burn-address scan
+  assert.equal(chain.stats.getLogsCalls, 9);
+});
+
 test("auditBurns ignores removed logs", async () => {
   const logs = [
     ...makeLogs(),
@@ -292,6 +310,38 @@ test("auditBurns reports unverifiable burn claims when decimals() or totalSupply
     assert.match(c[id].answer, /decimals\(\) and totalSupply\(\) must be readable/);
   }
   assert.equal(chain.stats.getLogsCalls, 0, "no history scan should run without supply metadata");
+});
+
+test("auditBurns reports unverifiable (not failed) token_metadata when every metadata call fails because of RPC errors", async () => {
+  const rpcDown = {
+    [SELECTORS.name]: "RPC HTTP 429 for eth_call",
+    [SELECTORS.symbol]: "RPC HTTP 429 for eth_call",
+    [SELECTORS.decimals]: "RPC request failed for eth_call after 5 attempts: RPC HTTP 429 for eth_call",
+    [SELECTORS.totalSupply]: "RPC HTTP 429 for eth_call",
+  };
+  const chain = fakeChain({ failSelectors: rpcDown });
+  const trace = await auditBurns(TOKEN, baseOptions(chain, { sign: false }));
+  const c = claimById(trace);
+  assert.equal(c.token_metadata.status, "unverifiable");
+  assert.match(c.token_metadata.answer, /Could not check — all four metadata calls failed/);
+  assert.match(c.token_metadata.answer, /name: RPC HTTP 429 for eth_call/);
+  assert.equal(c.burned_supply.status, "unverifiable");
+  assert.equal(chain.stats.getLogsCalls, 0);
+});
+
+test("auditBurns reports failed token_metadata when all four calls revert (not an RPC failure)", async () => {
+  const reverts = {
+    [SELECTORS.name]: "execution reverted",
+    [SELECTORS.symbol]: "execution reverted",
+    [SELECTORS.decimals]: "execution reverted",
+    [SELECTORS.totalSupply]: "execution reverted",
+  };
+  const chain = fakeChain({ failSelectors: reverts });
+  const trace = await auditBurns(TOKEN, baseOptions(chain, { sign: false }));
+  const c = claimById(trace);
+  assert.equal(c.token_metadata.status, "failed");
+  assert.match(c.token_metadata.answer, /does not behave like a standard ERC-20/);
+  assert.equal(c.burned_supply.status, "unverifiable");
 });
 
 test("auditBurns stops after contract_exists for an address with no bytecode", async () => {

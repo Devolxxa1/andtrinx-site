@@ -19,6 +19,7 @@ import {
   getCode,
   getLogs,
   isAddress,
+  isRpcFailure,
   sharePct,
   shortAddress,
 } from "../chain.mjs";
@@ -270,7 +271,10 @@ export async function inspectToken(address, options = {}) {
     if (!res.ok) metaErrors[key] = res.error;
     else if (res.value === null || res.value === "") metaErrors[key] = "empty result";
   }
-  const metaStatus = metaOk === 4 ? "confirmed" : metaOk === 0 ? "failed" : "unverifiable";
+  // If every metadata call failed because of an RPC/transport error, the contract
+  // was not actually tested — report unverifiable instead of claiming it is not ERC-20.
+  const metaRpcFailure = metaOk === 0 && Object.values(meta).some((r) => !r.ok && isRpcFailure(r.error));
+  const metaStatus = metaOk === 4 ? "confirmed" : metaOk === 0 ? (metaRpcFailure ? "unverifiable" : "failed") : "unverifiable";
   const supplyText = totalSupply !== null ? `${formatUnits(totalSupply, decimals ?? 18)}${symbol ? " " + symbol : ""}` : "unreadable";
   addClaim(trace, {
     id: "token_metadata",
@@ -281,7 +285,11 @@ export async function inspectToken(address, options = {}) {
         ? `Yes — ${name} (${symbol}), ${decimals} decimals, total supply ${supplyText}.`
         : metaStatus === "failed"
           ? "No — none of name(), symbol(), decimals() or totalSupply() returned a readable value. The contract does not behave like a standard ERC-20."
-          : `Only partly — name=${name ?? "unreadable"}, symbol=${symbol ?? "unreadable"}, decimals=${decimals ?? "unreadable"}, totalSupply=${supplyText}.`,
+          : metaOk === 0
+            ? `Could not check — all four metadata calls failed (${Object.entries(metaErrors)
+                .map(([k, v]) => `${k}: ${v}`)
+                .join("; ")}).`
+            : `Only partly — name=${name ?? "unreadable"}, symbol=${symbol ?? "unreadable"}, decimals=${decimals ?? "unreadable"}, totalSupply=${supplyText}.`,
     evidence: {
       name,
       symbol,

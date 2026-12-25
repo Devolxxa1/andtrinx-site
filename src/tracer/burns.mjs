@@ -20,6 +20,7 @@ import {
   getCode,
   getLogs,
   isAddress,
+  isRpcFailure,
   parseUnits,
   sharePct,
   shortAddress,
@@ -122,6 +123,23 @@ async function scanBurnAddress(token, burn, scanOptions) {
     return { ok: true, burn, meta: res.meta, transfers: parsed.transfers, totalRaw };
   } catch (err) {
     return { ok: false, burn, error: errText(err) };
+  }
+}
+
+// One plain Transfer scan for the whole token (cheapest: ~15 queries). Returns
+// fallback: true when the token is too dense for the log cap or emits malformed
+// Transfer logs, in which case the caller falls back to per-burn-address scans.
+async function scanAllTransfers(token, scanOptions) {
+  try {
+    const res = await scanTransferLogs(token, scanOptions);
+    if (!res.ok) {
+      return { ok: false, reason: res.reason, fallback: /more than \d+ Transfer logs/.test(res.reason) };
+    }
+    const parsed = parseBurnTransfers(res.logs);
+    if (!parsed.ok) return { ok: false, reason: parsed.error, fallback: true };
+    return { ok: true, meta: res.meta, transfers: parsed.transfers };
+  } catch (err) {
+    return { ok: false, reason: errText(err), fallback: false };
   }
 }
 
@@ -274,7 +292,10 @@ export async function auditBurns(address, options = {}) {
     if (!res.ok) metaErrors[key] = res.error;
     else if (res.value === null || res.value === "") metaErrors[key] = "empty result";
   }
-  const metaStatus = metaOk === 4 ? "confirmed" : metaOk === 0 ? "failed" : "unverifiable";
+  // If every metadata call failed because of an RPC/transport error, the contract
+  // was not actually tested — report unverifiable instead of claiming it is not ERC-20.
+  const metaRpcFailure = metaOk === 0 && Object.values(meta).some((r) => !r.ok && isRpcFailure(r.error));
+  const metaStatus = metaOk === 4 ? "confirmed" : metaOk === 0 ? (metaRpcFailure ? "unverifiable" : "failed") : "unverifiable";
   const supplyText = totalSupply !== null ? `${formatUnits(totalSupply, decimals ?? 18)}${symbolRaw ? " " + symbolRaw : ""}` : "unreadable";
   addClaim(trace, {
     id: "token_metadata",
@@ -285,7 +306,11 @@ export async function auditBurns(address, options = {}) {
         ? `Yes — ${name} (${symbol}), ${decimals} decimals, total supply ${supplyText}.`
         : metaStatus === "failed"
           ? "No — none of name(), symbol(), decimals() or totalSupply() returned a readable value. The contract does not behave like a standard ERC-20."
-          : `Only partly — name=${name ?? "unreadable"}, symbol=${symbolRaw ?? "unreadable"}, decimals=${decimals ?? "unreadable"}, totalSupply=${supplyText}.`,
+          : metaOk === 0
+            ? `Could not check — all four metadata calls failed (${Object.entries(metaErrors)
+                .map(([k, v]) => `${k}: ${v}`)
+                .join("; ")}).`
+            : `Only partly — name=${name ?? "unreadable"}, symbol=${symbolRaw ?? "unreadable"}, decimals=${decimals ?? "unreadable"}, totalSupply=${supplyText}.`,
     evidence: {
       name,
       symbol: symbolRaw,
@@ -323,36 +348,72 @@ export async function auditBurns(address, options = {}) {
     return finish();
   }
 
-  // 3. Full Transfer history for each burn address ------------------------------
-  // Each address is scanned separately, one after the other: the public RPC
-  // applies much tighter block range limits to OR-filtered topic arrays than to
-  // a single recipient topic, and running both scans concurrently triggers 429s.
-  const scans = [];
-  for (const burn of BURN_ADDRESSES) {
-    if (scans.some((s) => !s.ok)) {
-      // No point spending more RPC budget on a second full-history scan once the
-      // audit is already incomplete; the address is reported as not scanned.
-      scans.push({ ok: false, burn, error: "not scanned because the previous burn-address scan failed" });
-      continue;
+  // 3. Full Transfer history -----------------------------------------------------
+  // One plain Transfer scan is the cheapest way to see every transfer (~15 queries
+  // for the whole token). If the token is too dense for the log cap, or emits
+  // non-standard Transfer logs, fall back to one filtered scan per burn address
+  // (topics[2] = burn address), run sequentially: the public RPC applies much
+  // tighter range limits to OR-filtered topic arrays and 429s on concurrent scans.
+  const plain = await scanAllTransfers(token, { ...scan, getLogsFn, getBlockNumberFn });
+  let scans;
+  let scanMode;
+  if (plain.ok) {
+    scanMode = "all_transfers";
+    scans = BURN_ADDRESSES.map((burn) => {
+      const transfers = plain.transfers.filter((t) => t.to === burn.address);
+      return {
+        ok: true,
+        burn,
+        meta: plain.meta,
+        transfers,
+        totalRaw: transfers.reduce((acc, t) => acc + t.valueRaw, 0n),
+      };
+    });
+  } else if (plain.fallback) {
+    scanMode = "recipient_filtered";
+    scans = [];
+    for (const burn of BURN_ADDRESSES) {
+      if (scans.some((s) => !s.ok)) {
+        // No point spending more RPC budget on a second full-history scan once the
+        // audit is already incomplete; the address is reported as not scanned.
+        scans.push({ ok: false, burn, error: "not scanned because the previous burn-address scan failed" });
+        continue;
+      }
+      scans.push(await scanBurnAddress(token, burn, { ...scan, getLogsFn, getBlockNumberFn }));
     }
-    scans.push(await scanBurnAddress(token, burn, { ...scan, getLogsFn, getBlockNumberFn }));
+  } else {
+    scanMode = "all_transfers";
+    scans = BURN_ADDRESSES.map((burn) => ({ ok: false, burn, error: plain.reason }));
   }
   const scansOk = scans.every((s) => s.ok);
   const scanFailures = scans.filter((s) => !s.ok);
 
   // 3a. Scan completeness ------------------------------------------------------
   const maxBlock = scansOk ? Math.max(...scans.map((s) => s.meta.scannedToBlock)) : null;
-  const totalQueries = scansOk ? scans.reduce((acc, s) => acc + s.meta.rpcQueries, 0) : null;
+  const totalQueries = scansOk
+    ? scanMode === "all_transfers"
+      ? scans[0].meta.rpcQueries
+      : scans.reduce((acc, s) => acc + s.meta.rpcQueries, 0)
+    : null;
   const totalBurnTransfers = scansOk ? scans.reduce((acc, s) => acc + s.transfers.length, 0) : null;
+  const totalInspected = scansOk && scanMode === "all_transfers" ? scans[0].meta.totalLogs : null;
   addClaim(trace, {
     id: "burn_history_scanned",
     question: "Was the full Transfer history from block 0 to the latest block scanned for transfers to 0x0 and 0xdead?",
     status: scansOk ? "confirmed" : "unverifiable",
     answer: scansOk
-      ? `Yes — Transfer history was scanned from block 0 to block ${maxBlock} for both burn addresses (${totalQueries} eth_getLogs queries; ${totalBurnTransfers} burn transfer(s) found).`
+      ? scanMode === "all_transfers"
+        ? `Yes — full Transfer history was scanned from block 0 to block ${maxBlock} (${totalQueries} eth_getLogs queries, ${totalInspected} transfers inspected; ${totalBurnTransfers} burn transfer(s) found).`
+        : `Yes — Transfer history was scanned from block 0 to block ${maxBlock} for both burn addresses (${totalQueries} eth_getLogs queries; ${totalBurnTransfers} burn transfer(s) found).`
       : `Could not confirm — ${scanFailures.map((s) => `${s.burn.label}: ${s.error}`).join("; ")}. Burn totals are not reported from incomplete history.`,
-    evidence: { complete: scansOk, addresses: scanView(scans) },
-    source: { ...RPC_SOURCE, method: "eth_getLogs (Transfer, topics[2] = burn address, chunks back to block 0)" },
+    evidence: { complete: scansOk, mode: scanMode, addresses: scanView(scans) },
+    source: {
+      ...RPC_SOURCE,
+      method:
+        scanMode === "all_transfers"
+          ? "eth_getLogs (Transfer, chunks back to block 0) filtered to 0x0 and 0xdead"
+          : "eth_getLogs (Transfer, topics[2] = burn address, chunks back to block 0)",
+    },
     retrievedAt: nowIso(),
   });
 
@@ -375,7 +436,13 @@ export async function auditBurns(address, options = {}) {
         ? `Yes — ${totalBurnTransfers} Transfer(s) totaling ${burnedFormatted} ${symbol} (${burnedPct}% of total supply) were sent to recognized burn addresses. ${perBurner}.`
         : "No — the full Transfer history contains no Transfer events to the zero address (0x0) or the dead address (0xdead).",
     evidence: { symbol, totalBurnTransfers, totalBurnedRaw: totalBurnedRaw !== null ? totalBurnedRaw.toString() : null, totalBurnedFormatted: burnedFormatted, burnedPct, addresses: totals },
-    source: { ...RPC_SOURCE, method: "eth_getLogs (Transfer to 0x0 and 0xdead)" },
+    source: {
+      ...RPC_SOURCE,
+      method:
+        scanMode === "all_transfers"
+          ? "eth_getLogs (Transfer) filtered to 0x0 and 0xdead"
+          : "eth_getLogs (Transfer to 0x0 and 0xdead)",
+    },
     retrievedAt: nowIso(),
   });
 

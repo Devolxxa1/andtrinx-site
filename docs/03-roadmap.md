@@ -18,7 +18,7 @@
 | Burn Tracer (agent #2) — `audit_burns` | Full-history reconstruction of supply sent to `0x0` / `0xdead`, reconciled with live `balanceOf()`, optional claimed-minimum-burn test; live Traces in `traces/` |
 | Trace format + attestation | `planned / attempted / confirmed / failed / unverifiable`; Ed25519 signature over SHA-256 of canonical JSON; `verify-trace` detects tampering |
 | Interfaces | CLI (`inspect`, `burns`, `verify`, `verify-trace`), MCP server (3 tools), local web demo (3 tabs, zero dependencies) |
-| Tests | 60 offline unit tests (`npm test`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`) |
+| Tests | 64 offline unit tests (`npm test`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`) |
 | Shared scanner | `src/tracer/scan.mjs` — full-history `eth_getLogs` walk with adaptive splitting, caps, capped exponential retry/backoff |
 
 **Not built (do not claim as existing):**
@@ -100,7 +100,7 @@ Adding a language model "brain" costs API money per call and can invent facts. T
 
 ### Phase 0 — Foundation (done: 24–25 Dec 2026)
 
-Narrative and brand kit; Tracer v0.1 (`inspect_token`, `verify_transfer`); Burn Tracer (`audit_burns`); shared scanner; CLI; MCP server; local web demo; 60 offline tests; live smoke tests; sample signed Traces; roadmap and docs.
+Narrative and brand kit; Tracer v0.1 (`inspect_token`, `verify_transfer`); Burn Tracer (`audit_burns`); shared scanner; CLI; MCP server; local web demo; 64 offline tests; live smoke tests; sample signed Traces; roadmap and docs.
 
 ### Phase 1 — Pre-reveal hardening (26–31 Dec 2026)
 
