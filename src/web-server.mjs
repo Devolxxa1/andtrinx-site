@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Andtrinx local web demo server (zero dependencies).
 //   npm run web   ->  http://127.0.0.1:8787
-// Serves the static demo page and two read-only JSON endpoints:
+// Serves the static demo page and three read-only JSON endpoints:
 //   GET  /api/inspect?address=0x...
+//   GET  /api/burns?address=0x...&minBurnedPct=...
 //   POST /api/verify  { txHash, recipient?, token?, minAmount? }
 
 import { createServer } from "node:http";
@@ -10,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { isAddress, isTxHash } from "./chain.mjs";
+import { auditBurns } from "./tracer/burns.mjs";
 import { inspectToken } from "./tracer/inspect.mjs";
 import { TRACER_VERSION } from "./tracer/trace.mjs";
 import { verifyTransfer } from "./tracer/verify.mjs";
@@ -21,7 +23,10 @@ const HOST = process.env.HOST || "127.0.0.1";
 const CACHE_TTL_MS = 30_000;
 const MAX_BODY_BYTES = 16_384;
 
-const inspectCache = new Map(); // address -> { at, promise }
+const caches = {
+  inspect: new Map(), // address -> { at, promise }
+  burns: new Map(), // address|minBurnedPct -> { at, promise }
+};
 
 function sendJson(res, status, body) {
   const text = JSON.stringify(body);
@@ -50,30 +55,39 @@ async function readBody(req) {
   }
 }
 
-function getInspectTrace(address) {
-  const key = address.toLowerCase();
-  const hit = inspectCache.get(key);
+function getCachedTrace(cache, key, run) {
+  const hit = cache.get(key);
   // at === 0 means the request is still in flight: share it with concurrent callers.
   // Once complete, `at` is set so the 30s TTL starts at completion, not at start.
   if (hit && (hit.at === 0 || Date.now() - hit.at < CACHE_TTL_MS)) return hit.promise;
   const entry = { at: 0, promise: null };
-  entry.promise = inspectToken(key, { sign: true });
-  inspectCache.set(key, entry);
+  entry.promise = run();
+  cache.set(key, entry);
   entry.promise.then(
     () => { entry.at = Date.now(); },
     () => {
       // Drop failed entries so a transient error can be retried immediately.
-      if (inspectCache.get(key) === entry) inspectCache.delete(key);
+      if (cache.get(key) === entry) cache.delete(key);
     }
   );
   // Keep the cache small; only completed entries are eligible for eviction.
-  if (inspectCache.size > 50) {
-    const oldest = [...inspectCache.entries()]
+  if (cache.size > 50) {
+    const oldest = [...cache.entries()]
       .filter(([, e]) => e.at > 0)
       .sort((a, b) => a[1].at - b[1].at)[0];
-    if (oldest) inspectCache.delete(oldest[0]);
+    if (oldest) cache.delete(oldest[0]);
   }
   return entry.promise;
+}
+
+/** Returns "" when the percentage is absent; throws an error with status 400 when it is invalid. */
+function parseBurnThreshold(raw) {
+  const value = (raw ?? "").trim();
+  if (!value) return "";
+  if (!/^\d+(\.\d{1,4})?$/.test(value) || Number(value) > 100 || Number(value) < 0) {
+    throw Object.assign(new Error("minBurnedPct must be a percentage between 0 and 100 with at most 4 decimal places"), { status: 400 });
+  }
+  return value;
 }
 
 const server = createServer(async (req, res) => {
@@ -103,7 +117,24 @@ const server = createServer(async (req, res) => {
         sendJson(res, 400, { error: "address must be a 0x-prefixed 40-hex-character EVM address" });
         return;
       }
-      const trace = await getInspectTrace(address);
+      const trace = await getCachedTrace(caches.inspect, address.toLowerCase(), () =>
+        inspectToken(address.toLowerCase(), { sign: true })
+      );
+      sendJson(res, 200, trace);
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/burns") {
+      const address = url.searchParams.get("address") || "";
+      if (!isAddress(address)) {
+        sendJson(res, 400, { error: "address must be a 0x-prefixed 40-hex-character EVM address" });
+        return;
+      }
+      const minBurnedPct = parseBurnThreshold(url.searchParams.get("minBurnedPct"));
+      const key = `${address.toLowerCase()}|${minBurnedPct}`;
+      const trace = await getCachedTrace(caches.burns, key, () =>
+        auditBurns(address.toLowerCase(), { sign: true, minBurnedPct: minBurnedPct || null })
+      );
       sendJson(res, 200, trace);
       return;
     }

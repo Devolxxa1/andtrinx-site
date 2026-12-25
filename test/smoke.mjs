@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { verifyAttestation } from "../src/tracer/attest.mjs";
+import { auditBurns } from "../src/tracer/burns.mjs";
 import { inspectToken } from "../src/tracer/inspect.mjs";
 import { verifyTransfer } from "../src/tracer/verify.mjs";
 
@@ -16,7 +17,7 @@ const NATIVE_RECIPIENT = "0x1cbaf24d53fe930fce8eff149fa797d2611da149";
 const claim = (trace, id) => trace.claims.find((c) => c.id === id);
 const t0 = Date.now();
 
-console.log("1/3 inspect_token(MEMORIA) — live holder scan can take 15–40s ...");
+console.log("1/4 inspect_token(MEMORIA) — live holder scan can take 15–40s ...");
 const trace = await inspectToken(MEMORIA);
 assert.equal(trace.status, "completed");
 assert.ok(trace.claims.length >= 6);
@@ -32,7 +33,24 @@ const holders = claim(trace, "top10_concentration");
 console.log(`   ${trace.summary.confirmed} confirmed, ${trace.summary.failed} failed, ${trace.summary.unverifiable} unverifiable | top10: ${holders.evidence.top10Pct ?? holders.status}%`);
 console.log(`   attestation: valid (${trace.attestation.signer.keySource} key)`);
 
-console.log("2/3 verify_transfer(ERC-20 MEMORIA) ...");
+console.log("2/4 audit_burns(MEMORIA) — live burn scan can take 20–60s (longer under rate limiting) ...");
+const burns = await auditBurns(MEMORIA);
+assert.equal(burns.status, "completed");
+assert.equal(burns.task, "audit_burns");
+assert.equal(burns.agent.name, "Andtrinx Burn Tracer");
+assert.equal(claim(burns, "contract_exists").status, "confirmed");
+assert.equal(claim(burns, "token_metadata").status, "confirmed");
+assert.equal(claim(burns, "burn_history_scanned").status, "confirmed");
+assert.equal(claim(burns, "burn_transfers_observed").status, "confirmed");
+assert.equal(claim(burns, "burn_balances_reconciled").status, "confirmed");
+const burned = claim(burns, "burned_supply");
+assert.equal(burned.status, "confirmed");
+assert.ok(BigInt(burned.evidence.burnedRaw) > 0n, "MEMORIA should have a positive burned balance at 0xdead");
+assert.ok(burned.evidence.burnedPct > 0 && burned.evidence.burnedPct < 100);
+assert.deepEqual(verifyAttestation(burns), { valid: true });
+console.log(`   ${burns.summary.confirmed}/6 claims confirmed | burned: ${burned.evidence.burnedFormatted} ${burned.evidence.symbol} (${burned.evidence.burnedPct}% of supply) | attestation valid`);
+
+console.log("3/4 verify_transfer(ERC-20 MEMORIA) ...");
 const erc20 = await verifyTransfer({
   txHash: DEMO_ERC20_TX,
   token: MEMORIA,
@@ -47,7 +65,7 @@ assert.equal(claim(erc20, "min_amount_received").status, "confirmed");
 assert.deepEqual(verifyAttestation(erc20), { valid: true });
 console.log(`   ${erc20.summary.confirmed}/4 claims confirmed | attestation valid`);
 
-console.log("3/3 verify_transfer(native ETH) ...");
+console.log("4/4 verify_transfer(native ETH) ...");
 const native = await verifyTransfer({
   txHash: DEMO_NATIVE_TX,
   recipient: NATIVE_RECIPIENT,

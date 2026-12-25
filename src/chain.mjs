@@ -38,15 +38,30 @@ function retryDelayMs(res, attempt, baseMs = 600) {
   if (retryAfter && /^\d+$/.test(retryAfter.trim())) {
     return Math.min(Number(retryAfter.trim()) * 1000, 10_000);
   }
-  return baseMs * 2 ** (attempt - 1);
+  return Math.min(baseMs * 2 ** (attempt - 1), 10_000);
 }
 
 function isTransientStatus(status) {
   return status === 429 || status >= 500;
 }
 
-/** Raw JSON-RPC call. Retries transient HTTP/network failures; throws on JSON-RPC errors. */
-export async function rpc(method, params = [], { timeoutMs = RPC_TIMEOUT_MS, maxAttempts = 3 } = {}) {
+// The public Robinhood Chain RPC sometimes reports throttling/backend hiccups
+// as JSON-RPC errors inside an HTTP 200 response, so those must be retried too.
+const TRANSIENT_RPC_MESSAGE =
+  /too many requests|rate.?limit|failed to call backend endpoint|temporarily unavailable|try again|timed? ?out/i;
+
+function rpcError(jsonError, fallback) {
+  const err = new Error(jsonError.message || fallback);
+  err.rpcCode = jsonError.code;
+  err.transientRpc =
+    jsonError.code === 429 ||
+    jsonError.code === -32005 ||
+    TRANSIENT_RPC_MESSAGE.test(String(jsonError.message ?? ""));
+  return err;
+}
+
+/** Raw JSON-RPC call. Retries transient HTTP/network/JSON-RPC failures; throws on other JSON-RPC errors. */
+export async function rpc(method, params = [], { timeoutMs = RPC_TIMEOUT_MS, maxAttempts = 5 } = {}) {
   let lastError;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let res;
@@ -76,8 +91,15 @@ export async function rpc(method, params = [], { timeoutMs = RPC_TIMEOUT_MS, max
     if (!res.ok) throw new Error(`RPC HTTP ${res.status} for ${method}`);
     const json = await res.json();
     if (json.error) {
-      const err = new Error(json.error.message || "RPC error");
-      err.rpcCode = json.error.code;
+      const err = rpcError(json.error, `${method} RPC error`);
+      if (err.transientRpc) {
+        lastError = err;
+        if (attempt < maxAttempts) {
+          await sleep(retryDelayMs(res, attempt));
+          continue;
+        }
+        break;
+      }
       throw err;
     }
     return json.result;
@@ -119,7 +141,7 @@ export async function getTransactionReceipt(txHash) {
  * eth_getLogs with a longer timeout. The public Robinhood Chain RPC allows
  * at most 10,000,000 blocks per query, so callers must chunk ranges.
  */
-export async function getLogs(filter, { timeoutMs = LOGS_TIMEOUT_MS, maxAttempts = 5 } = {}) {
+export async function getLogs(filter, { timeoutMs = LOGS_TIMEOUT_MS, maxAttempts = 7 } = {}) {
   let lastError;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let res;
@@ -148,7 +170,18 @@ export async function getLogs(filter, { timeoutMs = LOGS_TIMEOUT_MS, maxAttempts
     }
     if (!res.ok) throw new Error(`RPC HTTP ${res.status} for eth_getLogs`);
     const json = await res.json();
-    if (json.error) throw new Error(json.error.message || "eth_getLogs error");
+    if (json.error) {
+      const err = rpcError(json.error, "eth_getLogs error");
+      if (err.transientRpc) {
+        lastError = err;
+        if (attempt < maxAttempts) {
+          await sleep(retryDelayMs(res, attempt));
+          continue;
+        }
+        break;
+      }
+      throw err;
+    }
     return json.result;
   }
   throw new Error(`eth_getLogs failed after ${maxAttempts} attempts: ${lastError?.message ?? lastError}`);

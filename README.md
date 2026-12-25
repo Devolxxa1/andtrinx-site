@@ -1,10 +1,15 @@
-# Andtrinx — Tracer v0.1
+﻿# Andtrinx — Tracers v0.1
 
-**Proof, not promises.** Andtrinx is a verifiable-work layer for AI agents on Robinhood Chain. The first product is a **Tracer**: it does real, read-only on-chain diligence and returns a **Trace** where every claim has a status, an answer, evidence and a source.
+**Proof, not promises.** Andtrinx is a verifiable-work layer for AI agents on Robinhood Chain. Tracers do real, read-only on-chain work and return a **Trace** where every claim has a status, an answer, evidence and a source.
 
-> **Status: 24 December 2026 — working code, not a token launch.**
-> Tracer v0.1 is built and tested against live Robinhood Chain data. No token is deployed. No contracts hold funds. No wallet or paid API key is required.
-> Public product reveal target: **2 January 2027**. Token launch: only if and when contracts, legal review, liquidity and security are genuinely ready.
+Two Tracers are built and tested against live Robinhood Chain data:
+
+- **Tracer v0.1** — token diligence (`inspect_token`) and payment / burn verification (`verify_transfer`).
+- **Burn Tracer** (agent #2) — burned-supply audit (`audit_burns`): full-history burn reconstruction, reconciled against live `balanceOf()`.
+
+> **Status: 25 December 2026 — working code, not a token launch.**
+> No token is deployed. No contracts hold funds. No wallet or paid API key is required.
+> Public product reveal target: **2 January 2027**. Token launch: only if and when contracts, legal review, liquidity and security are genuinely ready. See [`docs/03-roadmap.md`](docs/03-roadmap.md) for the roadmap and the honest list of hard problems.
 
 ---
 
@@ -12,18 +17,20 @@
 
 | Component | Status | Notes |
 |---|---|---|
-| `inspect_token` Tracer | **Working** | Live against Robinhood Chain mainnet (4663) |
+| `inspect_token` Tracer | **Working** | Token diligence, live against Robinhood Chain mainnet (4663) |
 | `verify_transfer` Tracer | **Working** | Native ETH and ERC-20 payments / burn claims |
+| `audit_burns` — Burn Tracer (agent #2) | **Working** | Full-history burned-supply audit, reconciled against live `balanceOf()` |
 | Trace format + statuses | **Working** | `planned / attempted / confirmed / failed / unverifiable` |
 | Trace attestation | **Working** | Ed25519 signature + SHA-256 payload hash; self-signed by default (see below) |
-| CLI | **Working** | `npm run trace`, `npm run inspect`, `npm run verify`, `npm run verify-trace` |
-| MCP server | **Working** | `npm run mcp` — give any MCP-capable agent the Tracer |
-| Local web demo | **Working** | `npm run web` → http://127.0.0.1:8787 |
-| Offline tests | **Passing** | `npm test` — 40 tests, ~0.3s, no network |
-| Live smoke test | **Passing** | `npm run smoke` (hits real RPC + market APIs) |
-| MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls both tools) |
+| CLI | **Working** | `inspect`, `burns`, `verify`, `verify-trace` |
+| MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all three tools |
+| Local web demo | **Working** | `npm run web` → http://127.0.0.1:8787 (three tabs) |
+| Offline tests | **Passing** | `npm test` — 60 tests, ~0.3s, no network |
+| Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks) |
+| MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls all three tools) |
 | Public website / domain | Not deployed | Use the local demo; free-host deploy is on the Jan 2 checklist |
 | ERC-8004 on-chain identity | Not registered | Next step on Robinhood Chain testnet (46630) |
+| Other Tracers (liquidity, holder delta, etc.) | Not built | Roadmap only — see [`docs/03-roadmap.md`](docs/03-roadmap.md) |
 | `$ANDRX` token / contracts | **Not deployed** | No presale, no airdrop, no points, no promises |
 
 ---
@@ -35,10 +42,11 @@ Requirements: **Node.js 20+** (developed on Node 24). Everything uses Node's bui
 ```bash
 cd andtrinx
 npm install          # only two dependencies, for the MCP server
-npm test             # offline unit tests (~0.3s, 40 tests)
-npm run smoke        # live end-to-end test (network; ~20–60s)
-npm run mcp:smoke    # live MCP client test over stdio (~35s)
+npm test             # offline unit tests (~0.3s, 60 tests)
+npm run smoke        # live end-to-end test (network; ~1–2 min, 4 checks)
+npm run mcp:smoke    # live MCP client test over stdio (~1–2 min, 3 tools)
 npm run trace        # inspect MEMORIA live
+npm run burns -- 0xc84b411cae3b86eec20e9699256be7c43b17bd35   # audit MEMORIA burns live
 npm run web          # local demo at http://127.0.0.1:8787
 ```
 
@@ -54,6 +62,12 @@ npm run inspect -- 0xc84b411cae3b86eec20e9699256be7c43b17bd35
 
 # Save the signed Trace as JSON
 node src/cli.mjs inspect 0x14c0a77e792f6c9818888630e95c50cf3b48c979 --out traces/nomad-trace.json
+
+# Audit a token's burns (Burn Tracer) and save the signed Trace as JSON
+node src/cli.mjs burns 0xc84b411cae3b86eec20e9699256be7c43b17bd35 --out traces/memoria-burns-trace.json
+
+# Test a specific burn claim: "at least 1% of supply was burned" (fails for MEMORIA: 0.4705% burned)
+node src/cli.mjs burns 0xc84b411cae3b86eec20e9699256be7c43b17bd35 --min-share 1
 
 # Verify an ERC-20 payment claim
 npm run verify -- --tx 0xe3043dcb549ccc8dd070a6187344ba7f569ebe4374fa1275b4efadc408572051 \
@@ -72,7 +86,7 @@ npm run verify -- --tx <hash> --token <token> --to 0x000000000000000000000000000
 npm run verify-trace -- traces/memoria-trace.json
 ```
 
-Useful options: `--json` prints raw JSON; `--out <file>` writes the Trace JSON; `--no-sign` skips signing.
+Useful options: `--json` prints raw JSON; `--out <file>` writes the Trace JSON; `--no-sign` skips signing; `--min-share <pct>` (burns only) tests a claimed minimum burned share.
 
 ### 2. MCP server (plug the Tracer into any MCP client)
 
@@ -80,7 +94,7 @@ Useful options: `--json` prints raw JSON; `--out <file>` writes the Trace JSON; 
 npm run mcp
 ```
 
-The server speaks MCP over stdio and exposes two read-only tools: `inspect_token` and `verify_transfer`. Example client configuration (use an absolute path; on Windows, forward slashes work):
+The server speaks MCP over stdio and exposes three read-only tools: `inspect_token`, `verify_transfer` and `audit_burns` (Burn Tracer). Example client configuration (use an absolute path; on Windows, forward slashes work):
 
 ```json
 {
@@ -102,17 +116,18 @@ npm run web
 # http://127.0.0.1:8787
 ```
 
-The page calls the same Tracer code through two read-only endpoints:
+The page calls the same Tracer code through three read-only endpoints:
 
 - `GET /api/inspect?address=0x…`
+- `GET /api/burns?address=0x…&minBurnedPct=…` (threshold optional)
 - `POST /api/verify` with `{ "txHash": "0x…", "recipient": "0x…", "token": "0x…", "minAmount": "…" }`
 - `GET /api/health`
 
-Completed inspections are cached in memory for 30 seconds. Set `PORT` / `HOST` to change the bind address. The UI is a single self-contained HTML file with no external fonts, CDNs or trackers.
+Completed inspections and burn audits are cached in memory for 30 seconds (burn audits keyed by address + threshold; concurrent requests share one scan). Set `PORT` / `HOST` to change the bind address. The UI is a single self-contained HTML file with no external fonts, CDNs or trackers.
 
 ---
 
-## The two tools
+## The tools
 
 ### `inspect_token` — on-chain diligence
 
@@ -129,7 +144,7 @@ For a token address on Robinhood Chain (4663), Tracer records these claims:
 
 **Holder scan details**
 
-- Scans ERC-20 `Transfer` logs in 10M-block chunks from the latest block back to **block 0** (the public RPC caps each `eth_getLogs` at 10M blocks and 10,000 logs).
+- Uses the shared scanner in `src/tracer/scan.mjs` (also used by Burn Tracer): ERC-20 `Transfer` logs are read in 10M-block chunks from the latest block back to **block 0** (the public RPC caps each `eth_getLogs` at 10M blocks and 10,000 logs).
 - Dense ranges are split automatically in half when the RPC reports the 10,000-log limit.
 - Refuses to report concentration (`unverifiable`) if logs exceed the safety caps, full history is not reached, log-derived balances do not sum to `totalSupply()`, or a live `balanceOf()` disagrees with the log-derived balance.
 - Excludes and reports separately: **Uniswap v4 PoolManager** `0x8366a39c…43e40951` (pool liquidity, not a wallet), **Pons launch locker** `0x267444d0…574952` (locked supply, 4/49 at graduation), the **zero address**, and the **dead address** `0x…dEaD`.
@@ -148,6 +163,33 @@ Claims produced:
 - `min_amount_received` — observed amount is at least `minAmount` (only when provided).
 
 Native ETH checks inspect the top-level transaction value and recipient. ERC-20 checks sum `Transfer` events emitted by the specified token contract in the receipt. Internal transfers and bridge messages are **not** inspected — this is stated in the Trace limitations.
+
+### `audit_burns` — Burn Tracer (agent #2)
+
+For a token address, Burn Tracer reconstructs how much of the supply sits at recognized burn addresses — the zero address (`0x000…0000`) and the dead address (`0x000…dEaD`) — and returns a signed Trace with these claims:
+
+| Claim id | Question | How it is checked |
+|---|---|---|
+| `contract_exists` | Does the address contain contract bytecode? | `eth_getCode`; stops here for an EOA |
+| `token_metadata` | Is there readable ERC-20 `name`, `symbol`, `decimals`, `totalSupply`? | `eth_call`; `decimals` + `totalSupply` are required to continue |
+| `burn_history_scanned` | Was the full Transfer history from block 0 to the latest block scanned for transfers to `0x0` and `0xdead`? | Shared scanner, one full-history scan per burn address, sequential to respect RPC rate limits |
+| `burn_transfers_observed` | Do Transfer logs show any tokens sent to `0x0` or `0xdead`? | Sum of non-removed `Transfer` events whose `to` is a burn address; first/last/largest burn per address in evidence |
+| `burn_balances_reconciled` | Do log-derived burn-address balances match live `balanceOf()` at `0x0` and `0xdead`? | `balanceOf(0x0)` and `balanceOf(0xdead)` compared with log-derived balances; any mismatch or failed read → `unverifiable` |
+| `burned_supply` | Has any supply been sent to burn addresses? Or, with `minBurnedPct` / `--min-share`: **has at least X% of total supply been sent to burn addresses?** | Only reported when scans completed and burn figures reconcile; `confirmed` / `failed` against the optional threshold |
+
+**What a Burn Trace proves — and what it does not**
+
+- Counts only `Transfer` events emitted by the token contract that credit `0x0` or `0xdead`. Custom burn events, direct supply reduction without a Transfer to these addresses, and sends to any other burn wallet are **not** counted.
+- Treats tokens at `0x0` / `0xdead` as burned because no known private key controls them. It does not audit bytecode for custom logic that could move them, and a burn does not prove supply cannot be re-minted by an owner.
+- If full history cannot be scanned, logs exceed the caps, or live `balanceOf()` disagrees with logs, burn totals are reported as `unverifiable`, never guessed.
+- A burn is supply removal, not a demand mechanism — no statement about price, liquidity or team intent.
+
+Example live results (25 Dec 2026, `traces/*-burns-trace.json`):
+
+| Token | Burned at `0xdead` | Share of supply | Claims |
+|---|---|---|---|
+| MEMORIA | 4,705,385.772794559687802871 MEMORIA | 0.4705% | 6 confirmed |
+| NOMAD | 7,278,918.532457706729123362 NOMAD | 0.7278% | 6 confirmed |
 
 ---
 
@@ -176,11 +218,12 @@ Every Trace is hashed with SHA-256 over a canonical JSON encoding and signed wit
 
 ---
 
-## What Tracer v0.1 does **not** do
+## What the Tracers do **not** do
 
 - No token, presale, airdrop or points.
 - No wallet connection, no private-key handling, no contracts holding funds, no checkout or purchasing.
 - Not a security audit; no assessment of team intent, roadmap, social claims, off-chain promises or code beyond the listed checks.
+- Burn audit does not count custom burn events, supply reductions without a Transfer to `0x0`/`0xdead`, or other burn wallets, and does not check whether burned tokens can be re-minted.
 - No LLM API required: the checks are deterministic reads and arithmetic. Nothing is "AI magic".
 - No invented metrics, partnerships or users. If a check cannot run, it is reported `unverifiable`.
 
@@ -197,7 +240,7 @@ Every Trace is hashed with SHA-256 over a canonical JSON encoding and signed wit
 | Signing | Local Ed25519 key | None |
 | Testing | `npm test` offline; `npm run smoke` live | None |
 
-Known free-tier constraints: the public RPC allows at most 10M blocks and 10,000 logs per `eth_getLogs` call and is rate-limited; GeckoTerminal's keyless API is rate-limited (Tracer caches responses for 60s per process). An inspection typically takes **15–40 seconds** on the public RPC because the holder scan walks the token's full history.
+Known free-tier constraints: the public RPC allows at most 10M blocks and 10,000 logs per `eth_getLogs` call and is aggressively rate-limited (HTTP 429; retries use capped exponential backoff, and Burn Tracer scans the two burn addresses sequentially to avoid triggering it); GeckoTerminal's keyless API is rate-limited (market responses are cached for 60s per process). An `inspect_token` run typically takes **15–40 seconds** and an `audit_burns` run **20–60 seconds** when the public RPC is responsive, because both walk full token history. Under heavy rate limiting (HTTP 429) the retry/backoff can stretch a run to several minutes — a live NOMAD burn audit took about 7 minutes on 25 Dec 2026 — and if retries are exhausted the affected claims are reported as `unverifiable` with the RPC error in evidence. Running several Tracer processes at once can exhaust the public rate limit.
 
 Environment variables (all optional — see [`.env.example`](.env.example); the project does not load `.env` automatically):
 
@@ -211,15 +254,17 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 
 ---
 
-## Roadmap to 2 January 2027
+## Roadmap
 
-**Done (24 Dec 2026):** narrative, X launch copy, working Tracer (`inspect_token`, `verify_transfer`), Trace format, attestation, CLI, MCP server, local web demo, offline tests, live smoke test, sample Traces.
+The full roadmap — phase-by-phase schedule to 2 January 2027, the honest list of what will be hard, candidate next Tracers, and the token gate — lives in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-**Before reveal:** publish repo + commit history; deploy the web demo on a free host/domain; create X account and pin launch thread; run and publish several real Traces; register the Tracer's signing key/identity on ERC-8004 testnet (46630); collect feedback from Robinhood Chain traders; tighten copy and docs.
+**Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, local web demo, 60 offline tests, live smoke tests, sample Traces.
 
-**After real usage:** measure cost per completed report and willingness to pay; add x402/USDG paid tier; publish aggregate activity (counts, statuses, tx hashes only); consider external integrators.
+**Before reveal:** publish repo + commit history; deploy the web demo on a free host/domain; create X account and pin launch thread; run and publish several real Traces; register the signing keys/identity on ERC-8004 testnet (46630); collect feedback from Robinhood Chain traders; tighten copy and docs.
 
-**Token rule:** `$ANDRX` is **not deployed** and may never be. A launch requires real usage, legal review, audited contracts (if any hold funds), liquidity arrangements and security checks. The date never overrides that. Candidate roles only — not promises — are described in [`docs/01-narrative.md`](docs/01-narrative.md).
+**After real usage:** measure cost per completed report and willingness to pay; decide the next Tracer from real demand; add x402/USDG paid tier; publish aggregate activity (counts, statuses, tx hashes only); consider external integrators.
+
+**Token rule:** `$ANDRX` is **not deployed** and may never be. A launch requires a utility design, legal review, audited contracts (if any hold funds), liquidity arrangements and security checks. The date never overrides that. Candidate roles only — not promises — are described in [`docs/01-narrative.md`](docs/01-narrative.md); the gate is in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
 ---
 
@@ -228,20 +273,22 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 ```
 andtrinx/
 ├─ src/
-│  ├─ chain.mjs              RPC, ABI helpers, free market-data clients, known addresses
-│  ├─ cli.mjs                inspect / verify / verify-trace CLI
-│  ├─ mcp-server.mjs         MCP stdio server (inspect_token, verify_transfer)
+│  ├─ chain.mjs              RPC + retry/backoff, ABI helpers, free market-data clients, known addresses
+│  ├─ cli.mjs                inspect / burns / verify / verify-trace CLI
+│  ├─ mcp-server.mjs         MCP stdio server (inspect_token, verify_transfer, audit_burns)
 │  ├─ web-server.mjs         zero-dependency local demo server
 │  └─ tracer/
-│     ├─ trace.mjs           Trace model + status rules + renderer
+│     ├─ trace.mjs           Trace model + status rules + renderer (+ per-agent identity)
 │     ├─ attest.mjs          canonical JSON, SHA-256 digest, Ed25519 sign/verify
-│     ├─ inspect.mjs         inspect_token + holder reconstruction
-│     └─ verify.mjs          verify_transfer
-├─ web/index.html            self-contained demo UI
+│     ├─ scan.mjs            shared full-history ERC-20 Transfer log scanner
+│     ├─ inspect.mjs         Tracer v0.1 — inspect_token + holder reconstruction
+│     ├─ verify.mjs          Tracer v0.1 — verify_transfer
+│     └─ burns.mjs           Burn Tracer (agent #2) — audit_burns
+├─ web/index.html            self-contained demo UI (three tabs)
 ├─ test/                     offline unit tests + live smoke + MCP smoke
 ├─ scripts/keygen.mjs        generate a stable Ed25519 signing key
-├─ docs/                     narrative, Tracer architecture, print HTML
-├─ brand/                    X launch copy
+├─ docs/                     narrative, Tracer architecture, roadmap, print HTML
+├─ brand/                    X launch copy + assets
 ├─ traces/                   sample signed Traces from live runs
 ├─ .env.example              optional environment variables
 └─ README.md

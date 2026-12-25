@@ -1,5 +1,5 @@
 // Live MCP smoke test — starts the real stdio MCP server, lists its tools and
-// calls both of them through the official SDK client.
+// calls all three of them through the official SDK client.
 // Run with: npm run mcp:smoke
 // Not part of `npm test` (which is fully offline).
 
@@ -41,11 +41,11 @@ try {
 
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["inspect_token", "verify_transfer"]);
+  assert.deepEqual(names, ["audit_burns", "inspect_token", "verify_transfer"]);
   assert.ok(tools.every((t) => t.annotations?.readOnlyHint === true));
   console.log(`connected — tools: ${names.join(", ")} (all read-only)`);
 
-  console.log("1/2 verify_transfer(native ETH) via MCP ...");
+  console.log("1/3 verify_transfer(native ETH) via MCP ...");
   const nativeResult = await client.callTool({
     name: "verify_transfer",
     arguments: { txHash: DEMO_NATIVE_TX, recipient: NATIVE_RECIPIENT, minAmount: "0.05" },
@@ -56,7 +56,7 @@ try {
   assert.deepEqual(verifyAttestation(nativeTrace), { valid: true });
   console.log("   4/4 confirmed | attestation valid");
 
-  console.log("2/2 inspect_token(MEMORIA) via MCP — live holder scan can take 15–40s ...");
+  console.log("2/3 inspect_token(MEMORIA) via MCP — live holder scan can take 15–40s ...");
   const inspectResult = await client.callTool({ name: "inspect_token", arguments: { address: MEMORIA } });
   const inspectTrace = parseTraceFromResult(inspectResult);
   assert.equal(inspectTrace.task, "inspect_token");
@@ -71,6 +71,21 @@ try {
   console.log(
     `   ${inspectTrace.summary.confirmed} confirmed, ${inspectTrace.summary.failed} failed, ${inspectTrace.summary.unverifiable} unverifiable | ` +
       `top10: ${byId.top10_concentration.evidence?.top10Pct ?? byId.top10_concentration.status}% | attestation valid`
+  );
+
+  console.log("3/3 audit_burns(MEMORIA) via MCP — live burn scan can take 20–60s (longer under rate limiting) ...");
+  const burnsResult = await client.callTool({ name: "audit_burns", arguments: { address: MEMORIA } });
+  const burnsTrace = parseTraceFromResult(burnsResult);
+  assert.equal(burnsTrace.task, "audit_burns");
+  assert.equal(burnsTrace.agent.name, "Andtrinx Burn Tracer");
+  assert.equal(burnsTrace.status, "completed");
+  assert.equal(burnsTrace.summary.failed + burnsTrace.summary.unverifiable, 0);
+  const burnedClaim = burnsTrace.claims.find((c) => c.id === "burned_supply");
+  assert.equal(burnedClaim.status, "confirmed");
+  assert.ok(BigInt(burnedClaim.evidence.burnedRaw) > 0n);
+  assert.deepEqual(verifyAttestation(burnsTrace), { valid: true });
+  console.log(
+    `   ${burnsTrace.summary.confirmed} confirmed | burned: ${burnedClaim.evidence.burnedFormatted} ${burnedClaim.evidence.symbol} (${burnedClaim.evidence.burnedPct}%) | attestation valid`
   );
 
   console.log("invalid input via MCP ...");

@@ -27,7 +27,7 @@ export const STATUSES = Object.freeze([
 
 const TERMINAL = new Set(["confirmed", "failed", "unverifiable"]);
 
-export function createTrace({ task, subject, subjectType = "unknown" }) {
+export function createTrace({ task, subject, subjectType = "unknown", agent = null }) {
   return {
     traceId: randomUUID(),
     schema: TRACE_SCHEMA,
@@ -39,7 +39,7 @@ export function createTrace({ task, subject, subjectType = "unknown" }) {
       chainId: ROBINHOOD_CHAIN.chainId,
       explorer: ROBINHOOD_CHAIN.explorer,
     },
-    agent: { name: "Andtrinx Tracer", version: TRACER_VERSION },
+    agent: agent ?? { name: "Andtrinx Tracer", version: TRACER_VERSION },
     createdAt: new Date().toISOString(),
     status: "planned",
     summary: { confirmed: 0, failed: 0, unverifiable: 0, pending: 0 },

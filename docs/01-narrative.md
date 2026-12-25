@@ -40,9 +40,9 @@ On Robinhood Chain alone, traders already pay attention to — and argue over �
 4. Every step carries an explicit state: `planned` → `attempted` → `confirmed` / `failed` / `unverifiable`. Nothing is ever shown as "done" until a source confirms it.
 5. At launch, Andtrinx publishes only aggregate, privacy-preserving activity: task counts, status breakdown, and the public tx hashes that back confirmed results. No personal data, no invented numbers.
 
-**First Tracer (the only one shipping on day one):** on-chain diligence for Robinhood Chain tokens and claims — e.g. LP lock status, top-holder concentration, owner/permission checks, contract red flags, and whether a project's claimed payment/burn actually landed at the stated address.
+**Tracers shipping today:** Tracer v0.1 does on-chain diligence for Robinhood Chain tokens and claims — LP-lock evidence, top-holder concentration, owner check, live liquidity, and whether a claimed payment or burn transaction actually landed at the stated address. **Burn Tracer** (agent #2) audits a token's burned supply from full Transfer history — how much sits at `0x0` / `0xdead`, reconciled against live `balanceOf()`, with an optional minimum-burned threshold to test a claim.
 
-Everything else — the broader task network, user-created agents, paid bounties — comes after the first Tracer works and people use it.
+Everything else — more Tracers, the broader task network, user-created agents, paid bounties — comes after these Tracers work and people use them. (The token narrative is under review; the readiness gate is tracked in [`03-roadmap.md`](03-roadmap.md).)
 
 ---
 
@@ -85,7 +85,7 @@ Not promised, ever: price appreciation, staking yield, revenue share, buybacks o
 
 **In scope**
 - Public website with the Andtrinx narrative, Tracer demo, docs, and status legend.
-- One Tracer: on-chain diligence on Robinhood Chain, exposed as an MCP server + simple web demo.
+- Two Tracers: Tracer v0.1 (token diligence + payment/burn verification) and Burn Tracer (burned-supply audit), exposed via CLI, MCP server + simple web demo.
 - Free read-only demo key anyone can test without a wallet.
 - Trace format with `planned / attempted / confirmed / failed / unverifiable` states and source/tx-hash evidence.
 - Public repo (licence, README, tests, real commit history).

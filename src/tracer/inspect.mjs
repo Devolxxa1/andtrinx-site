@@ -6,7 +6,6 @@ import {
   KNOWN_ADDRESSES,
   ROBINHOOD_CHAIN,
   SELECTORS,
-  TRANSFER_TOPIC,
   balanceOf,
   decodeAbiAddress,
   decodeAbiString,
@@ -24,6 +23,7 @@ import {
   shortAddress,
 } from "../chain.mjs";
 import { attestTrace } from "./attest.mjs";
+import { scanTransferLogs } from "./scan.mjs";
 import { addClaim, addLimitation, createTrace, finalizeTrace } from "./trace.mjs";
 
 export const TOP10_THRESHOLD_PCT = 25;
@@ -38,7 +38,6 @@ const RPC_SOURCE = {
 };
 
 const nowIso = () => new Date().toISOString();
-const toHex = (n) => "0x" + n.toString(16);
 const num = (v) => {
   const n = typeof v === "number" ? v : parseFloat(v);
   return Number.isFinite(n) ? n : null;
@@ -94,64 +93,27 @@ export async function computeHolderConcentration(
   if (totalSupplyRaw === null || totalSupplyRaw === undefined) {
     return { ok: false, reason: "totalSupply() could not be read, so holder shares cannot be computed" };
   }
-  const latest = await getBlockNumberFn();
-  let end = latest;
-  let chunks = 0;
-  let queries = 0;
-  let reachedStart = false;
-  let scannedFromBlock = latest;
-  const logs = [];
 
-  // The public RPC caps eth_getLogs at 10,000 logs per query. When a range is
-  // too dense, split it in half recursively instead of giving up.
-  const fetchRange = async (from, to) => {
-    if (++queries > maxQueries) {
-      throw new Error(`holder scan needed more than ${maxQueries} eth_getLogs queries; stopping to respect the public RPC`);
-    }
-    try {
-      return await getLogsFn({
-        fromBlock: toHex(from),
-        toBlock: toHex(to),
-        address: token,
-        topics: [TRANSFER_TOPIC],
-      });
-    } catch (err) {
-      const splittable = /exceed|limit|too many|more than/i.test(errText(err));
-      if (!splittable || to <= from) throw err;
-      const mid = Math.floor((from + to) / 2);
-      const left = await fetchRange(from, mid);
-      const right = await fetchRange(mid + 1, to);
-      return [...left, ...right];
-    }
-  };
-
-  while (chunks < maxChunks) {
-    const start = Math.max(0, end - (chunkBlocks - 1));
-    const batch = await fetchRange(start, end);
-    chunks++;
-    scannedFromBlock = start;
-    logs.push(...batch);
-    if (logs.length > maxLogs) {
-      return {
-        ok: false,
-        reason: `more than ${maxLogs} Transfer logs found in the scanned range; refusing to guess holder balances`,
-      };
-    }
-    // Do not stop at a zero-log chunk: an inactive token can have empty recent
-    // ranges and still hold balances from earlier transfers. Scan to block 0.
-    if (start === 0) {
-      reachedStart = true;
-      break;
-    }
-    end = start - 1;
+  let scan;
+  try {
+    scan = await scanTransferLogs(token, {
+      chunkBlocks,
+      maxChunks,
+      maxLogs,
+      maxQueries,
+      getLogsFn,
+      getBlockNumberFn,
+    });
+  } catch (err) {
+    return { ok: false, reason: errText(err) };
   }
-
-  if (!reachedStart) {
+  if (!scan.ok) {
     return {
       ok: false,
-      reason: `full history from block 0 was not confirmed within ${maxChunks} chunks of ${chunkBlocks.toLocaleString("en-US")} blocks; the token may be older than the scan window, so holder balances were not reported`,
+      reason: `${scan.reason}${/scan window/.test(scan.reason) ? ", so holder balances were not reported" : ""}`,
     };
   }
+  const { logs, meta } = scan;
 
   const balances = new Map();
   for (const log of logs) {
@@ -244,13 +206,7 @@ export async function computeHolderConcentration(
           sharePct: share(balances.get(KNOWN_ADDRESSES.DEAD) ?? 0n),
         },
       },
-      logs: {
-        logicalChunks: chunks,
-        rpcQueries: queries,
-        totalLogs: logs.length,
-        scannedFromBlock,
-        scannedToBlock: latest,
-      },
+      logs: meta,
       reconciled: {
         supplyMatchesLogs: true,
         spotCheckedBalances: toVerify.length,

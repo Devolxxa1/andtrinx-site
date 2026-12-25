@@ -1,4 +1,4 @@
-# Tracer v0.1 — Architecture & Operations
+﻿# Tracer v0.1 — Architecture & Operations
 
 > Companion to [`01-narrative.md`](01-narrative.md). This document describes what is actually implemented, how each claim is produced, and where the edges are. If code and docs disagree, the code in `src/` is the truth and this file should be fixed.
 
@@ -8,11 +8,15 @@
 CLI (src/cli.mjs) ─┐
 MCP server ────────┼──► inspectToken()  ──► Trace (claims) ──► attestTrace() ──► signed Trace
 Web demo ──────────┘    verifyTransfer()        │
-                                                ├── chain.mjs  (RPC, ABI, market APIs, known addresses)
-                                                └── trace.mjs  (model, status rules, renderer)
+                        auditBurns()            ├── chain.mjs  (RPC + retry/backoff, ABI, market APIs, known addresses)
+                                                ├── trace.mjs  (model, status rules, renderer)
+                                                ├── scan.mjs   (shared full-history Transfer log scanner)
+                                                └── burn addresses / limits (in burns.mjs, inspect.mjs)
 ```
 
-No database, no backend service, no wallet, no LLM call. Every run is a fresh deterministic read of live sources. Market responses are cached in-process for 60 seconds; the web server caches completed token inspections for 30 seconds (in-flight requests are shared).
+Agents today: **Tracer v0.1** (`inspectToken`, `verifyTransfer`) and **Burn Tracer** (`auditBurns`, agent #2). `createTrace({ agent })` lets each Tracer stamp its own name/version on the Trace.
+
+No database, no backend service, no wallet, no LLM call. Every run is a fresh deterministic read of live sources. Market responses are cached in-process for 60 seconds; the web server caches completed inspections and burn audits for 30 seconds (in-flight requests are shared; burn audits keyed by address + threshold).
 
 ## 2. Trace model (`src/tracer/trace.mjs`)
 
@@ -53,12 +57,13 @@ Order of checks:
 Inputs: token address and `totalSupplyRaw` from `totalSupply()`.
 
 1. Get latest block `L`.
-2. Walk backwards in logical chunks of `10,000,000` blocks (`[max(0, end-9,999,999), end]`) until block 0 is included. The public RPC rejects wider ranges.
-3. Each chunk is fetched with `eth_getLogs({ address: token, topics: [Transfer] })`. If the RPC rejects the range because it matches more than 10,000 logs, split the range in half recursively. Abort as `unverifiable` if:
+2. Call the shared scanner (`src/tracer/scan.mjs`, `scanTransferLogs(token)`). It walks backwards in logical chunks of `10,000,000` blocks (`[max(0, end-9,999,999), end]`) until block 0 is included. The public RPC rejects wider ranges.
+3. Each chunk is fetched with `eth_getLogs({ address: token, topics: [Transfer] })`. If the RPC rejects the range (range too wide / too many logs), split the range in half recursively. Abort as `unverifiable` if:
    - more than **30,000** Transfer logs are found, or
    - more than **120** RPC queries are needed, or
-   - block 0 is not reached within **20** logical chunks (about 200M blocks).
-4. Apply every non-removed log: `balance[from] -= value`, `balance[to] += value`. Mint logs have `from = 0x0`, so the zero address carries the negative of supply.
+   - block 0 is not reached within **20** logical chunks (about 200M blocks), or
+   - the RPC still fails after `chain.mjs` retries (capped exponential backoff, 7 attempts for `eth_getLogs`).
+4. Apply every non-removed log: `balance[from] -= value`, `balance[to] += value`. Mint logs have `from = 0x0`; outgoing mints subtract from the zero address, incoming burns add to it, so the zero address nets to its burned balance.
 5. Reconcile: sum of all strictly positive balances must equal `totalSupplyRaw`. If not (rebasing, reflection, non-standard burn accounting, missed logs), report `unverifiable`.
 6. Exclude from concentration and report separately:
    - `0x8366a39cc670b4001a1121b8f6a443a643e40951` — Uniswap v4 PoolManager (holds pool liquidity for all v4 pools),
@@ -76,7 +81,33 @@ Why full history from block 0 instead of stopping at the first empty chunk: an i
 
 On the keyless public RPC a MEMORIA inspection takes roughly 15–40 seconds (most of it in 15 `eth_getLogs` calls). The web demo caches completed inspections for 30 seconds. A dedicated archive RPC via `ANDRINX_RPC_URL` would be faster and is the first scaling step, but is not required.
 
-## 4. `verify_transfer` (`src/tracer/verify.mjs`)
+## 4. Burn Tracer — `audit_burns` (`src/tracer/burns.mjs`)
+
+Agent #2. Deterministic burned-supply audit for a token: how much supply sits at recognized burn addresses, built from full Transfer history and reconciled against live `balanceOf()`.
+
+Inputs: token address; optional `minBurnedPct` (0–100, at most 4 decimals; CLI `--min-share`) to test a minimum-burn claim. Output Trace has `task: "audit_burns"`, `subjectType: "token"`, `agent: { name: "Andtrinx Burn Tracer", version: "0.1.0" }`.
+
+Checks in order:
+
+1. **`contract_exists`** — `eth_getCode`. If the address has no bytecode, the Trace stops after this claim. RPC failure → `unverifiable`.
+2. **`token_metadata`** — `name()`, `symbol()`, `decimals()`, `totalSupply()`. Status as in `inspect_token`. `decimals` + `totalSupply` are required for the rest; if either is unreadable, the remaining four claims are `unverifiable` and no log scan runs. `symbol` falls back to `"TOKEN"` for formatting if only `symbol()` is missing.
+3. **`burn_history_scanned`** — for each burn address (`0x0`, then `0xdead`), call `scanTransferLogs(token, { recipient })`, which filters server-side with `topics = [Transfer, null, padAddress(recipient)]`. The two scans run **sequentially** (not `Promise.all`): the public RPC applies a much tighter block-range limit to OR-ed topic arrays, and concurrent double scans trigger HTTP 429. Confirmed only when both scans reach block 0. Evidence holds per-address chunks/queries/log counts.
+4. **`burn_transfers_observed`** — parse non-removed `Transfer` logs (`topics[0] == Transfer`, `topics[1]` → from, `topics[2]` → to, `data` → value), sum values by burn address. `confirmed` if any burn transfer exists, `failed` if full history shows none, `unverifiable` if a scan failed. Evidence: per-address transfer count, total raw/formatted, first / last / largest burn with tx hash and block.
+5. **`burn_balances_reconciled`** — read live `balanceOf(0x0)` and `balanceOf(0xdead)` and compare with log-derived balances. `confirmed` only if both reads succeeded and both match; otherwise `unverifiable` with the mismatch/error in the answer and evidence. A revert at `balanceOf(0x0)` is not guessed around.
+6. **`burned_supply`** — the headline. Reported (`confirmed` / `failed`) only when scans completed and burn figures reconcile, where "reconcile" allows an unreadable live balance at an address whose log-derived balance is `0` (it contributes nothing, and a limitation notes the unreadable call). Otherwise `unverifiable` with the reason.
+   - Without threshold: question "Has any supply been sent to recognized burn addresses?" → `confirmed` if burned > 0, `failed` if 0.
+   - With `minBurnedPct`: question "Has at least X% of total supply been sent…?" → compare in basis points (`burnedBps = burnedRaw * 1,000,000 / totalSupply`, floored; threshold parsed with 4 decimals to raw units). `confirmed` if `burnedBps >= thresholdBps`, else `failed`.
+   - Evidence: burned raw/formatted/pct/bps, totalSupply, per-address amounts and shares, threshold.
+
+**Semantics and limits (always attached as limitations):**
+
+- Counts only `Transfer` events emitted by the token contract that credit `0x0` or `0xdead`. Custom burn events, direct supply reduction without a Transfer to these addresses, and other burn wallets are not counted.
+- Treats tokens at those addresses as burned because no known private key controls them; does not audit bytecode for rescue logic; does not detect later re-minting.
+- Non-standard mechanics (rebasing, reflections, fee-on-transfer, custom mint/burn) may fail reconciliation → `unverifiable`.
+- A burn is supply removal, not a demand mechanism; no statement about price, liquidity, holders or team intent.
+- Rate limits: on the public RPC a live audit runs up to 30 `eth_getLogs` queries sequentially and typically takes 20–60s when the RPC is responsive. Under heavy throttling (HTTP 429, or JSON-RPC errors such as "failed to call backend endpoint" that the public RPC returns inside HTTP 200 responses) `chain.mjs` retries with capped exponential backoff (up to 7 attempts for `eth_getLogs`), which can stretch a run to several minutes — a live NOMAD audit took about 7 minutes on 25 Dec 2026. If retries are exhausted, the scan claims become `unverifiable` with the RPC error (never a guessed total), and the second burn address is not scanned once the first scan has failed.
+
+## 5. `verify_transfer` (`src/tracer/verify.mjs`)
 
 Inputs: `txHash`, optional `recipient`, optional `token`, optional `minAmount`.
 
@@ -91,7 +122,7 @@ Amounts are always reported as exact raw integer strings plus human-formatted de
 
 Not covered: internal ETH transfers, bridge messages, off-chain payments, or the purpose of a payment. A confirmed transfer proves funds moved to the address; it does not prove what they were for.
 
-## 5. Attestation (`src/tracer/attest.mjs`)
+## 6. Attestation (`src/tracer/attest.mjs`)
 
 - Canonical JSON: recursively sorted object keys, arrays keep order, `undefined` object properties omitted, no whitespace.
 - Payload: the Trace **without** `attestation`. Digest: `sha256(canonicalPayload)` hex.
@@ -102,44 +133,37 @@ Not covered: internal ETH transfers, bridge messages, off-chain payments, or the
 
 Limitation: this is self-signing until the public key is bound to an ERC-8004 identity. Do not market it as identity verification yet.
 
-## 6. Failure behaviour
+## 7. Failure behaviour
 
 - Invalid addresses/hashes/amounts are rejected before any RPC call (CLI exits non-zero; MCP returns `isError`).
 - RPC or data-source failures during an inspection are captured inside the relevant claim as `unverifiable` with the error in evidence, not thrown as a crash — except invalid input or a failed signature setup, which surface as errors.
 - Signing failures do not discard the Trace: it is returned unsigned with a limitation explaining why.
 - A Trace can be `completed` while one or more claims are `failed` or `unverifiable`. Consumers must read claim statuses, not just `trace.status`.
 
-## 7. MCP server (`src/mcp-server.mjs`)
+## 8. MCP server (`src/mcp-server.mjs`)
 
 - SDK: `@modelcontextprotocol/sdk` 1.x, stdio transport.
-- Tools: `inspect_token` (`address`), `verify_transfer` (`txHash`, optional `recipient`, `token`, `minAmount`).
+- Tools: `inspect_token` (`address`), `verify_transfer` (`txHash`, optional `recipient`, `token`, `minAmount`), `audit_burns` (`address`, optional `minBurnedPct`).
 - Each returns human-readable rendering plus the full signed JSON Trace in a text content block.
-- Tool annotations mark both as read-only, non-destructive.
+- Tool annotations mark all three as read-only, non-destructive.
 - Logs go to stderr only.
 
-## 8. Web demo (`src/web-server.mjs`, `web/index.html`)
+## 9. Web demo (`src/web-server.mjs`, `web/index.html`)
 
 - Zero runtime dependencies; Node `http`.
-- GET `/` serves the single-file UI; GET `/api/health`; GET `/api/inspect`; POST `/api/verify`.
-- Inputs are validated server-side; bodies are capped at 16 KB; static serving is limited to the one HTML file (no path traversal surface).
+- GET `/` serves the single-file UI; GET `/api/health`; GET `/api/inspect`; GET `/api/burns`; POST `/api/verify`.
+- Inputs are validated server-side (including `minBurnedPct`: 0–100, at most 4 decimals); bodies are capped at 16 KB; static serving is limited to the one HTML file (no path traversal surface).
+- Three tabs: Inspect token, Audit burns, Verify payment / burn. The UI renders claims, evidence tables (top holders, burn transfers by address), JSON evidence, attestation and limitations.
 - Bind address defaults to `127.0.0.1:8787`. For public hosting, put it behind a free host or tunnel and add rate limiting/observability before promoting it widely.
 
-## 9. Verification status
+## 10. Verification status
 
-- `npm test`: offline unit tests covering ABI helpers, Trace model, canonicalisation, signing/tamper detection, holder reconstruction (normal, adaptive split, mismatch, scan-window and log-cap failures), and verify_transfer (ERC-20, native, burn, revert, pending, RPC failure, metadata fallback, precision errors, invalid inputs).
-- `npm test`: 40 offline tests.
-- `npm run smoke`: live test of `inspect_token(MEMORIA)`, an ERC-20 transfer verification, and a native ETH transfer verification, including attestation checks.
-- `npm run mcp:smoke`: starts the real MCP server over stdio, lists the tools, calls `verify_transfer` and `inspect_token` through the official SDK client, checks attestations, and checks that invalid input is rejected.
-- Sample signed Traces from live runs live in `traces/` (ephemeral self-signed keys — verify with `npm run verify-trace -- <file>`).
+- `npm test`: offline unit tests covering ABI helpers, Trace model, canonicalisation, signing/tamper detection, the shared scanner (`scan.mjs`: full-history chunking, single-recipient filter, no splitting on rate-limit/backend errors, adaptive split on log-limit errors, chunk/log/query caps), holder reconstruction (normal, adaptive split, mismatch, scan-window and log-cap failures), verify_transfer (ERC-20, native, burn, revert, pending, RPC failure, metadata fallback, precision errors, invalid inputs), and Burn Tracer (`audit_burns`: totals + reconciliation + signing, threshold met/missed, zero burns, live mismatch, unreadable zero-address balance, removed logs, incomplete history, unreadable metadata, EOA, invalid inputs, decimals formatting).
+- `npm test`: 60 offline tests (~0.3s).
+- `npm run smoke`: live test of `inspect_token(MEMORIA)`, `audit_burns(MEMORIA)`, an ERC-20 transfer verification, and a native ETH transfer verification, including attestation checks.
+- `npm run mcp:smoke`: starts the real MCP server over stdio, lists the tools (`audit_burns`, `inspect_token`, `verify_transfer`), calls each through the official SDK client, checks attestations, and checks that invalid input is rejected.
+- Sample signed Traces from live runs live in `traces/` (ephemeral self-signed keys — verify with `npm run verify-trace -- <file>`): `memoria-trace.json`, `nomad-trace.json`, `erc20-verify-trace.json`, `native-verify-trace.json`, `memoria-burns-trace.json`, `nomad-burns-trace.json`.
 
-## 10. Remaining work before 2 January 2027
+## 11. Remaining work before 2 January 2027
 
-1. Publish the repository (public GitHub, clean commit history, README screenshots optional).
-2. Deploy the web demo to a free host and attach a domain if available.
-3. Create/populate the X account and pin the launch thread; link only live URLs.
-4. Register Tracer identity/signing key on ERC-8004 testnet (46630); then mention identity binding accurately.
-5. Run the Tracer on several real tokens and publish the Traces (including an `unverifiable` example if one occurs).
-6. Collect feedback from Robinhood Chain traders; log what they ask for.
-7. Decide whether a paid USDG/x402 tier is justified before considering any token.
-
-Not on the list: token deployment, presale, airdrop, points, contracts holding funds.
+See [`03-roadmap.md`](03-roadmap.md) for the full phase-by-phase plan, owner split and hard-problems analysis. Summary: publish repo + deploy demo; stable signing key and ERC-8004 testnet identity; run and publish real Traces (including failed/unverifiable examples); collect feedback; freeze on 31 Dec; reveal on 2 Jan. Not on the list: token deployment, presale, airdrop, points, contracts holding funds.

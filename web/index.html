@@ -184,6 +184,7 @@
   <section class="panel" aria-label="Run the Tracer">
     <div class="tabs" role="tablist" aria-label="Tracer tools">
       <button class="tab" id="tab-btn-inspect" role="tab" aria-selected="true" aria-controls="pane-inspect" type="button">Inspect token</button>
+      <button class="tab" id="tab-btn-burns" role="tab" aria-selected="false" aria-controls="pane-burns" type="button">Audit burns</button>
       <button class="tab" id="tab-btn-verify" role="tab" aria-selected="false" aria-controls="pane-verify" type="button">Verify payment / burn</button>
     </div>
 
@@ -201,6 +202,26 @@
           </div>
         </div>
         <p class="hint">Read-only. Checks: contract bytecode, ERC-20 metadata, ownership renounced, live liquidity, Pons graduation / LP-lock evidence, top-10 holder concentration. The holder scan scans full token history on the free public RPC and typically takes 15–40 seconds.</p>
+      </form>
+    </div>
+
+    <div class="tabbody" id="pane-burns" role="tabpanel" aria-labelledby="tab-btn-burns" hidden>
+      <form id="burns-form" novalidate>
+        <label for="burn-address">Token contract address on Robinhood Chain
+          <input id="burn-address" name="address" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" value="0xc84b411cae3b86eec20e9699256be7c43b17bd35" required />
+        </label>
+        <label for="burn-min">Claimed minimum burned share <span class="opt">(percent of total supply, optional — tests a claim)</span>
+          <input id="burn-min" name="minBurnedPct" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 1" />
+        </label>
+        <div class="actions">
+          <button class="primary" id="burns-btn" type="submit">Audit burns</button>
+          <div class="samples">
+            <span>Try:</span>
+            <button class="ghost" type="button" data-fill-burn="0xc84b411cae3b86eec20e9699256be7c43b17bd35">MEMORIA</button>
+            <button class="ghost" type="button" data-fill-burn="0x14c0a77e792f6c9818888630e95c50cf3b48c979">NOMAD</button>
+          </div>
+        </div>
+        <p class="hint">Burn Tracer scans the token's full Transfer history for transfers to 0x0 and 0xdead, reconciles the result with live balanceOf(), and reports how much supply sits at burn addresses. Add a percentage to test a claim that at least that much was burned. Custom burn events and other burn addresses are not counted. The scan typically takes 20–60 seconds on the free public RPC, and longer when the RPC is rate-limiting.</p>
       </form>
     </div>
 
@@ -288,15 +309,15 @@
   }
 
   // ---- tabs --------------------------------------------------------------
+  const TABS = ["inspect", "burns", "verify"];
   function selectTab(name) {
-    const inspect = name === "inspect";
-    $("#tab-btn-inspect").setAttribute("aria-selected", String(inspect));
-    $("#tab-btn-verify").setAttribute("aria-selected", String(!inspect));
-    $("#pane-inspect").hidden = !inspect;
-    $("#pane-verify").hidden = inspect;
+    for (const tab of TABS) {
+      const selected = tab === name;
+      $("#tab-btn-" + tab).setAttribute("aria-selected", String(selected));
+      $("#pane-" + tab).hidden = !selected;
+    }
   }
-  $("#tab-btn-inspect").addEventListener("click", () => selectTab("inspect"));
-  $("#tab-btn-verify").addEventListener("click", () => selectTab("verify"));
+  TABS.forEach((tab) => $("#tab-btn-" + tab).addEventListener("click", () => selectTab(tab)));
 
   // ---- evidence extras ---------------------------------------------------
   function extraEvidence(claim) {
@@ -315,6 +336,12 @@
         rows + "</tbody></table>" +
         (exRows ? '<table aria-label="Excluded balances"><thead><tr><th>Excluded balance</th><th>Address</th><th style="text-align:right">Share</th></tr></thead><tbody>' + exRows + "</tbody></table>" : "")
       );
+    }
+    if (claim.id === "burn_transfers_observed" && Array.isArray(ev.addresses) && ev.addresses.length) {
+      const rows = ev.addresses.map((a) =>
+        "<tr><td>" + esc(a.label) + '</td><td class="mono">' + addressLink(a.address) + '</td><td class="num">' + esc(a.transferCount ?? "n/a") + '</td><td class="num">' + esc(a.totalFormatted ?? "n/a") + (a.totalFormatted != null ? " " + esc(ev.symbol ?? "") : "") + "</td></tr>"
+      ).join("");
+      return '<table aria-label="Burn transfers by address"><thead><tr><th>Burn address</th><th>Address</th><th style="text-align:right">Transfers</th><th style="text-align:right">Total sent</th></tr></thead><tbody>' + rows + "</tbody></table>";
     }
     return "";
   }
@@ -441,6 +468,38 @@
     $("#token-address").value = b.getAttribute("data-fill-address");
     $("#token-address").focus();
   }));
+
+  // ---- burn audit ----------------------------------------------------------
+  $$('[data-fill-burn]').forEach((b) => b.addEventListener("click", () => {
+    $("#burn-address").value = b.getAttribute("data-fill-burn");
+    $("#burn-address").focus();
+  }));
+
+  $("#burns-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const address = $("#burn-address").value.trim();
+    const minBurnedPct = $("#burn-min").value.trim();
+    if (!isAddress(address)) { showError("Enter a 0x-prefixed 40-hex-character token address."); return; }
+    if (minBurnedPct && (!/^\d+(\.\d{1,4})?$/.test(minBurnedPct) || Number(minBurnedPct) > 100)) {
+      showError("Claimed minimum burned share must be a percentage between 0 and 100 with at most 4 decimal places.");
+      return;
+    }
+    const btn = $("#burns-btn");
+    btn.disabled = true;
+    showLoading("Scanning full Transfer history for transfers to 0x0 and 0xdead. Burn Tracer usually takes 20–60 seconds on the free public RPC, and longer when the RPC is rate-limiting…");
+    try {
+      let url = "/api/burns?address=" + encodeURIComponent(address);
+      if (minBurnedPct) url += "&minBurnedPct=" + encodeURIComponent(minBurnedPct);
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "request failed (" + res.status + ")");
+      showTrace(data);
+    } catch (err) {
+      showError(err.message || String(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   // ---- verify ------------------------------------------------------------
   const SAMPLES = {
