@@ -58,6 +58,12 @@
   }
   .lede { margin: 18px 0 0; max-width: 700px; font-size: clamp(15px, 2vw, 18px); color: #c1c1ca; }
   .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .demo { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; padding: 13px 16px 14px; background: rgba(255,255,255,0.024); }
+  .demo[hidden] { display: none; }
+  .demo-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  .demo-top strong { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--mono); color: #d7d7de; font-weight: 600; }
+  .demo-top span { font-family: var(--mono); font-size: 11.5px; color: var(--ok); }
+  .demo p { margin: 7px 0 0; font-size: 12px; color: #8a8a95; line-height: 1.5; }
   .chip { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); color: #cfcfd7; background: rgba(255,255,255,0.03); }
   .chip.confirmed { color: var(--ok); border-color: rgba(143,227,176,0.35); }
   .chip.failed { color: var(--bad); border-color: rgba(255,155,155,0.35); }
@@ -94,7 +100,7 @@
   button.ghost:hover { border-color: var(--line-strong); color: #fff; }
   .samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
   .hint { font-size: 12px; color: #777783; margin: 0; }
-  .result { margin-top: 24px; }
+  .result { margin-top: 24px; scroll-margin-top: 84px; }
   .loading { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; background: var(--panel); color: #c4c4cd; font-size: 13px; }
   .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.18); border-top-color: #fff; animation: spin 0.8s linear infinite; flex: 0 0 auto; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -140,6 +146,19 @@
   .limitations ul { margin: 0; padding-left: 18px; color: #8c8c98; font-size: 12.5px; }
   .limitations li { margin: 5px 0; }
   .trace-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 22px 20px; }
+  .saved { margin-top: 22px; }
+  .saved[hidden] { display: none; }
+  .saved-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 10px; }
+  .saved-head h2 { margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-family: var(--mono); color: #d7d7de; font-weight: 600; }
+  .saved-head span { font-size: 12px; color: #7f7f8b; }
+  .saved-head code { font-family: var(--mono); font-size: 11.5px; color: #a9a9b4; }
+  .saved-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .saved-btn { appearance: none; text-align: left; cursor: pointer; display: grid; gap: 3px; align-content: start; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.022); padding: 11px 13px 10px; color: var(--text); font-family: var(--sans); }
+  .saved-btn:hover { border-color: var(--line-strong); background: rgba(255,255,255,0.045); }
+  .saved-btn strong { font-size: 13px; font-weight: 600; color: #f0f0f3; }
+  .saved-btn span { font-size: 11.5px; color: #8a8a96; line-height: 1.35; }
+  .saved-btn em { font-style: normal; font-family: var(--mono); font-size: 10.5px; color: #6f6f7b; margin-top: 2px; }
+  .saved-note { border: 1px solid rgba(240,207,134,0.32); background: rgba(240,207,134,0.06); color: #ecd9a8; border-radius: 10px; padding: 11px 14px; font-size: 12.5px; margin-bottom: 12px; }
   .note { margin: 34px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .note div { border: 1px solid var(--line); border-radius: 12px; padding: 16px 17px; background: rgba(255,255,255,0.018); }
   .note h4 { margin: 0 0 6px; font-size: 12px; font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: #cfcfd7; font-weight: 500; }
@@ -147,7 +166,7 @@
   footer { margin-top: 44px; border-top: 1px solid var(--line); padding: 22px 0 34px; color: #62626d; font-size: 11.5px; font-family: var(--mono); }
   .footer-in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
   @media (max-width: 760px) {
-    .grid2, .note { grid-template-columns: 1fr; }
+    .grid2, .note, .saved-grid { grid-template-columns: 1fr; }
     .hero { padding-top: 38px; }
     .live { display: none; }
     .tabbody { padding: 18px 14px; }
@@ -178,6 +197,10 @@
       <span class="chip confirmed">✓ confirmed — evidence supports the claim</span>
       <span class="chip failed">✗ failed — evidence contradicts the claim</span>
       <span class="chip unverifiable">? unverifiable — the check could not settle it</span>
+    </div>
+    <div class="demo" id="demo-banner" hidden>
+      <div class="demo-top"><strong>Public demo — limited live scans</strong><span id="demo-quota"></span></div>
+      <p id="demo-limits"></p>
     </div>
   </section>
 
@@ -254,6 +277,14 @@
     </div>
   </section>
 
+  <section class="saved" id="saved" aria-label="Saved real results" hidden>
+    <div class="saved-head">
+      <h2>Saved results</h2>
+      <span>Real signed Traces from the repo (<code>traces/</code>) — load instantly, no scan limit. Live state may have changed since.</span>
+    </div>
+    <div class="saved-grid" id="saved-grid"></div>
+  </section>
+
   <section id="result" class="result" aria-live="polite"></section>
 
   <section class="note" aria-label="Important notes">
@@ -286,6 +317,7 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const resultEl = $("#result");
   let lastTrace = null;
+  let demoUsage = null;
 
   const STATUS_ICON = { confirmed: "✓", failed: "✗", unverifiable: "?" };
   const EXPLORER = "https://robinhoodchain.blockscout.com";
@@ -306,6 +338,82 @@
   function txLink(hash) {
     if (!isTxHash(hash)) return esc(hash);
     return '<a href="' + EXPLORER + '/tx/' + esc(hash.toLowerCase()) + '" target="_blank" rel="noopener noreferrer">' + esc(hash) + "</a>";
+  }
+
+  // ---- public demo: usage banner + saved results -------------------------
+  function utcTime(iso) {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toISOString().slice(11, 16) + " UTC";
+  }
+  function demoQueueNote(text) {
+    return demoUsage && demoUsage.mode === "public"
+      ? text + " Public demo: one scan runs at a time, so this may wait in a short queue."
+      : text;
+  }
+  async function refreshUsage() {
+    try {
+      const res = await fetch("/api/usage");
+      if (!res.ok) return;
+      const usage = await res.json();
+      demoUsage = usage;
+      const banner = $("#demo-banner");
+      if (usage.mode !== "public" || !usage.limits) { banner.hidden = true; return; }
+      const L = usage.limits;
+      const Y = usage.you;
+      banner.hidden = false;
+      const parts = [];
+      if (L.liveScansPerVisitor > 0) {
+        $("#demo-quota").textContent =
+          Y.liveScansRemaining + " of " + L.liveScansPerVisitor + " live scans left for you" +
+          (Y.liveScansResetAt ? " · resets " + utcTime(Y.liveScansResetAt) : "");
+        parts.push(L.liveScansPerVisitor + " live scans per visitor every " + L.liveScanWindowMinutes + " min");
+      } else {
+        $("#demo-quota").textContent = "live scans unlimited";
+      }
+      if (L.dailyScanCap > 0) parts.push(L.dailyScansRemaining + " of " + L.dailyScanCap + " live scans left today");
+      parts.push("one scan runs at a time (queue of " + L.queueLength + ")");
+      if (L.verificationsPerVisitor > 0) parts.push(L.verificationsPerVisitor + " payment checks per visitor every " + L.verificationWindowMinutes + " min");
+      parts.push("saved results below are free and unlimited");
+      let text = parts.join(" · ") + ". Read-only: no wallet, no API key.";
+      if (L.allowedTokens && L.allowedTokens.length) {
+        text += " Live scans are currently enabled only for: " + L.allowedTokens.map(short).join(", ") + ".";
+      }
+      $("#demo-limits").textContent = text;
+    } catch {
+      /* banner stays hidden */
+    }
+  }
+  async function openSample(id) {
+    showLoading("Loading saved Trace…");
+    try {
+      const res = await fetch("/api/samples/" + encodeURIComponent(id));
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "request failed (" + res.status + ")");
+      showTrace(data, { saved: true });
+    } catch (err) {
+      showError(err.message || String(err));
+    }
+  }
+  async function loadSavedSamples() {
+    try {
+      const res = await fetch("/api/samples");
+      if (!res.ok) return;
+      const data = await res.json();
+      const samples = data.samples || [];
+      if (!samples.length) return;
+      $("#saved-grid").innerHTML = samples.map((s) =>
+        '<button class="saved-btn" type="button" data-sample-id="' + esc(s.id) + '">' +
+          "<strong>" + esc(s.title) + "</strong>" +
+          "<span>" + esc(s.description) + "</span>" +
+          "<em>" + esc(String(s.createdAt || "").slice(0, 10)) + " · " + esc(String(s.summary?.confirmed ?? 0)) + " confirmed · " + esc(String(s.summary?.failed ?? 0)) + " failed · " + esc(String(s.summary?.unverifiable ?? 0)) + " unverifiable</em>" +
+        "</button>"
+      ).join("");
+      $$("[data-sample-id]").forEach((b) => b.addEventListener("click", () => openSample(b.getAttribute("data-sample-id"))));
+      $("#saved").hidden = false;
+    } catch {
+      /* saved section stays hidden */
+    }
   }
 
   // ---- tabs --------------------------------------------------------------
@@ -347,7 +455,7 @@
   }
 
   // ---- render ------------------------------------------------------------
-  function renderTrace(trace) {
+  function renderTrace(trace, { saved = false } = {}) {
     lastTrace = trace;
     const isToken = trace.subjectType === "token";
     const subjectHtml = isToken
@@ -383,7 +491,11 @@
       : "";
 
     const s = trace.summary || {};
+    const savedNote = saved
+      ? '<div class="saved-note">Saved Trace — captured ' + esc(String(trace.createdAt || "unknown date").slice(0, 10)) + ". Loaded unchanged from <code>traces/</code>; live state may have changed since.</div>"
+      : "";
     return (
+      savedNote +
       '<div class="trace">' +
         '<div class="trace-head">' +
           '<div class="trace-top"><h2 class="trace-title">' + (isToken ? "Token Trace" : "Transaction Trace") + '</h2><span class="chip">' + esc(trace.status) + "</span></div>" +
@@ -439,8 +551,8 @@
   function showError(message) {
     resultEl.innerHTML = '<div class="error"><strong>Error:</strong> ' + esc(message) + "</div>";
   }
-  function showTrace(trace) {
-    resultEl.innerHTML = renderTrace(trace);
+  function showTrace(trace, opts = {}) {
+    resultEl.innerHTML = renderTrace(trace, opts);
     wireTraceActions();
     resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -452,7 +564,7 @@
     if (!isAddress(address)) { showError("Enter a 0x-prefixed 40-hex-character token address."); return; }
     const btn = $("#inspect-btn");
     btn.disabled = true;
-    showLoading("Reading Robinhood Chain + market data. The holder scan can take 15–40 seconds on the free public RPC…");
+    showLoading(demoQueueNote("Reading Robinhood Chain + market data. The holder scan can take 15–40 seconds on the free public RPC…"));
     try {
       const res = await fetch("/api/inspect?address=" + encodeURIComponent(address));
       const data = await res.json();
@@ -462,6 +574,7 @@
       showError(err.message || String(err));
     } finally {
       btn.disabled = false;
+      refreshUsage();
     }
   });
   $$('[data-fill-address]').forEach((b) => b.addEventListener("click", () => {
@@ -486,7 +599,7 @@
     }
     const btn = $("#burns-btn");
     btn.disabled = true;
-    showLoading("Scanning full Transfer history for transfers to 0x0 and 0xdead. Burn Tracer usually takes 20–60 seconds on the free public RPC, and longer when the RPC is rate-limiting…");
+    showLoading(demoQueueNote("Scanning full Transfer history for transfers to 0x0 and 0xdead. Burn Tracer usually takes 20–60 seconds on the free public RPC, and longer when the RPC is rate-limiting…"));
     try {
       let url = "/api/burns?address=" + encodeURIComponent(address);
       if (minBurnedPct) url += "&minBurnedPct=" + encodeURIComponent(minBurnedPct);
@@ -498,6 +611,7 @@
       showError(err.message || String(err));
     } finally {
       btn.disabled = false;
+      refreshUsage();
     }
   });
 
@@ -550,8 +664,12 @@
       showError(err.message || String(err));
     } finally {
       btn.disabled = false;
+      refreshUsage();
     }
   });
+
+  loadSavedSamples();
+  refreshUsage();
 })();
 </script>
 </body>

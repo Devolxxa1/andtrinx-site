@@ -1,0 +1,178 @@
+# Public demo — limits, hosting and go-live checklist
+
+Status: **public-demo mode is built and tested locally (25 Dec 2026); nothing is hosted yet.** Deploying needs
+a GitHub push and a host account (see §3 and `docs/03-roadmap.md` §7). Until it is live, do not link to it or
+say "hosted demo is live".
+
+The demo is the same zero-dependency Node server (`src/web-server.mjs`) that powers `npm run web`, started in
+**public mode**. It serves the same single-page site (`web/index.html`, three tabs, no external fonts, CDNs,
+wallets or trackers) and adds limits so one visitor cannot exhaust the free public RPC for everyone.
+
+---
+
+## 1. What "limited" means
+
+Public mode is on with `npm run web:public`, `DEMO_MODE=public` or `--public`. Defaults:
+
+| Limit | Default | Why |
+|---|---|---|
+| Live scans per visitor (`inspect` + `burns`) | **3 per 15 min**, per IP | Full-history scans cost ~15 `eth_getLogs` calls on a rate-limited free RPC |
+| Payment verifications per visitor | **20 per 15 min**, per IP | Cheap (1–4 RPC calls) but still limited |
+| Live scans running at once | **1** (queue holds **6**, waits up to **120 s**) | Concurrent scans trigger HTTP 429 on the public RPC; queued requests get `503` when the queue is full |
+| Live scans across all visitors | **200 per UTC day** | Hard cap on daily RPC usage; resets at 00:00 UTC |
+| Trace cache | **10 min** (30 s locally) | Repeat requests for the same token / tx are instant and use **no quota**; in-flight scans are shared |
+| Saved results (`/api/samples/*`) | **unlimited** | Real signed Traces shipped in `traces/`; static JSON, no RPC calls |
+| Optional token allowlist (`DEMO_ALLOWED_TOKENS`) | off (any valid address) | Set it to restrict live scans to named tokens if the RPC struggles |
+
+Fairness rules implemented in the server:
+
+- **Cache hits and joined in-flight requests never use quota** — so popular tokens (MEMORIA, NOMAD) are served
+  from cache after the first scan.
+- **A request that never ran gets its quota back** — if the queue is full or the wait times out, both the
+  visitor ticket and the daily unit are refunded.
+- **A missing/blocked source is `unverifiable`**, never `failed` — the demo does not change Tracer's status
+  semantics; it only gates how often live scans can run.
+- **Saved results are labelled** — the UI prepends "Saved Trace — captured YYYY-MM-DD. Loaded unchanged from
+  `traces/`; live state may have changed since." The JSON is served unchanged, so its Ed25519 attestation still
+  verifies.
+- **Refusals explain themselves** — `429` with `Retry-After` (visitor limit) or a message pointing at
+  `00:00 UTC` (daily cap); `503` with `Retry-After: 60` when the queue is full or waited too long.
+
+The page shows a **"Public demo — limited live scans"** banner with the visitor's remaining quota (from
+`GET /api/usage`) and refreshes it after every request.
+
+Limits are deliberately boring and in-memory (one process, no database): restarting the server or a host
+sleep resets counters. That is fine for a free single-instance demo; if traffic ever justifies it, move the
+counters to a shared store first.
+
+---
+
+## 2. Endpoints
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/` | Single-page demo site |
+| GET | `/api/health` | `{ ok, service, version, mode: "public" \| "local", time }` |
+| GET | `/api/usage` | Mode, limit settings, remaining quota for the calling IP, queue state |
+| GET | `/api/inspect?address=0x…` | Tracer v0.1 `inspect_token` (live scan, limited) |
+| GET | `/api/burns?address=0x…&minBurnedPct=…` | Burn Tracer `audit_burns` (live scan, limited; threshold optional) |
+| POST | `/api/verify` | `verify_transfer` with `{ txHash, recipient?, token?, minAmount? }` (limited, cached) |
+| GET | `/api/samples` | Metadata list of the six saved Traces in `traces/` |
+| GET | `/api/samples/:id` | One saved Trace, unchanged: `memoria-inspect`, `memoria-burns`, `nomad-inspect`, `nomad-burns`, `native-verify`, `erc20-verify` |
+
+Inputs are validated server-side; request bodies are capped at 16 KB; there is no path surface beyond the
+fixed sample ids.
+
+---
+
+## 3. Hosting
+
+### Option A — Render Blueprint (recommended free route)
+
+`render.yaml` in the repo root defines a free web service with public mode and the default limits.
+
+1. User: push the repo to GitHub (see `docs/03-roadmap.md` §7).
+2. On [Render](https://render.com): **New → Blueprint**, pick the repo, apply. Render runs
+   `node src/web-server.mjs` with `DEMO_MODE=public`, `TRUST_PROXY=1`, and its own `PORT`.
+3. When the deploy is green, open `https://<service>.onrender.com/api/health` → `"ok": true, "mode": "public"`.
+4. **Free instances sleep after inactivity**; the first request after a pause can take 30–60 s to wake.
+   The page will load after the cold start; scans then behave normally. Say "free demo, may be slow to wake"
+   rather than hiding it.
+5. Custom domain: add it in Render → Settings → Custom Domain and point a CNAME. No domain is required.
+
+`render.yaml` has commented slots for `DEMO_ALLOWED_TOKENS` and `ANDRINX_TRACE_PRIVATE_KEY` (set secrets in
+the dashboard, not in the file).
+
+### Option B — Docker on any host (Fly.io, Koyeb, a small VPS)
+
+```bash
+docker build -t andtrinx-tracer-demo .
+docker run -d --name andtrinx-demo -p 8787:8787 andtrinx-tracer-demo
+# behind a reverse proxy / platform that sets X-Forwarded-For:
+docker run -d -p 8787:8787 -e TRUST_PROXY=1 andtrinx-tracer-demo
+```
+
+The image is `node:22-alpine`, copies only `package.json`, `src/`, `web/` and `traces/`, runs as `node`,
+listens on `0.0.0.0:8787`, and defaults to `DEMO_MODE=public`. Set `DEMO_MODE=local` to disable limits.
+Set `TRUST_PROXY=1` **only** when a proxy in front overwrites `X-Forwarded-For`; otherwise visitors could
+spoof their IP to dodge the per-visitor limit.
+
+### Option C — check public mode locally first
+
+```bash
+npm run web:public            # http://127.0.0.1:8787 (binds 0.0.0.0, limited)
+# PowerShell, custom limits:
+$env:DEMO_MODE='public'; $env:PORT='8787'; $env:HEAVY_PER_IP='3'; node src/web-server.mjs
+```
+
+For a quick public URL from a laptop, any HTTPS tunnel to port 8787 works (`TRUST_PROXY=1` if the tunnel
+forwards the client IP). Tunnels are fine for testing, not for a link you post permanently.
+
+---
+
+## 4. Environment variables
+
+| Variable | Default (public mode) | Meaning |
+|---|---|---|
+| `DEMO_MODE` | `local` (or `public` in the Docker image) | `public` enables the limits below; `--public` does the same |
+| `HOST` / `PORT` | `0.0.0.0` / `8787` in public mode; `127.0.0.1` / `8787` locally | Bind address (hosts usually set `PORT`) |
+| `TRUST_PROXY` | off | `1` = take the first `X-Forwarded-For` hop as the visitor IP (behind a host/proxy) |
+| `HEAVY_PER_IP` | `3` | Live scans per visitor per window; `0` disables this cap |
+| `HEAVY_WINDOW_MIN` | `15` | Window length in minutes |
+| `VERIFY_PER_IP` | `20` | Payment verifications per visitor per window; `0` disables this cap |
+| `VERIFY_WINDOW_MIN` | `15` | Window length in minutes |
+| `DAILY_SCAN_CAP` | `200` | Live scans per UTC day across everyone; `0` disables the cap |
+| `MAX_QUEUE` | `6` | Requests allowed to wait behind the running scan; `0` = reject immediately when busy |
+| `QUEUE_WAIT_SEC` | `120` | Give up waiting after this many seconds |
+| `CACHE_TTL_SEC` | `600` (public) / `30` (local) | How long completed scans/verifications are reused |
+| `DEMO_ALLOWED_TOKENS` | empty | Comma-separated addresses allowed for live `inspect`/`burns` (verification is not restricted) |
+| `ANDRINX_TRACE_PRIVATE_KEY` | unset (ephemeral per scan) | Optional stable Ed25519 key so live Traces share one signer. Still self-signed until ERC-8004 identity is registered. Keep it secret |
+| `ANDRINX_SIGNER_IDENTITY` | unset | Free-text note in the attestation; not proof of identity |
+
+Invalid values fail fast at startup with a clear message (for example `HEAVY_PER_IP must be an integer…`).
+
+---
+
+## 5. What was verified (25 Dec 2026)
+
+- `npm test`: **87 offline tests pass**, including `test/web-server.test.mjs` (10 tests): config parsing,
+  page/health/validation/caching in local mode, per-visitor limit + `Retry-After` + quota on cache hits,
+  shared in-flight scans, serial queue + full-queue `503` with refund, queue-wait timeout refund, daily cap
+  across visitors with `X-Forwarded-For` and UTC-midnight reset, allowlist, verification limit + cache, and
+  real saved Traces served unchanged with valid attestations.
+- Headless-browser check of the public-mode page: banner shows "3 of 3 live scans left for you", six saved
+  results render, clicking "MEMORIA — burn audit" shows the saved note + 6 confirmed claims, the
+  "native ETH sample" button fills the verify form, no console errors.
+- One real live scan through the public-mode server (MEMORIA `inspect`): `200` in **31.0 s**, 4 confirmed /
+  1 failed / 1 unverifiable, attested; quota went 3 → 2 and daily 200 → 199; the same request again came from
+  cache in **3 ms** with no quota used.
+- **Not done yet:** GitHub push, host deploy, HTTPS URL, custom domain. See §6.
+
+---
+
+## 6. Go-live checklist (do in order)
+
+1. Push the repo to GitHub (public). **No secrets in the repo**: `.env` is ignored, keys go in host env vars.
+2. Deploy with `render.yaml` (or the Docker image) and wait for green.
+3. Open `https://<host>/api/health` → `"ok": true`, `"mode": "public"`; open `https://<host>/api/usage` →
+   limits match the banner text.
+4. From a phone on another network: load the page, run **one** live inspect, load a **saved** result, run
+   **one** payment verification. Confirm the banner updates and the saved note appears.
+5. Check the refusal paths once: the 4th live scan in 15 minutes should show the friendly limit message, not
+   an error page.
+6. Only now: mention the demo in an X post, with the link. Until then, keep saying "public demo planned for
+   the 2 Jan reveal".
+7. Optional: add the custom domain, set `DEMO_ALLOWED_TOKENS` if the RPC is struggling, and set a stable
+   signing key so live Traces share one signer fingerprint.
+
+**Never claim:** "audited", "live users", "SLA", "unlimited", or that the hosted demo is running before
+step 3 passes. The demo is read-only, free and limited — say so plainly.
+
+---
+
+## 7. Later (not now)
+
+- Telegram bot: only after the site demo is stable and feedback says people want it. It would call the same
+  Tracer functions server-side; the same queue/daily cap must apply so the bot cannot bypass the limits.
+- Persistent rate limiting / analytics if traffic justifies it (today: no tracking, only error logs).
+- Paid tier via USDG/x402: evaluate only if usage costs appear (`docs/03-roadmap.md` Phase 4).

@@ -1,0 +1,43 @@
+# Render Blueprint for the Andtrinx Tracer public demo.
+# Render dashboard -> New -> Blueprint -> pick this repo. Render sets PORT for you.
+# The web demo has zero dependencies, so there is no build step and no npm install.
+services:
+  - type: web
+    name: andtrinx-tracer-demo
+    runtime: node
+    plan: free
+    buildCommand: echo "no build step needed"
+    startCommand: node src/web-server.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DEMO_MODE
+        value: public
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: HEAVY_PER_IP
+        value: "3"
+      - key: HEAVY_WINDOW_MIN
+        value: "15"
+      - key: VERIFY_PER_IP
+        value: "20"
+      - key: VERIFY_WINDOW_MIN
+        value: "15"
+      - key: DAILY_SCAN_CAP
+        value: "200"
+      - key: MAX_QUEUE
+        value: "6"
+      - key: QUEUE_WAIT_SEC
+        value: "120"
+      - key: CACHE_TTL_SEC
+        value: "600"
+      # Optional: restrict live scans to specific tokens (comma-separated addresses).
+      # - key: DEMO_ALLOWED_TOKENS
+      #   sync: false
+      # Optional: stable Ed25519 signing key (PKCS8 PEM, keep it secret) so live Traces
+      # share one signer. Identity stays self-signed until an on-chain identity is bound.
+      # - key: ANDRINX_TRACE_PRIVATE_KEY
+      #   sync: false

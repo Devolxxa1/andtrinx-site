@@ -26,11 +26,12 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | Trace attestation | **Working** | Ed25519 signature + SHA-256 payload hash; self-signed by default (see below) |
 | CLI | **Working** | `inspect`, `burns`, `verify`, `verify-trace` |
 | MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all three tools |
-| Local web demo | **Working** | `npm run web` → http://127.0.0.1:8787 (three tabs) |
-| Offline tests | **Passing** | `npm test` — 77 tests, ~0.4s, no network |
+| Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three tabs + saved results, no scan limits) |
+| Public demo mode | **Working — tested locally, not hosted yet** | `npm run web:public`: 3 live scans per visitor / 15 min, 20 payment checks per visitor / 15 min, one scan at a time (queue 6), 200 live scans per UTC day, 10-min cache, saved results unlimited. Deploy files `render.yaml` + `Dockerfile`; guide in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) |
+| Offline tests | **Passing** | `npm test` — 87 tests, ~0.7s, no network |
 | Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits) |
 | MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls all three tools; same rate-limit retry) |
-| Public website / domain | Not deployed | Use the local demo; free-host deploy is on the Jan 2 checklist |
+| Public demo URL / website / domain | **Not deployed** | Needs the GitHub push + a free host account (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md)); on the Jan 2 checklist |
 | ERC-8004 on-chain identity | Not registered | Next step on Robinhood Chain testnet (46630) |
 | Future agents (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) | **Planned — not built** | No code. Tracer v0.1 already has one-shot `liquidity_present`, `lp_locked_pons` (Pons only) and top-10 holder concentration claims. See [`docs/03-roadmap.md`](docs/03-roadmap.md) §3 |
 | `$ANDRX` token / contracts | **Not deployed** | Planned after Tracer, before the specialised agents; no date promise. No presale, no airdrop, no points |
@@ -44,12 +45,13 @@ Requirements: **Node.js 20+** (developed on Node 24). Everything uses Node's bui
 ```bash
 cd andtrinx
 npm install          # only two dependencies, for the MCP server
-npm test             # offline unit tests (~0.4s, 77 tests)
+npm test             # offline unit tests (~0.7s, 87 tests)
 npm run smoke        # live end-to-end test (network; ~2–4 min, 4 checks; retries the burn scan if the RPC rate-limits)
 npm run mcp:smoke    # live MCP client test over stdio (~2–4 min, 3 tools)
 npm run trace        # inspect MEMORIA live
 npm run burns -- 0xc84b411cae3b86eec20e9699256be7c43b17bd35   # audit MEMORIA burns live
-npm run web          # local demo at http://127.0.0.1:8787
+npm run web          # local demo at http://127.0.0.1:8787 (no scan limits)
+npm run web:public   # limited public-demo mode at http://127.0.0.1:8787 (see docs/04-demo-hosting.md)
 ```
 
 ---
@@ -111,21 +113,37 @@ The server speaks MCP over stdio and exposes three read-only tools: `inspect_tok
 
 No wallet, no private key, no API key. Set `ANDRINX_DISABLE_SIGNING=1` to disable signing. All logs go to stderr so stdout stays a clean MCP stream.
 
-### 3. Local web demo
+### 3. Web demo (local + public-demo mode)
 
 ```bash
-npm run web
-# http://127.0.0.1:8787
+npm run web          # local: http://127.0.0.1:8787, no scan limits
+npm run web:public   # public-demo mode: limited live scans, shared queue, saved results
 ```
 
-The page calls the same Tracer code through three read-only endpoints:
+The page calls the same Tracer code through read-only endpoints:
 
 - `GET /api/inspect?address=0x…`
 - `GET /api/burns?address=0x…&minBurnedPct=…` (threshold optional)
 - `POST /api/verify` with `{ "txHash": "0x…", "recipient": "0x…", "token": "0x…", "minAmount": "…" }`
+- `GET /api/samples` and `GET /api/samples/:id` — the six real signed Traces in `traces/`, served unchanged and labelled as saved results (unlimited, no RPC calls)
+- `GET /api/usage` — demo mode, limits and this visitor's remaining quota (shown in the page banner)
 - `GET /api/health`
 
-Completed inspections and burn audits are cached in memory for 30 seconds (burn audits keyed by address + threshold; concurrent requests share one scan). Set `PORT` / `HOST` to change the bind address. The UI is a single self-contained HTML file with no external fonts, CDNs or trackers.
+**Public-demo mode** (`npm run web:public`, `DEMO_MODE=public` or `--public`) is what a hosted demo runs: live
+scans are limited to **3 per visitor every 15 minutes**, payment verification to **20 per visitor every 15
+minutes**, **one live scan runs at a time** (queue of 6, max wait 120 s), **200 live scans per UTC day** across
+everyone, and completed scans are cached for 10 minutes. Cache hits and joined in-flight scans use no quota;
+a request that never ran (queue full or wait timeout) gets its quota back. Refusals are `429`/`503` with a
+readable message and `Retry-After`. `DEMO_ALLOWED_TOKENS` optionally restricts live scans to named tokens;
+`TRUST_PROXY=1` uses `X-Forwarded-For` behind a host/proxy. Deploy files: `render.yaml` (Render Blueprint) and
+`Dockerfile` (any container host). Full limits, variables, deploy steps and go-live checklist:
+[`docs/04-demo-hosting.md`](docs/04-demo-hosting.md). **Nothing is hosted yet** — the URL is published only
+after the checklist passes.
+
+Completed inspections and burn audits are cached in memory (30 s locally, 10 min in public mode; burn audits
+keyed by address + threshold; concurrent requests share one scan). `PORT` / `HOST` change the bind address
+(`0.0.0.0` by default in public mode). The UI is a single self-contained HTML file with no external fonts,
+CDNs or trackers.
 
 ---
 
@@ -240,7 +258,7 @@ Every Trace is hashed with SHA-256 over a canonical JSON encoding and signed wit
 | Chain reads | Public RPC `https://rpc.mainnet.chain.robinhood.com` | Alchemy / QuickNode / Chainstack (optional via `ANDRINX_RPC_URL`) |
 | Market data | Keyless GeckoTerminal + DexScreener APIs | Paid market-data APIs |
 | LLM | None needed | Any LLM can call the MCP tools, but the checks are deterministic |
-| Web demo | Local Node server, zero dependencies | Free static/Node hosting tiers or a Cloudflare quick tunnel |
+| Web demo | Zero-dependency Node server: local mode + limited public-demo mode | Free Node hosting (Render Blueprint in `render.yaml`) or any Docker host |
 | Signing | Local Ed25519 key | None |
 | Testing | `npm test` offline; `npm run smoke` live | None |
 
@@ -254,7 +272,10 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 | `ANDRINX_TRACE_PRIVATE_KEY` | Stable Ed25519 PKCS8 PEM for signing (supports `\n` escapes) |
 | `ANDRINX_SIGNER_IDENTITY` | Human note stored in `attestation.signer.identity` |
 | `ANDRINX_DISABLE_SIGNING=1` | Disable signing in the MCP server |
-| `PORT` / `HOST` | Web demo bind address (default `127.0.0.1:8787`) |
+| `PORT` / `HOST` | Web demo bind address (default `127.0.0.1:8787` locally, `0.0.0.0:8787` in public mode) |
+| `DEMO_MODE` | `public` enables the public-demo limits (same as `--public` / `npm run web:public`) |
+| `TRUST_PROXY` | `1` = use the first `X-Forwarded-For` hop as the visitor IP (behind a host/proxy) |
+| `HEAVY_PER_IP`, `HEAVY_WINDOW_MIN`, `VERIFY_PER_IP`, `VERIFY_WINDOW_MIN`, `DAILY_SCAN_CAP`, `MAX_QUEUE`, `QUEUE_WAIT_SEC`, `CACHE_TTL_SEC`, `DEMO_ALLOWED_TOKENS` | Public-demo limits — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §4 |
 
 ---
 
@@ -262,7 +283,7 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 
 The full roadmap — ecosystem vision, Tracer capability audit, shared proof engine, planned future agents, phase-by-phase plan, the honest list of what will be hard, and the token gate — lives in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-**Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, local web demo, 77 offline tests, live smoke tests, sample Traces.
+**Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, web demo with saved results and a limited public-demo mode, deploy files (`render.yaml`, `Dockerfile`), 87 offline tests, live smoke tests, sample Traces.
 
 **Planned order (set 25 Dec 2026): Tracer → ANDTRINX token → specialised agents.** No token date is promised, and no ticker or contract address is published before a real contract is deployed.
 
@@ -286,7 +307,7 @@ andtrinx/
 │  ├─ chain.mjs              RPC + retry/backoff, ABI helpers, free market-data clients, known addresses
 │  ├─ cli.mjs                inspect / burns / verify / verify-trace CLI
 │  ├─ mcp-server.mjs         MCP stdio server (inspect_token, verify_transfer, audit_burns)
-│  ├─ web-server.mjs         zero-dependency local demo server
+│  ├─ web-server.mjs         zero-dependency demo server (local + limited public-demo mode)
 │  └─ tracer/
 │     ├─ trace.mjs           Trace model + status rules + ecosystem PROOF_STATUS mapping + renderer
 │     ├─ attest.mjs          canonical JSON, SHA-256 digest, Ed25519 sign/verify
@@ -294,12 +315,14 @@ andtrinx/
 │     ├─ inspect.mjs         Tracer v0.1 — inspect_token + holder reconstruction
 │     ├─ verify.mjs          Tracer v0.1 — verify_transfer
 │     └─ burns.mjs           Burn Tracer (agent #2) — audit_burns
-├─ web/index.html            self-contained demo UI (three tabs)
-├─ test/                     offline unit tests + live smoke + MCP smoke
+├─ web/index.html            self-contained demo UI (three tabs + saved results)
+├─ test/                     offline unit tests (incl. web-server.test.mjs) + live smoke + MCP smoke
 ├─ scripts/keygen.mjs        generate a stable Ed25519 signing key
-├─ docs/                     narrative, Tracer architecture, roadmap, print HTML
+├─ docs/                     narrative, Tracer architecture, roadmap, demo hosting, print HTML
 ├─ brand/                    X launch copy + assets
-├─ traces/                   sample signed Traces from live runs
+├─ traces/                   sample signed Traces from live runs (also served as saved results)
+├─ render.yaml               Render Blueprint for the public demo
+├─ Dockerfile                public demo container (any container host)
 ├─ .env.example              optional environment variables
 └─ README.md
 ```
