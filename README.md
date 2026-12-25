@@ -26,7 +26,7 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | Trace attestation | **Working** | Ed25519 signature + SHA-256 payload hash; self-signed by default (see below) |
 | CLI | **Working** | `inspect`, `burns`, `verify`, `verify-trace` |
 | MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all three tools |
-| Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three tabs + saved results, no scan limits) |
+| Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three tools + saved results, light + dark theme, no scan limits) |
 | Public demo mode | **Working — tested locally, not hosted yet** | `npm run web:public`: 3 live scans per visitor / 15 min, 20 payment checks per visitor / 15 min, one scan at a time (queue 6), 200 live scans per UTC day, 10-min cache, saved results unlimited. Deploy files `render.yaml` + `Dockerfile`; guide in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) |
 | Offline tests | **Passing** | `npm test` — 87 tests, ~0.7s, no network |
 | Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits) |
@@ -148,7 +148,9 @@ and the Andtrinx emblem is embedded as WebP data URIs — no external fonts, ima
 The page is a landing-style console in Andtrinx's dark metallic palette: a centered hero over the 3D emblem,
 pill navigation, a three-card tool picker (Inspect / Burns / Verify), a six-card saved-results grid, and a
 "how it works" band. Every `Run Tracer` button jumps to the tool and focuses its input, and every result
-scrolls into view below the sticky header.
+scrolls into view below the sticky header. A theme button in the header switches between the default dark
+metallic look and a light silver "daylight" look (saved in `localStorage`, no flash on reload, no extra
+requests — both themes use the same embedded assets and CSS variables).
 
 ---
 

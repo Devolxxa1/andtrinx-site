@@ -5,8 +5,9 @@ a GitHub push and a host account (see §3 and `docs/03-roadmap.md` §7). Until i
 say "hosted demo is live".
 
 The demo is the same zero-dependency Node server (`src/web-server.mjs`) that powers `npm run web`, started in
-**public mode**. It serves the same single-page site (`web/index.html`, three tabs, no external fonts, CDNs,
-wallets or trackers) and adds limits so one visitor cannot exhaust the free public RPC for everyone.
+**public mode**. It serves the same single-page site (`web/index.html`: three tools, saved results, light + dark
+theme, no external fonts, CDNs, wallets or trackers) and adds limits so one visitor cannot exhaust the free
+public RPC for everyone.
 
 ---
 
@@ -71,7 +72,14 @@ fixed sample ids.
 
 `render.yaml` in the repo root defines a free web service with public mode and the default limits.
 
-1. User: push the repo to GitHub (see `docs/03-roadmap.md` §7).
+1. Create an empty public GitHub repo (no README, no `.gitignore`) and push this repo:
+   ```bash
+   git remote add origin https://github.com/<you>/<repo>.git
+   git branch -M main
+   git push -u origin main
+   ```
+   Or, with the GitHub CLI installed: `gh repo create <repo> --public --source . --remote origin --push`.
+   Before pushing, confirm `git status` is clean and no `.env` or key file is tracked.
 2. On [Render](https://render.com): **New → Blueprint**, pick the repo, apply. Render runs
    `node src/web-server.mjs` with `DEMO_MODE=public`, `TRUST_PROXY=1`, and its own `PORT`.
 3. When the deploy is green, open `https://<service>.onrender.com/api/health` → `"ok": true, "mode": "public"`.
@@ -146,7 +154,15 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
 - One real live scan through the public-mode server (MEMORIA `inspect`): `200` in **31.0 s**, 4 confirmed /
   1 failed / 1 unverifiable, attested; quota went 3 → 2 and daily 200 → 199; the same request again came from
   cache in **3 ms** with no quota used.
-- **Not done yet:** GitHub push, host deploy, HTTPS URL, custom domain. See §6.
+- Light/dark theme check (CDP, local public-mode server): default is dark; the header sun/moon button
+  switches to light, saves the choice in `localStorage`, and the page reloads straight into the saved theme
+  with no flash. Both themes: no console/page errors, no external requests, saved Trace + error + `<details>`
+  + copy fallback still work. No horizontal overflow at 1440/1280/1180/1041 and at 390/375/360/344/320 px
+  (below 1280 px the header hides the status pill first; below 1120 px it hides the centre nav). Contrast of
+  the light theme's small labels was checked against white/paper backgrounds (saved dates, footer meta, dim
+  text ≥ 4.5:1); automated 5/5 theme checks, header 11/11 widths, narrow-mobile 8/8 checks.
+- **Not done yet:** GitHub push, host deploy, HTTPS URL, custom domain. See §6. (A temporary tunnel to the
+  dev machine is only for private testing and must never be posted to X.)
 
 ---
 
