@@ -11,9 +11,13 @@
 | `assets/andtrinx-mark.png` | 984×714 | Andtrinx "A" emblem cropped from `assets/pfp-mark-1254.png` (black background) |
 | `assets/andtrinx-mark-transparent.png` | 984×714 RGBA | Same emblem keyed to transparency (background pixels at brightness ≤ 8 are transparent, 8–26 ramp) |
 
-The live site header (`web/index.html`) uses the same emblem inline as a 132×96 PNG data URI with the
-ANDRINX / TRACER lockup, and a silver-square "A" favicon as an inline SVG data URI. The site is still
-self-contained: no external images, fonts, CDNs or trackers.
+The live site (`web/index.html`) embeds the transparent emblem as two WebP data URIs generated from
+`assets/andtrinx-mark-transparent.png`: a 680 px payload for the layered 3D hero emblem and page watermark
+(`--emblem`), and a 160 px payload for the 44 px header mark and footer mark (`--emblem-sm`). The header
+pairs it with the ANDRINX / TRACER lockup, and the favicon is a silver-square "A" inline SVG data URI. The
+site is still self-contained: no external images, fonts, CDNs or trackers. The three fonts (Inter, Space
+Grotesk, JetBrains Mono) are embedded as base64 `woff2` data URIs under the SIL OFL 1.1 — see
+`web/FONT-LICENSES.md`.
 
 **Rebuild the renders** (Chrome headless; no build tooling):
 

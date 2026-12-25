@@ -142,8 +142,9 @@ after the checklist passes.
 
 Completed inspections and burn audits are cached in memory (30 s locally, 10 min in public mode; burn audits
 keyed by address + threshold; concurrent requests share one scan). `PORT` / `HOST` change the bind address
-(`0.0.0.0` by default in public mode). The UI is a single self-contained HTML file with no external fonts,
-CDNs or trackers.
+(`0.0.0.0` by default in public mode). The UI is a single self-contained HTML file: Inter, Space Grotesk and
+JetBrains Mono are embedded as `woff2` data URIs (SIL OFL 1.1, see [`web/FONT-LICENSES.md`](web/FONT-LICENSES.md)),
+and the Andtrinx emblem is embedded as WebP data URIs — no external fonts, images, CDNs or trackers.
 
 ---
 
@@ -315,7 +316,8 @@ andtrinx/
 │     ├─ inspect.mjs         Tracer v0.1 — inspect_token + holder reconstruction
 │     ├─ verify.mjs          Tracer v0.1 — verify_transfer
 │     └─ burns.mjs           Burn Tracer (agent #2) — audit_burns
-├─ web/index.html            self-contained demo UI (three tabs + saved results)
+├─ web/index.html            self-contained demo UI (three tabs + saved results; embedded fonts + 3D emblem)
+├─ web/FONT-LICENSES.md      SIL OFL 1.1 notices for the embedded fonts (Inter, Space Grotesk, JetBrains Mono)
 ├─ test/                     offline unit tests (incl. web-server.test.mjs) + live smoke + MCP smoke
 ├─ scripts/keygen.mjs        generate a stable Ed25519 signing key
 ├─ docs/                     narrative, Tracer architecture, roadmap, demo hosting, print HTML
