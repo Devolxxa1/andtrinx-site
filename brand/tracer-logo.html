@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Andtrinx Tracer — logo lockup (1600×560)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 560px; overflow: hidden; background: #050506; }
+  body {
+    position: relative;
+    color: #ececef;
+    font-family: "Segoe UI", "Inter", Arial, sans-serif;
+    background:
+      radial-gradient(920px 440px at 84% -26%, rgba(214, 218, 232, 0.20), transparent 64%),
+      radial-gradient(660px 380px at 0% 130%, rgba(150, 155, 175, 0.10), transparent 70%),
+      #050506;
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(920px 480px at 50% 50%, #000 18%, transparent 84%);
+    -webkit-mask-image: radial-gradient(920px 480px at 50% 50%, #000 18%, transparent 84%);
+  }
+  .vignette { position: absolute; inset: 0; box-shadow: inset 0 0 180px 50px rgba(0,0,0,0.85); }
+
+  .lockup { position: absolute; inset: 0; display: flex; align-items: center; gap: 50px; padding: 0 84px; }
+  .emblem { flex: 0 0 336px; width: 336px; }
+  .emblem img { display: block; width: 100%; height: auto; }
+  .rule { flex: 0 0 2px; width: 2px; height: 252px; background: linear-gradient(180deg, transparent, rgba(255,255,255,0.36), transparent); }
+  .stack { display: flex; flex-direction: column; min-width: 0; }
+  .eyebrow {
+    font-family: Consolas, "Courier New", monospace; font-weight: 700;
+    font-size: 27px; letter-spacing: 0.54em; color: #a9a9b5; padding-left: 6px;
+  }
+  .name {
+    font-size: 184px; font-weight: 800; letter-spacing: 0.055em; line-height: 0.92; margin-top: 12px;
+    padding-right: 0.055em;
+    background: linear-gradient(180deg, #ffffff 8%, #d4d4de 52%, #80808c 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tag {
+    margin-top: 14px; padding-left: 6px;
+    font-family: Consolas, "Courier New", monospace; font-size: 24px; letter-spacing: 0.10em; color: #9b9ba7;
+  }
+  .tag b { color: #ececf3; font-weight: 600; }
+  .meta {
+    position: absolute; right: 84px; bottom: 30px;
+    font-family: Consolas, "Courier New", monospace; font-size: 15px; letter-spacing: 0.16em; color: #74747f;
+  }
+  .meta b { color: #c9c9d3; font-weight: 600; }
+  .meta .sep { color: #4f4f5a; margin: 0 8px; }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="lockup">
+    <div class="emblem"><img src="assets/andtrinx-mark-transparent.png" alt="Andtrinx emblem" /></div>
+    <div class="rule"></div>
+    <div class="stack">
+      <div class="eyebrow">ANDRINX</div>
+      <div class="name">TRACER</div>
+      <div class="tag"><b>Proof</b>, not promises.</div>
+    </div>
+  </div>
+  <div class="meta"><b>TRACER v0.1</b><span class="sep">·</span>ROBINHOOD CHAIN 4663</div>
+  <div class="vignette"></div>
+</body>
+</html>

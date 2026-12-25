@@ -319,7 +319,7 @@ andtrinx/
 ├─ test/                     offline unit tests (incl. web-server.test.mjs) + live smoke + MCP smoke
 ├─ scripts/keygen.mjs        generate a stable Ed25519 signing key
 ├─ docs/                     narrative, Tracer architecture, roadmap, demo hosting, print HTML
-├─ brand/                    X launch copy + assets
+├─ brand/                    X copy, Tracer logo lockup + avatar, assets (see brand/README.md)
 ├─ traces/                   sample signed Traces from live runs (also served as saved results)
 ├─ render.yaml               Render Blueprint for the public demo
 ├─ Dockerfile                public demo container (any container host)
