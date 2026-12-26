@@ -41,7 +41,7 @@ today; "Implemented" always means **v0.1 scope**, never a complete audit of the 
 | **Burn Tracer** | `audit_burns` — tool and Trace `agent` identity "Andtrinx Burn Tracer" | **Implemented — v0.1 scope** | Full Transfer history from block 0 to the zero (`0x0`) and dead (`0xdead`) addresses, reconciled with live `balanceOf()`; burned raw/formatted supply and share; optional `minBurnedPct` / `--min-share` claim test | Counts only ERC-20 `Transfer` events emitted by the token contract that credit `0x0` or `0xdead`. Custom burn events, direct supply reduction, other burn wallets and later re-minting are not detected. |
 | **Holder distribution** | `inspect_token` → `top10_concentration` | **Implemented — v0.1 scope** | Rebuilds every balance from full Transfer history, reconciles with `totalSupply()` and live `balanceOf()`, excludes PoolManager / Pons locker / dead address, reports top-10 share against a fixed 25% threshold | Snapshot only. No holder-count history, deltas or large-holder accumulation/distribution tracking (that is the planned Holder Delta agent), no wallet clustering/Sybil detection. The 25% threshold is a Tracer v0.1 heuristic, not a safety line. |
 | **Contract ownership** | `inspect_token` → `ownership_renounced` | **Partial** | `owner()` returns the zero address → renounced; non-zero → active owner; revert or RPC failure → `unverifiable` with the reason stated | Only `owner()`. No proxy admin, `pendingOwner`, role-based access control (`hasRole`), timelock/multisig detection or renouncement history. A missing or reverted `owner()` does **not** mean there is no privileged control. |
-| **Liquidity checks** | `inspect_token` → `liquidity_present` | **Partial** | Whether GeckoTerminal and/or DexScreener report at least one pool with positive reserves; each source is kept separate in evidence (never blended) | Uses market-data-reported reserves, not independently verified on-chain LP positions or reserves. No lock expiry, withdrawal history or LP movement monitoring (that is the planned Liquidity Watch agent). If no pool-data source responds, the claim is `unverifiable`, even when the token lookup succeeded. |
+| **Liquidity checks** | `inspect_token` → `liquidity_present` | **Partial** | Whether GeckoTerminal and/or DexScreener report at least one pool with positive reserves; each source is kept separate in evidence (never blended) | Uses market-data-reported reserves, not independently verified on-chain LP positions or reserves. No lock expiry, withdrawal history or LP movement monitoring (that is the planned Liquidity Guard agent). If no pool-data source responds, the claim is `unverifiable`, even when the token lookup succeeded. |
 | **Payment verification** | `verify_transfer` | **Implemented — v0.1 scope** | One transaction: receipt success/revert, native ETH top-level value and recipient, or ERC-20 `Transfer` logs emitted by the specified token contract; optional recipient (zero/dead address = burn claim) and minimum amount | Does not inspect internal ETH transfers, bridge messages, off-chain payments or the purpose of a payment. ERC-20 `decimals()`/`symbol()` fallback to 18/`TOKEN` with a limitation when unreadable. |
 | Supporting claims | `contract_exists`, `token_metadata` (in both token Tracers) | **Implemented** | `eth_getCode` and ERC-20 `name()/symbol()/decimals()/totalSupply()` reads; RPC failures are `unverifiable`, reverts/empty results are `failed` | — |
 
@@ -71,7 +71,7 @@ Notes:
 
 ### 2.3 Not built (do not claim as existing)
 
-- **Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower** — no code.
+- **Sentinel, Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower** — no code.
 - Scheduled re-runs, notification/alert delivery, historical snapshot storage.
 - LLM research assistant, user-created agents, task/bounty network, marketplace, paid tier (x402/USDG),
   hosted API, SLA.
@@ -90,23 +90,29 @@ Notes:
 
 > These are planned capabilities, not completed products. Some may eventually become modules inside
 > Tracer rather than standalone agents. Actual user demand and architecture decide.
+>
+> **Naming note (26 Dec 2026):** the owner adopted **Sentinel** (security and threat monitoring) and
+> **Liquidity Guard** (previously written here as "Liquidity Watch") from the ecosystem roadmap discussion.
+> Both are planned names only — no code exists for either. Burn Tracer remains agent #2 and is already built;
+> it is not on this planned list.
 
 | Agent | Purpose | Status | Main building blocks needed |
 |---|---|---|---|
-| **Liquidity Watch** | Monitor token liquidity pools and changes | **Planned** — no code | Historical liquidity snapshots/comparison; on-chain LP/reserve reads; scheduled or two-block runs |
+| **Liquidity Guard** | Monitor token liquidity pools and changes | **Planned** — no code | Historical liquidity snapshots/comparison; on-chain LP/reserve reads; scheduled or two-block runs |
 | **Holder Delta** | Understand how token ownership changes over time | **Planned** — no code | Balance reconstruction at two blocks or snapshot storage; diff logic; thresholds tested on real tokens |
 | **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
 | **Claim Checker** | Check claims made by crypto projects against evidence | **Planned** as an agent; some checks already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
 | **Watchtower** | Monitor selected wallets and important activity | **Planned** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
+| **Sentinel** | Security and threat monitoring for tokens, contracts and wallets | **Planned** — no code | Security-relevant event rules (ownership/role changes, approvals, mint/pause/blacklist events, balance drains), deterministic thresholds, evidence log, alert delivery shared with Watchtower |
 
-### A. Liquidity Watch
+### A. Liquidity Guard
 
 **Purpose:** monitor a token's liquidity pools.
 
 **Planned capabilities:** liquidity changes; pool activity; liquidity withdrawals; significant liquidity
 movements; historical liquidity comparisons.
 
-**Where it stands:** today `liquidity_present` and `lp_locked_pons` are one-shot snapshots. Liquidity Watch
+**Where it stands:** today `liquidity_present` and `lp_locked_pons` are one-shot snapshots. Liquidity Guard
 would need historical liquidity data (from event logs and/or repeated market-data snapshots), comparison
 logic and clear thresholds for "significant". Some of it may land first as a Tracer module.
 
@@ -158,8 +164,25 @@ alerts; wallet activity history.
 feed), alert delivery, deduplication and a hosting budget. "Unusual" must be defined by deterministic,
 testable rules before it can become a claim.
 
+### F. Sentinel
+
+**Purpose:** proposed security and threat monitoring — watch tokens, contracts and wallets for
+security-relevant changes and warning signs.
+
+**Planned capabilities:** ownership / admin-role changes; large or unusual token approvals; supply events
+such as mints; contract pause / blacklist / freeze switches where the ABI is known; sudden balance drains
+from monitored wallets; interactions with addresses on a clearly labelled public blocklist (never an
+unlabelled "scam" claim); alert history with evidence for every alert.
+
+**Where it stands:** planned — no code. Sentinel is the security/threat-focused sibling of Watchtower:
+Watchtower watches selected wallets and activity you choose; Sentinel watches for changes that are
+security-relevant on tokens, contracts and wallets. Both need the same plumbing (persistent watch lists,
+scheduled polling or an indexer/webhook feed, deduplication, alert delivery, hosting budget). Every rule
+must be deterministic and testable, and every alert must carry its evidence; "threat" or "suspicious" is
+never asserted without a stated rule and the data behind it.
+
 Each future agent, when it is actually built, must ship with: offline tests, a live sample Trace, documented
-limitations, and a public statement of what it cannot see. None of these five has code today.
+limitations, and a public statement of what it cannot see. None of these six has code today.
 
 ---
 
@@ -212,8 +235,8 @@ Current failure-classification rules that implement this:
 - Split `UNAVAILABLE` into its own status field (schema v0.2 candidate with migration) while keeping the
   rule that it is never treated as `failed`.
 - Stable public signing key and ERC-8004 identity binding, so a Trace proves who signed it.
-- Snapshot/history storage for time-based agents (Liquidity Watch, Holder Delta).
-- Scheduled execution, deduplication and alert delivery (Watchtower, scheduled audits).
+- Snapshot/history storage for time-based agents (Liquidity Guard, Holder Delta, Sentinel).
+- Scheduled execution, deduplication and alert delivery (Watchtower, Sentinel, scheduled audits).
 - A shared, bounded wallet/funding traversal module (Deployer & Funding Trace).
 - A per-agent release checklist: offline tests, live sample Trace, documented limitations, no regression
   in existing tools.
@@ -285,8 +308,8 @@ not send to `0x0`, privileged mint/rescue roles. A confident wrong answer is wor
 ### 5.5 Scope creep: the narrative promises an ecosystem; the code has one product
 
 The current narrative lists AI agents, automation, research and real task execution; each of those is a
-product-sized project, and the five future agents in §3 have no code. Shipping one Tracer that works and is
-used is worth more than five half-built agents with impressive READMEs.
+product-sized project, and the six future agents in §3 have no code. Shipping one Tracer that works and is
+used is worth more than six half-built agents with impressive READMEs.
 
 - **Rule:** one reliable capability at a time. Each must ship with tests, a live sample Trace, docs and
   limitations before the next begins.
@@ -405,13 +428,16 @@ documented; no new agent or feature merged after 31 Dec.
 After the token launch and the Phase 4 evidence. Candidate capabilities (order set by feedback, not by this
 list):
 
-1. **Liquidity Watch** — pool/locker balances, withdrawals and liquidity changes over time.
+1. **Liquidity Guard** — pool/locker balances, withdrawals and liquidity changes over time.
 2. **Holder Delta** — top-holder and concentration changes between blocks/snapshots.
 3. **Deployer & Funding Trace** — deployer wallet, funding sources and related wallet activity, strictly from
    on-chain evidence and without assuming common ownership.
 4. **Claim Checker** — maps specific project claims to checks that can actually test them; unresolvable
    claims stay `unverifiable`.
 5. **Watchtower** — configurable wallet/token activity monitoring and alerts.
+6. **Sentinel** — security and threat monitoring: ownership/admin-role changes, large approvals, supply and
+   pause/blacklist events, balance drains; deterministic rules with evidence for every alert, sharing alert
+   plumbing with Watchtower.
 
 Rules for every new agent: modular and independently testable; own offline tests, live sample Trace, docs and
 limitations; no regression in Tracer or Burn Tracer; free infrastructure where practical; no mandatory paid
@@ -469,7 +495,7 @@ contract address is published, before the box "Contract actually deployed, verif
 - Announce a token contract/ticker before it exists or launch a token to satisfy a date; let a token launch
   date override product readiness.
 - Ship a claim without a source, timestamp and status.
-- Describe a future agent (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker,
+- Describe a future agent (Sentinel, Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker,
   Watchtower) as built or available when it has no code.
 - Treat a missing data source as proof that a claim is false.
 - Build a generic chatbot, or contracts holding user funds for Jan 2.

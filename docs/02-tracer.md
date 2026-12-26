@@ -14,7 +14,7 @@ Web demo ──────────┘    verifyTransfer()        │
                                                 └── burn addresses / limits (in burns.mjs, inspect.mjs)
 ```
 
-Agents today: **Tracer v0.1** (`inspectToken`, `verifyTransfer`) and **Burn Tracer** (`auditBurns`, agent #2). `createTrace({ agent })` lets each Tracer stamp its own name/version on the Trace. No other agent exists in code; the future agents (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) are planned in [`03-roadmap.md`](03-roadmap.md) §3 and the Tracer capability audit is in §2 there.
+Agents today: **Tracer v0.1** (`inspectToken`, `verifyTransfer`) and **Burn Tracer** (`auditBurns`, agent #2). `createTrace({ agent })` lets each Tracer stamp its own name/version on the Trace. No other agent exists in code; the future agents (Sentinel, Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) are planned in [`03-roadmap.md`](03-roadmap.md) §3 and the Tracer capability audit is in §2 there.
 
 No database, no backend service, no wallet, no LLM call. Every run is a fresh deterministic read of live sources. Market responses are cached in-process for 60 seconds; the web server caches completed inspections and burn audits for 30 seconds (in-flight requests are shared; burn audits keyed by address + threshold).
 

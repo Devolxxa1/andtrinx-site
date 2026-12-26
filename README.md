@@ -7,7 +7,7 @@ Andtrinx is a verification-first ecosystem: specialised agents investigating tok
 - **Tracer v0.1** — token diligence (`inspect_token`) and payment / burn verification (`verify_transfer`).
 - **Burn Tracer** (agent #2, part of the Tracer product line) — burned-supply audit (`audit_burns`): full-history burn reconstruction, reconciled against live `balanceOf()`.
 
-Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. **Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md).
+Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. **Sentinel, Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
 > **Live demo (26 Dec 2026):** **[andtrinx-tracer.devolxxa1.workers.dev](https://andtrinx-tracer.devolxxa1.workers.dev)** — free Cloudflare Worker front door to a free Render origin, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–90 s to wake. Use this link: direct `*.onrender.com` is blocked on some networks (including the owner's). The origin is [andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com); Worker code `deploy/cloudflare-worker.js`, steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option E.
 > **Source code:** public at **[github.com/Devolxxa1/andtrinx-tracer](https://github.com/Devolxxa1/andtrinx-tracer)** (pushed 25 Dec 2026). Deploy notes and the completed go-live checks: [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md).
@@ -36,7 +36,7 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls all three tools; same rate-limit retry) |
 | Public demo URL / website / domain | **Live** | <https://andtrinx-tracer.devolxxa1.workers.dev> (free Cloudflare Worker front door → free Render origin, which sleeps when idle — 30–90 s cold start; no custom domain yet). Go-live checks passed 26 Dec 2026; Worker verified 26 Dec 2026 (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §5–§6) |
 | ERC-8004 on-chain identity | Not registered | Next step on Robinhood Chain testnet (46630) |
-| Future agents (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) | **Planned — not built** | No code. Tracer v0.1 already has one-shot `liquidity_present`, `lp_locked_pons` (Pons only) and top-10 holder concentration claims. See [`docs/03-roadmap.md`](docs/03-roadmap.md) §3 |
+| Future agents (Sentinel, Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) | **Planned — not built** | No code. Tracer v0.1 already has one-shot `liquidity_present`, `lp_locked_pons` (Pons only) and top-10 holder concentration claims. See [`docs/03-roadmap.md`](docs/03-roadmap.md) §3 |
 | `$ANDRX` token / contracts | **Not deployed** | Planned after Tracer, before the specialised agents; no date promise. No presale, no airdrop, no points |
 
 ---
@@ -307,7 +307,7 @@ The full roadmap — ecosystem vision, Tracer capability audit, shared proof eng
 
 **Phase 5 — ANDTRINX token launch (after Tracer; only when the gate is cleared):** deploy and verify the contract first, then announce ticker/contract address. Candidate roles only — not promises — are in [`docs/01-narrative.md`](docs/01-narrative.md); the gate is in [`docs/03-roadmap.md`](docs/03-roadmap.md) §8. The date never overrides readiness; if the gate stalls, Tracer keeps improving and the token waits.
 
-**Phase 6 — specialised agents follow the token launch:** Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower, in the order demand and technical feasibility justify. Each needs offline tests, a live sample Trace, docs and limitations; none is built today.
+**Phase 6 — specialised agents follow the token launch:** Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower, Sentinel, in the order demand and technical feasibility justify. Each needs offline tests, a live sample Trace, docs and limitations; none is built today.
 
 ---
 

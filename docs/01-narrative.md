@@ -42,7 +42,7 @@ On Robinhood Chain alone, traders already pay attention to — and argue over �
 
 **Tracers shipping today:** Tracer v0.1 does on-chain diligence for Robinhood Chain tokens and claims — Pons LP-lock evidence (Pons graduation only), top-10 holder concentration, an `owner()` check, market-data-reported liquidity, and whether a claimed payment or burn transaction actually landed at the stated address. **Burn Tracer** (agent #2) audits a token's burned supply from full Transfer history — how much sits at `0x0` / `0xdead`, reconciled against live `balanceOf()`, with an optional minimum-burned threshold to test a claim. The capability audit in [`03-roadmap.md`](03-roadmap.md) §2 records which parts are implemented, partial or planned.
 
-Everything else is planned, not built. **Order (set 25 Dec 2026): Tracer first, then the ANDTRINX token (only once the readiness gate in [`03-roadmap.md`](03-roadmap.md) is cleared), then the specialised agents** — Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower. The broader task network, user-created agents and paid bounties come later. No token launch date is promised, and no ticker or contract address is announced before a real contract exists.
+Everything else is planned, not built. **Order (set 25 Dec 2026): Tracer first, then the ANDTRINX token (only once the readiness gate in [`03-roadmap.md`](03-roadmap.md) is cleared), then the specialised agents** — Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower, Sentinel. The broader task network, user-created agents and paid bounties come later. No token launch date is promised, and no ticker or contract address is announced before a real contract exists.
 
 ---
 
