@@ -1,0 +1,332 @@
+{
+  "traceId": "7a744934-2ee3-456e-9b1b-7bab9794a0c7",
+  "schema": "andtrinx.trace/v0.1",
+  "task": "inspect_token",
+  "subject": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+  "subjectType": "token",
+  "chain": {
+    "name": "Robinhood Chain",
+    "chainId": 4663,
+    "explorer": "https://robinhoodchain.blockscout.com"
+  },
+  "agent": {
+    "name": "Andtrinx Tracer",
+    "version": "0.1.0"
+  },
+  "createdAt": "2026-12-24T10:25:25.770Z",
+  "status": "completed",
+  "summary": {
+    "confirmed": 4,
+    "failed": 1,
+    "unverifiable": 1,
+    "pending": 0
+  },
+  "claims": [
+    {
+      "id": "contract_exists",
+      "question": "Does the address contain contract bytecode on Robinhood Chain?",
+      "status": "confirmed",
+      "answer": "Yes — contract bytecode is deployed (3248 bytes at latest block).",
+      "evidence": {
+        "address": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "hasCode": true,
+        "codeSizeBytes": 3248
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getCode"
+      },
+      "retrievedAt": "2026-12-24T10:25:27.217Z"
+    },
+    {
+      "id": "token_metadata",
+      "question": "Does the contract expose readable ERC-20 metadata (name, symbol, decimals, totalSupply)?",
+      "status": "confirmed",
+      "answer": "Yes — Memoria (MEMORIA), 18 decimals, total supply 1000000000 MEMORIA.",
+      "evidence": {
+        "name": "Memoria",
+        "symbol": "MEMORIA",
+        "decimals": 18,
+        "totalSupplyRaw": "1000000000000000000000000000",
+        "totalSupplyFormatted": "1000000000",
+        "errors": {}
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_call (name, symbol, decimals, totalSupply)"
+      },
+      "retrievedAt": "2026-12-24T10:25:28.416Z"
+    },
+    {
+      "id": "ownership_renounced",
+      "question": "Is contract ownership renounced (owner() returns the zero address)?",
+      "status": "unverifiable",
+      "answer": "Could not determine — owner() reverted or is not implemented. The contract may have no owner function, use a different access-control model, or be renounced in another way; Tracer does not guess.",
+      "evidence": {
+        "error": "execution reverted"
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_call (owner)"
+      },
+      "retrievedAt": "2026-12-24T10:25:29.390Z"
+    },
+    {
+      "id": "liquidity_present",
+      "question": "Is there a live liquidity pool with reported reserves for this token?",
+      "status": "confirmed",
+      "answer": "Yes — GeckoTerminal lists 7 pool(s) with $5,477.56 total reported reserve (largest $5,418.17); DexScreener lists 2 pair(s) with $5,216.79 max reported liquidity.",
+      "evidence": {
+        "geckoTerminal": {
+          "priceUsd": "0.000005252981501",
+          "fdvUsd": "5228.2641965057",
+          "marketCapUsd": null,
+          "volume24hUsd": "222.8513569821",
+          "totalReserveUsd": "2614.401852867119404298188419691588",
+          "launchpad": {
+            "graduation_percentage": 100,
+            "completed": true,
+            "completed_at": "2026-11-24T10:21:22.000Z",
+            "migrated_destination_pool_address": "0x64d85cf4d2a3d1f73079132edfc7d35875d4a84ad73a729efe07aaecdcabfc79"
+          },
+          "pools": [
+            {
+              "id": "robinhood_0x64d85cf4d2a3d1f73079132edfc7d35875d4a84ad73a729efe07aaecdcabfc79",
+              "address": "0x64d85cf4d2a3d1f73079132edfc7d35875d4a84ad73a729efe07aaecdcabfc79",
+              "name": "MEMORIA / WETH",
+              "reserveUsd": "5418.1721",
+              "poolCreatedAt": "2026-11-24T10:21:22Z"
+            },
+            {
+              "id": "robinhood_0x1eeed9447787aa138da3c255b456efe0dbd60ea86ac4d4f0a6736f2378099ad5",
+              "address": "0x1eeed9447787aa138da3c255b456efe0dbd60ea86ac4d4f0a6736f2378099ad5",
+              "name": "MEMORIA / USDG",
+              "reserveUsd": "52.0589",
+              "poolCreatedAt": "2026-11-24T11:57:18Z"
+            },
+            {
+              "id": "robinhood_0xa0353d069a225ff7072a2fc854920e3751a4c4658ec62439dfbee23b6ccbe21c",
+              "address": "0xa0353d069a225ff7072a2fc854920e3751a4c4658ec62439dfbee23b6ccbe21c",
+              "name": "MEMORIA / USDG 50%",
+              "reserveUsd": "4.0844",
+              "poolCreatedAt": "2026-11-24T10:55:02Z"
+            },
+            {
+              "id": "robinhood_0xbf4ae0d6850779615e9df8a703a80f9a7d45cf5ed6a6833f1eb714aee820bdd6",
+              "address": "0xbf4ae0d6850779615e9df8a703a80f9a7d45cf5ed6a6833f1eb714aee820bdd6",
+              "name": "MEMORIA / WETH 82.73%",
+              "reserveUsd": "2.476",
+              "poolCreatedAt": "2026-11-22T12:59:29Z"
+            },
+            {
+              "id": "robinhood_0xb9b1aa3f6f8c0b1723c11ab8057f690575d6f02bd06cdea7e7a3bbc6bb4dbd7a",
+              "address": "0xb9b1aa3f6f8c0b1723c11ab8057f690575d6f02bd06cdea7e7a3bbc6bb4dbd7a",
+              "name": "MEMORIA / WETH 1%",
+              "reserveUsd": "0.4352",
+              "poolCreatedAt": "2026-11-26T09:07:02Z"
+            },
+            {
+              "id": "robinhood_0x1a1946f6f64b8dd9cdc3af067d68290f49c1e035009b324a91809b6ec3d5cd06",
+              "address": "0x1a1946f6f64b8dd9cdc3af067d68290f49c1e035009b324a91809b6ec3d5cd06",
+              "name": "MEMORIA / WETH 79%",
+              "reserveUsd": "0.3301",
+              "poolCreatedAt": "2026-11-22T19:29:35Z"
+            },
+            {
+              "id": "robinhood_0x12b6cd38301d5b752042d2da7b49c660644cf369",
+              "address": "0x12b6cd38301d5b752042d2da7b49c660644cf369",
+              "name": "MEMORIA / WETH",
+              "reserveUsd": "0.0",
+              "poolCreatedAt": "2026-11-18T03:11:09Z"
+            }
+          ]
+        },
+        "dexScreener": {
+          "pairs": [
+            {
+              "pairAddress": "0x64d85cf4d2a3d1f73079132edfc7d35875d4a84ad73a729efe07aaecdcabfc79",
+              "dexId": "uniswap",
+              "labels": [
+                "v4"
+              ],
+              "liquidityUsd": 5216.79,
+              "fdvUsd": 5223,
+              "volume24hUsd": 219.66,
+              "priceUsd": "0.000005247",
+              "pairCreatedAt": 1795515682000
+            },
+            {
+              "pairAddress": "0xa0353d069a225ff7072a2fc854920e3751a4c4658ec62439dfbee23b6ccbe21c",
+              "dexId": "uniswap",
+              "labels": [
+                "v4"
+              ],
+              "liquidityUsd": 3.91,
+              "fdvUsd": 10905,
+              "volume24hUsd": 0.11,
+              "priceUsd": "0.00001095",
+              "pairCreatedAt": 1795517702000
+            }
+          ]
+        },
+        "errors": {}
+      },
+      "source": {
+        "name": "GeckoTerminal API + DexScreener API",
+        "url": "https://api.geckoterminal.com/api/v2/networks/robinhood/tokens/0xc84b411cae3b86eec20e9699256be7c43b17bd35"
+      },
+      "retrievedAt": "2026-12-24T10:25:32.636Z"
+    },
+    {
+      "id": "lp_locked_pons",
+      "question": "Has the token graduated on Pons and is its liquidity held under the documented Pons graduation lock?",
+      "status": "confirmed",
+      "answer": "Yes — GeckoTerminal reports Pons graduation at 100% (completed 2026-11-24T10:21:22.000Z), migrated to pool 0x64d85cf4d2a3d1f73079132edfc7d35875d4a84ad73a729efe07aaecdcabfc79. On-chain balances show the Pons launch locker holds 8.1632% of supply and the Uniswap v4 PoolManager holds 49.8435% (about 4/49 of supply is the documented locker slice).",
+      "evidence": {
+        "launchpad": {
+          "graduation_percentage": 100,
+          "completed": true,
+          "completed_at": "2026-11-24T10:21:22.000Z",
+          "migrated_destination_pool_address": "0x64d85cf4d2a3d1f73079132edfc7d35875d4a84ad73a729efe07aaecdcabfc79"
+        },
+        "ponsLocker": {
+          "address": "0x267444d099b10fb5ed7c3cc7b7c767adca574952",
+          "balanceRaw": "81632653061224482063033312",
+          "sharePct": 8.1632
+        },
+        "poolManager": {
+          "address": "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+          "balanceRaw": "498435693538255040583119860",
+          "sharePct": 49.8435
+        }
+      },
+      "source": {
+        "name": "GeckoTerminal launchpad metadata + Robinhood Chain RPC (balanceOf)",
+        "url": "https://api.geckoterminal.com/api/v2/networks/robinhood/tokens/0xc84b411cae3b86eec20e9699256be7c43b17bd35"
+      },
+      "retrievedAt": "2026-12-24T10:25:35.431Z"
+    },
+    {
+      "id": "top10_concentration",
+      "question": "Do the top 10 non-pool, non-locker holders control less than 25% of total supply?",
+      "status": "failed",
+      "answer": "No — the top 10 eligible holders control 27.9844% of supply, at or above the 25% threshold. The Pons launch locker (8.1632%) and Uniswap v4 PoolManager (49.8435%) are excluded and reported separately.",
+      "evidence": {
+        "top10Pct": 27.9844,
+        "thresholdPct": 25,
+        "top10": [
+          {
+            "address": "0xb1b5d9754a6e7865f9d4c5d0cac2e606828f5ab2",
+            "sharePct": 6.3291,
+            "balanceRaw": "63291139439252618877348257"
+          },
+          {
+            "address": "0x2f1a10b960147ed1789bd8706317b815b4f3204b",
+            "sharePct": 5.3419,
+            "balanceRaw": "53419219712037873606067362"
+          },
+          {
+            "address": "0x3306f9a5c44a8f2e98a21fe7533c05e7c1195f69",
+            "sharePct": 5,
+            "balanceRaw": "50000000000000000000000000"
+          },
+          {
+            "address": "0xf102ac8d5f62aa421711f24aa0c0d55c6f879484",
+            "sharePct": 2.8471,
+            "balanceRaw": "28471993315776457111943746"
+          },
+          {
+            "address": "0xb8ad8537245871f06d7f73fd0d2e7c51cc55a761",
+            "sharePct": 2.1239,
+            "balanceRaw": "21239152467489171023171956"
+          },
+          {
+            "address": "0x817437af8902d40611e05b5229cda49fb5e69852",
+            "sharePct": 1.831,
+            "balanceRaw": "18310494582993233493751866"
+          },
+          {
+            "address": "0xf16bfbd40d9d6a164f196cb3f66bcdba9913d17e",
+            "sharePct": 1.2215,
+            "balanceRaw": "12215832323119789580296935"
+          },
+          {
+            "address": "0x6fd8b5c58acf7f98dd84c047cb099da1fcc75613",
+            "sharePct": 1.1306,
+            "balanceRaw": "11306913015977632374957487"
+          },
+          {
+            "address": "0x0cb036ec2f5e132a70a3928e28444d8954d17949",
+            "sharePct": 1.113,
+            "balanceRaw": "11130467869945975850328592"
+          },
+          {
+            "address": "0xd02dbe54454f6fe3c2f9f1f096c5460284e418ed",
+            "sharePct": 1.0459,
+            "balanceRaw": "10459207641439725783929826"
+          }
+        ],
+        "holderCount": 188,
+        "eligibleHolderCount": 185,
+        "excluded": {
+          "poolManager": {
+            "address": "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+            "label": "Uniswap v4 PoolManager (pool liquidity, not a wallet)",
+            "sharePct": 49.8435
+          },
+          "ponsLocker": {
+            "address": "0x267444d099b10fb5ed7c3cc7b7c767adca574952",
+            "label": "Pons launch locker (locked supply)",
+            "sharePct": 8.1632
+          },
+          "dead": {
+            "address": "0x000000000000000000000000000000000000dead",
+            "label": "burn address",
+            "sharePct": 0.4705
+          }
+        },
+        "logs": {
+          "logicalChunks": 15,
+          "rpcQueries": 15,
+          "totalLogs": 12552,
+          "scannedFromBlock": 0,
+          "scannedToBlock": 145570673
+        },
+        "reconciled": {
+          "supplyMatchesLogs": true,
+          "spotCheckedBalances": 7
+        }
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getLogs (Transfer) + eth_call (balanceOf, totalSupply)"
+      },
+      "retrievedAt": "2026-12-24T10:26:03.039Z"
+    }
+  ],
+  "limitations": [
+    "LP-lock confirmation relies on GeckoTerminal's Pons graduation metadata plus balances at the documented Pons launch locker and Uniswap v4 PoolManager addresses. Tracer did not audit the locker bytecode; lock permanence is per Pons documentation.",
+    "Holder balances are reconstructed from ERC-20 Transfer logs and reconciled against totalSupply() and live balanceOf() calls for the largest and excluded addresses. Tokens with non-standard supply mechanics are reported as unverifiable. PoolManager and Pons-locker balances are not counted as circulating holders.",
+    "Tracer v0.1 runs deterministic on-chain and public-API checks only. It is not a security audit and does not assess team intent, roadmap, social claims or off-chain promises.",
+    "Market figures come from GeckoTerminal and DexScreener and can differ between sources or change block to block.",
+    "Free public data sources were used: the public Robinhood Chain RPC and the keyless GeckoTerminal and DexScreener APIs. Results depend on those services being available and accurate."
+  ],
+  "finalizedAt": "2026-12-24T10:26:03.039Z",
+  "attestation": {
+    "scheme": "andtrinx.attestation/v0.1",
+    "algorithm": "ed25519",
+    "payloadHash": "93d65279b275087d9d7b27926af233d419e0092fb56daebcd2e0aef10e5068af",
+    "signedAt": "2026-12-24T10:26:03.042Z",
+    "signer": {
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAuVV8daNgqIml0qOsD6tJW7FPpl+A6YM3vUTXCtSHmIM=\n-----END PUBLIC KEY-----\n",
+      "keyFingerprint": "526ab84779604716b38684060ff94b6fea006cc84f6a1d157bca4e0dfa33201f",
+      "keySource": "ephemeral",
+      "identity": "self-signed (ephemeral key; no on-chain identity bound)"
+    },
+    "signature": "o4Zq6MFxfM+80DIMofotuDj+ISri+Pc5Vuq4cgshiVVbZMoZNcdOB2aqPlRSwqHtp/cyhumuyiLvlhkT2zm9CQ=="
+  }
+}
