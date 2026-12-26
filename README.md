@@ -2,17 +2,18 @@
 
 **Proof, not promises.** Andtrinx is a verifiable-work layer for AI agents on Robinhood Chain. Tracers do real, read-only on-chain work and return a **Trace** where every claim has a status, an answer, evidence and a source.
 
-Andtrinx is a verification-first ecosystem: specialised agents investigating tokens, wallets, liquidity and crypto-related claims, all producing evidence-backed reports through a shared proof engine. **Only the Tracer product exists in code today**, built and tested against live Robinhood Chain data:
+Andtrinx is a verification-first ecosystem: specialised agents investigating tokens, wallets, liquidity and crypto-related claims, all producing evidence-backed reports through a shared proof engine. Built and tested against live Robinhood Chain data so far:
 
 - **Tracer v0.1** — token diligence (`inspect_token`) and payment / burn verification (`verify_transfer`).
 - **Burn Tracer** (agent #2, part of the Tracer product line) — burned-supply audit (`audit_burns`): full-history burn reconstruction, reconciled against live `balanceOf()`.
+- **Sentinel v0.1** (agent #3, built 26 Dec 2026; CLI + MCP only, not in the web demo yet) — two one-shot, read-only, RPC-only security-surface checks: `sentinel_token_check` (bytecode, mints from `0x0`, `owner()` status, standard ownership and pause events) and `sentinel_wallet_approvals` (one wallet's ERC-20 approvals on one token: outstanding and unlimited allowances). **Not an audit, no safety verdict, no monitoring or alerts yet.**
 
-Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. **Sentinel, Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md).
+Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. Sentinel reads no verified source or ABI (no free verified-ABI source worked from the dev PC on 26 Dec 2026). **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built, and Sentinel's monitoring/alert features are still planned** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md) and the Sentinel build record in [`docs/05-sentinel.md`](docs/05-sentinel.md).
 
 > **Live demo (26 Dec 2026):** **[andtrinx-tracer.devolxxa1.workers.dev](https://andtrinx-tracer.devolxxa1.workers.dev)** — free Cloudflare Worker front door to a free Render origin, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–90 s to wake. Use this link: direct `*.onrender.com` is blocked on some networks (including the owner's). The origin is [andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com); Worker code `deploy/cloudflare-worker.js`, steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option E.
 > **Source code:** public at **[github.com/Devolxxa1/andtrinx-tracer](https://github.com/Devolxxa1/andtrinx-tracer)** (pushed 25 Dec 2026). Deploy notes and the completed go-live checks: [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md).
 
-> **Status: 25 December 2026 — working code, not a token launch.**
+> **Status: 26 December 2026 — working code, not a token launch.**
 > No token is deployed. No contracts hold funds. No wallet or paid API key is required.
 > Public product reveal target: **2 January 2027** (a product reveal, not a token launch). Planned order: **Tracer → ANDTRINX token → specialised agents.** The token launches after Tracer, only when contracts, legal review, liquidity and security are genuinely ready — no date promised. See [`docs/03-roadmap.md`](docs/03-roadmap.md) for the roadmap and the honest list of hard problems.
 
@@ -25,18 +26,20 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | `inspect_token` Tracer | **Working** | Token diligence, live against Robinhood Chain mainnet (4663) |
 | `verify_transfer` Tracer | **Working** | Native ETH and ERC-20 payments / burn claims |
 | `audit_burns` — Burn Tracer (agent #2) | **Working** | Full-history burned-supply audit, reconciled against live `balanceOf()` |
+| `sentinel_token_check` — Sentinel v0.1 (agent #3) | **Working — CLI + MCP only** | 6 RPC-only claims: bytecode, full-history scan, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` and `Paused`/`Unpaused` events. Not an audit; no verified ABI/source; not in the web demo yet |
+| `sentinel_wallet_approvals` — Sentinel v0.1 (agent #3) | **Working — CLI + MCP only** | 4 RPC-only claims for one wallet + one token: Approval history scanned, approvals found, outstanding and unlimited (≥ 2^255) allowances from live `allowance()` reads. Not in the web demo yet |
 | Trace format + statuses | **Working** | `planned / attempted / confirmed / failed / unverifiable` |
 | Trace attestation | **Working** | Ed25519 signature + SHA-256 payload hash; self-signed by default (see below) |
-| CLI | **Working** | `inspect`, `burns`, `verify`, `verify-trace` |
-| MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all three tools |
-| Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three tools + saved results, light + dark theme, no scan limits) |
+| CLI | **Working** | `inspect`, `burns`, `verify`, `sentinel`, `verify-trace` |
+| MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all five read-only tools (`inspect_token`, `verify_transfer`, `audit_burns`, `sentinel_token_check`, `sentinel_wallet_approvals`) |
+| Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three Tracer tools + six saved results, light + dark theme, no scan limits; Sentinel is not in the web demo yet) |
 | Public demo mode | **Live (Cloudflare Worker → Render origin)** | <https://andtrinx-tracer.devolxxa1.workers.dev> — `DEMO_MODE=public`: 3 live scans per visitor / 15 min, 20 payment checks per visitor / 15 min, one scan at a time (queue 6), 200 live scans per UTC day, 10-min cache, saved results unlimited. The free Cloudflare Worker (`deploy/cloudflare-worker.js`) fronts the free Render origin (<https://andtrinx-tracer-demo.onrender.com>); deploy files `render.yaml` + `Dockerfile`; guide in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) |
-| Offline tests | **Passing** | `npm test` — 88 tests, ~0.7s, no network |
-| Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits) |
-| MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls all three tools; same rate-limit retry) |
+| Offline tests | **Passing** | `npm test` — 107 tests, ~1.1s, no network |
+| Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits; does not run Sentinel) |
+| MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client; lists all five tools and calls the three Tracer tools; same rate-limit retry) |
 | Public demo URL / website / domain | **Live** | <https://andtrinx-tracer.devolxxa1.workers.dev> (free Cloudflare Worker front door → free Render origin, which sleeps when idle — 30–90 s cold start; no custom domain yet). Go-live checks passed 26 Dec 2026; Worker verified 26 Dec 2026 (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §5–§6) |
 | ERC-8004 on-chain identity | Not registered | Next step on Robinhood Chain testnet (46630) |
-| Future agents (Sentinel, Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) | **Planned — not built** | No code. Tracer v0.1 already has one-shot `liquidity_present`, `lp_locked_pons` (Pons only) and top-10 holder concentration claims. See [`docs/03-roadmap.md`](docs/03-roadmap.md) §3 |
+| Future agents (Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) | **Planned — not built** | No code. Tracer v0.1 already has one-shot `liquidity_present`, `lp_locked_pons` (Pons only) and top-10 holder concentration claims. Sentinel's monitoring/alert features are also still planned. See [`docs/03-roadmap.md`](docs/03-roadmap.md) §3 |
 | `$ANDRX` token / contracts | **Not deployed** | Planned after Tracer, before the specialised agents; no date promise. No presale, no airdrop, no points |
 
 ---
@@ -48,11 +51,13 @@ Requirements: **Node.js 20+** (developed on Node 24). Everything uses Node's bui
 ```bash
 cd andtrinx
 npm install          # only two dependencies, for the MCP server
-npm test             # offline unit tests (~0.7s, 88 tests)
+npm test             # offline unit tests (~1.1s, 107 tests)
 npm run smoke        # live end-to-end test (network; ~2–4 min, 4 checks; retries the burn scan if the RPC rate-limits)
-npm run mcp:smoke    # live MCP client test over stdio (~2–4 min, 3 tools)
+npm run mcp:smoke    # live MCP client test over stdio (~2–4 min; lists 5 tools, calls the 3 Tracer tools)
 npm run trace        # inspect MEMORIA live
 npm run burns -- 0xc84b411cae3b86eec20e9699256be7c43b17bd35   # audit MEMORIA burns live
+npm run sentinel -- 0xc84b411cae3b86eec20e9699256be7c43b17bd35  # Sentinel token check live (~2 min)
+npm run sentinel -- --wallet 0xfbbb13b8b0c74078a9250fcde7d2f536434aac99 --token 0xc84b411cae3b86eec20e9699256be7c43b17bd35  # Sentinel wallet approvals live (~30 s)
 npm run web          # local demo at http://127.0.0.1:8787 (no scan limits)
 npm run web:public   # limited public-demo mode at http://127.0.0.1:8787 (see docs/04-demo-hosting.md)
 ```
@@ -89,11 +94,18 @@ npm run verify -- --tx 0xecaf9ed25764b84e123383458f738cb844d768b821d19c7b4ed090e
 # Check a burn claim (ERC-20 Transfer to the dead address)
 npm run verify -- --tx <hash> --token <token> --to 0x000000000000000000000000000000000000dEaD --min <amount>
 
+# Sentinel v0.1 — token security-surface check (RPC only, ~2 min, 60 log queries)
+npm run sentinel -- 0xc84b411cae3b86eec20e9699256be7c43b17bd35
+
+# Sentinel v0.1 — one wallet's ERC-20 approvals on one token (RPC only, ~30 s)
+npm run sentinel -- --wallet 0xfbbb13b8b0c74078a9250fcde7d2f536434aac99 \
+  --token 0xc84b411cae3b86eec20e9699256be7c43b17bd35
+
 # Verify a saved Trace's attestation
 npm run verify-trace -- traces/memoria-trace.json
 ```
 
-Useful options: `--json` prints raw JSON; `--out <file>` writes the Trace JSON; `--no-sign` skips signing; `--min-share <pct>` (burns only) tests a claimed minimum burned share.
+Useful options: `--json` prints raw JSON; `--out <file>` writes the Trace JSON; `--no-sign` skips signing; `--min-share <pct>` (burns only) tests a claimed minimum burned share; `--wallet <address> --token <address>` (sentinel only) runs the wallet approvals check instead of the token check.
 
 ### 2. MCP server (plug the Tracer into any MCP client)
 
@@ -101,7 +113,7 @@ Useful options: `--json` prints raw JSON; `--out <file>` writes the Trace JSON; 
 npm run mcp
 ```
 
-The server speaks MCP over stdio and exposes three read-only tools: `inspect_token`, `verify_transfer` and `audit_burns` (Burn Tracer). Example client configuration (use an absolute path; on Windows, forward slashes work):
+The server speaks MCP over stdio and exposes five read-only tools: `inspect_token`, `verify_transfer`, `audit_burns` (Burn Tracer), `sentinel_token_check` and `sentinel_wallet_approvals` (Sentinel v0.1). Example client configuration (use an absolute path; on Windows, forward slashes work):
 
 ```json
 {
@@ -115,6 +127,8 @@ The server speaks MCP over stdio and exposes three read-only tools: `inspect_tok
 ```
 
 No wallet, no private key, no API key. Set `ANDRINX_DISABLE_SIGNING=1` to disable signing. All logs go to stderr so stdout stays a clean MCP stream.
+
+**Long-running tool note:** `sentinel_token_check` makes four full-history scans (60 `eth_getLogs` queries) and takes about 2 minutes on the public RPC, longer when it rate-limits. MCP clients with a default 60-second request timeout must raise it for that tool (with the official SDK: `client.callTool(params, undefined, { timeout: 300000 })`). `sentinel_wallet_approvals` takes about 30 seconds. Both were verified live on 26 Dec 2026 through the official SDK client against mainnet.
 
 ### 3. Web demo (local + public-demo mode)
 
@@ -223,6 +237,47 @@ Example live results (25 Dec 2026, `traces/*-burns-trace.json`):
 | MEMORIA | 4,705,385.772794559687802871 MEMORIA | 0.4705% | 6 confirmed |
 | NOMAD | 7,278,918.532457706729123362 NOMAD | 0.7278% | 6 confirmed |
 
+### Sentinel v0.1 (agent #3) — `sentinel_token_check` / `sentinel_wallet_approvals`
+
+Built 26 Dec 2026. Two one-shot, read-only, **RPC-only** checks, available in the **CLI and MCP server only** — there is no Sentinel tab in the web demo yet. Sentinel is **not an audit**, gives no safety verdict, no threat score and no monitoring/alerts. It reads no verified source code or ABI (no free verified-ABI source worked from the dev PC on 26 Dec 2026), so honeypots, transfer taxes, hidden mint logic, proxies and privileged functions that never emit the standard events below are **not** covered. Every Trace carries these limits in `limitations[]`. Full build record: [`docs/05-sentinel.md`](docs/05-sentinel.md).
+
+**`sentinel_token_check`** (token address) — 6 claims:
+
+| Claim id | Question | How it is checked |
+|---|---|---|
+| `contract_exists` | Does the address contain contract bytecode? | `eth_getCode`; an EOA is `failed` and the Trace stops; RPC failure is `unverifiable` and stops |
+| `event_history_scanned` | Was full history from block 0 to the latest block scanned for mints, ownership changes and pause events? | Four full-history `eth_getLogs` walks (mints from `0x0`, `OwnershipTransferred`, `Paused`, `Unpaused` — one topic each); `confirmed` only if all four reach block 0 with parseable logs |
+| `mint_events_observed` | Do `Transfer` logs show tokens minted from the zero address (`0x0`)? | `topics = [Transfer, 0x0]`; `confirmed` if any mint, `failed` if none in full history. Includes the initial supply mint; does not mean tokens were minted after launch |
+| `ownership_active` | Does `owner()` return an active owner address? | `eth_call owner()`; non-zero → `confirmed`, zero → `failed` (renounced / never set), revert or not implemented → `unverifiable`, RPC failure → `unverifiable`. Only `owner()` — no roles, proxies or multisig |
+| `ownership_transfers` | Do logs show any standard `OwnershipTransferred` events? | `topics = [OwnershipTransferred]`; `confirmed` if any, `failed` if none in full history. Custom ownership events are not covered |
+| `pause_events_observed` | Have standard `Paused` or `Unpaused` events been emitted? | Two full-history walks, `topics = [Paused]` and `topics = [Unpaused]`; `confirmed` if any, `failed` if none. Custom pause/blacklist events are not covered and their absence does not prove such a function does not exist |
+
+**`sentinel_wallet_approvals`** (`wallet` + `token`) — 4 claims, one wallet and one token per call:
+
+| Claim id | Question | How it is checked |
+|---|---|---|
+| `approval_history_scanned` | Was this wallet's full ERC-20 `Approval` history on this token scanned from block 0 to the latest block? | `eth_getLogs` address = token, `topics = [Approval, wallet]`; `confirmed` only if history from block 0 is complete and parseable, otherwise `unverifiable` (and no allowance reads run) |
+| `approvals_found` | Has this wallet ever set an ERC-20 `Approval` on this token? | Parsed non-removed logs; `confirmed` if any, `failed` if none in full history |
+| `outstanding_approvals` | Do any spenders from this history still have a non-zero allowance? | Live `allowance(wallet, spender)` for each distinct spender; `confirmed` if any readable allowance > 0, `failed` if all readable are 0 (or no history), `unverifiable` if nothing readable is > 0 but a read failed |
+| `unlimited_approvals` | Does any spender have an outstanding unlimited allowance (≥ 2^255)? | Same live reads; `confirmed` if any readable allowance ≥ 2^255 (`2^255 − 1` counts as finite), `failed` if none readable is unlimited, `unverifiable` if a read failed and none readable is unlimited |
+
+**What a Sentinel Trace proves — and what it does not**
+
+- **Not an audit, no safety verdict, no threat score, no honeypot/rug detector.** It reports exactly the listed RPC reads and standard event logs, with a status for each claim.
+- Mints are counted only as ERC-20 `Transfer` events from `0x0`; the initial supply mint is included. Custom mint events or mints without a `Transfer` event are not counted.
+- Ownership and pause checks rely on `owner()` and the standard OpenZeppelin-style events only. `owner()` reverting is reported `unverifiable`, not as "no owner exists".
+- Wallet approvals cover **only** ERC-20 `Approval` events emitted by the specified token contract. Other tokens, ERC-721/ERC-1155 operator approvals, Permit2 signatures / off-chain permits and native ETH are not included. Allowances set without an `Approval` event are not discovered.
+- An unlimited allowance is a **risk signal**, not proof of loss or malicious intent; Sentinel does not evaluate the spender or whether the wallet trusts it.
+- Any RPC failure, log cap, incomplete history or malformed log is `unverifiable` — never guessed and never turned into `failed`.
+- **No monitoring, scheduling or alerts.** v0.1 is one-shot only, and it is not in the web demo yet.
+
+Example live results (26 Dec 2026, `traces/sentinel-*.json`):
+
+| Check | Subject | Result |
+|---|---|---|
+| `token_security_check` | MEMORIA | 3 confirmed (bytecode 3,248 bytes; full history to block 147,078,612 scanned with 60 queries; 1 mint from `0x0` of 1,000,000,000 MEMORIA at block 117,090,764 = initial supply) · 2 failed (no standard `OwnershipTransferred` events; no standard `Paused`/`Unpaused` events) · 1 unverifiable (`owner()` reverted) |
+| `wallet_approvals` | wallet `0xfbbb…aac99` on MEMORIA | 4 confirmed: 15 queries to block 147,078,833, 8 `Approval` events, 2 spenders — one unlimited allowance (`2^256 − 1`) and one finite outstanding allowance of 13,990,811.869610500668715876 MEMORIA |
+
 ---
 
 ## Status semantics (non-negotiable)
@@ -258,6 +313,7 @@ Every Trace is hashed with SHA-256 over a canonical JSON encoding and signed wit
 - No wallet connection, no private-key handling, no contracts holding funds, no checkout or purchasing.
 - Not a security audit; no assessment of team intent, roadmap, social claims, off-chain promises or code beyond the listed checks.
 - Burn audit does not count custom burn events, supply reductions without a Transfer to `0x0`/`0xdead`, or other burn wallets, and does not check whether burned tokens can be re-minted.
+- Sentinel is not an audit, safety verdict or threat score, and does not read verified source/ABI, bytecode logic, honeypot/tax logic, proxy admins or custom pause/blacklist/ownership events. It does not monitor, schedule or alert yet. Wallet approvals cover one token's ERC-20 `Approval` events only (no other tokens, NFT operator approvals, off-chain permits or native ETH).
 - No LLM API required: the checks are deterministic reads and arithmetic. Nothing is "AI magic".
 - No invented metrics, partnerships or users. If a check cannot run, it is reported `unverifiable`.
 
@@ -274,7 +330,7 @@ Every Trace is hashed with SHA-256 over a canonical JSON encoding and signed wit
 | Signing | Local Ed25519 key | None |
 | Testing | `npm test` offline; `npm run smoke` live | None |
 
-Known free-tier constraints: the public RPC allows at most 10M blocks and 10,000 logs per `eth_getLogs` call and is aggressively rate-limited (HTTP 429; retries use capped exponential backoff; Burn Tracer uses one plain Transfer scan for the whole token and only falls back to sequential per-burn-address scans when the token exceeds the log cap); GeckoTerminal's keyless API is rate-limited (market responses are cached for 60s per process). An `inspect_token` run typically takes **15–40 seconds** and an `audit_burns` run **20–60 seconds** when the public RPC is responsive, because both walk full token history. Under heavy rate limiting (HTTP 429) the retry/backoff can stretch a run to several minutes — a live NOMAD burn audit took about 7 minutes on 25 Dec 2026 — and if retries are exhausted the affected claims are reported as `unverifiable` with the RPC error in evidence. Running several Tracer processes at once can exhaust the public rate limit.
+Known free-tier constraints: the public RPC allows at most 10M blocks and 10,000 logs per `eth_getLogs` call when a contract address and one value per topic position are supplied (topic OR-arrays are capped at 100,000 blocks and scans with no address filter at 30,000 blocks), and it is aggressively rate-limited (HTTP 429; retries use capped exponential backoff; Burn Tracer uses one plain Transfer scan for the whole token and only falls back to sequential per-burn-address scans when the token exceeds the log cap); GeckoTerminal's keyless API is rate-limited (market responses are cached for 60s per process). An `inspect_token` run typically takes **15–40 seconds** and an `audit_burns` run **20–60 seconds** when the public RPC is responsive, because both walk full token history. `sentinel_token_check` makes **four** full-history scans (60 `eth_getLogs` queries at ~147M blocks) and took about **2 minutes** live on 26 Dec 2026; `sentinel_wallet_approvals` makes one full-history Approval scan plus one `allowance()` call per distinct spender (about **28 seconds** live). Under heavy rate limiting (HTTP 429) the retry/backoff can stretch a run to several minutes — a live NOMAD burn audit took about 7 minutes on 25 Dec 2026 — and if retries are exhausted the affected claims are reported as `unverifiable` with the RPC error in evidence. Running several Tracer processes at once can exhaust the public rate limit.
 
 Environment variables (all optional — see [`.env.example`](.env.example); the project does not load `.env` automatically):
 
@@ -295,7 +351,7 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 
 The full roadmap — ecosystem vision, Tracer capability audit, shared proof engine, planned future agents, phase-by-phase plan, the honest list of what will be hard, and the token gate — lives in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-**Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, web demo with saved results and a limited public-demo mode, deploy files (`render.yaml`, `Dockerfile`, `deploy/cloudflare-worker.js`), 88 offline tests, live smoke tests, sample Traces.
+**Done (24–26 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared full-history event-log scanner, Trace format, attestation, CLI, MCP server, web demo with saved results and a limited public-demo mode (live through the Cloudflare Worker front door since 26 Dec 2026), deploy files (`render.yaml`, `Dockerfile`, `deploy/cloudflare-worker.js`), **Sentinel v0.1** (`sentinel_token_check`, `sentinel_wallet_approvals`; CLI + MCP only, built 26 Dec 2026), 107 offline tests, live smoke tests, sample Traces (including two live Sentinel Traces).
 
 **Planned order (set 25 Dec 2026): Tracer → ANDTRINX token → specialised agents.** No token date is promised, and no ticker or contract address is published before a real contract is deployed.
 
@@ -307,7 +363,7 @@ The full roadmap — ecosystem vision, Tracer capability audit, shared proof eng
 
 **Phase 5 — ANDTRINX token launch (after Tracer; only when the gate is cleared):** deploy and verify the contract first, then announce ticker/contract address. Candidate roles only — not promises — are in [`docs/01-narrative.md`](docs/01-narrative.md); the gate is in [`docs/03-roadmap.md`](docs/03-roadmap.md) §8. The date never overrides readiness; if the gate stalls, Tracer keeps improving and the token waits.
 
-**Phase 6 — specialised agents follow the token launch:** Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower, Sentinel, in the order demand and technical feasibility justify. Each needs offline tests, a live sample Trace, docs and limitations; none is built today.
+**Phase 6 — specialised agents follow the token launch:** Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower, Sentinel — in the order demand and technical feasibility justify. **Exception already shipped early at the owner's request (26 Dec 2026):** Sentinel v0.1, two one-shot RPC-only checks in the CLI + MCP, with offline tests, live Traces, docs and limitations. Sentinel's monitoring/alert features and the other five agents have no code today. Each needs offline tests, a live sample Trace, docs and limitations.
 
 ---
 
@@ -317,21 +373,22 @@ The full roadmap — ecosystem vision, Tracer capability audit, shared proof eng
 andtrinx/
 ├─ src/
 │  ├─ chain.mjs              RPC + retry/backoff, ABI helpers, free market-data clients, known addresses
-│  ├─ cli.mjs                inspect / burns / verify / verify-trace CLI
-│  ├─ mcp-server.mjs         MCP stdio server (inspect_token, verify_transfer, audit_burns)
-│  ├─ web-server.mjs         zero-dependency demo server (local + limited public-demo mode)
+│  ├─ cli.mjs                inspect / burns / verify / sentinel / verify-trace CLI
+│  ├─ mcp-server.mjs         MCP stdio server (inspect_token, verify_transfer, audit_burns, sentinel_token_check, sentinel_wallet_approvals)
+│  ├─ web-server.mjs         zero-dependency demo server (local + limited public-demo mode; three Tracer tools — no Sentinel yet)
 │  └─ tracer/
 │     ├─ trace.mjs           Trace model + status rules + ecosystem PROOF_STATUS mapping + renderer
 │     ├─ attest.mjs          canonical JSON, SHA-256 digest, Ed25519 sign/verify
-│     ├─ scan.mjs            shared full-history ERC-20 Transfer log scanner
+│     ├─ scan.mjs            shared full-history event log scanner (Transfer, Approval, mints, ownership/pause topics)
 │     ├─ inspect.mjs         Tracer v0.1 — inspect_token + holder reconstruction
 │     ├─ verify.mjs          Tracer v0.1 — verify_transfer
-│     └─ burns.mjs           Burn Tracer (agent #2) — audit_burns
+│     ├─ burns.mjs           Burn Tracer (agent #2) — audit_burns
+│     └─ sentinel.mjs        Sentinel v0.1 (agent #3) — checkTokenSecurity + checkWalletApprovals (CLI + MCP only)
 ├─ web/index.html            self-contained demo UI (landing layout: tool picker, saved results, how-it-works; embedded fonts + 3D emblem)
 ├─ web/FONT-LICENSES.md      SIL OFL 1.1 notices for the embedded fonts (Inter, Space Grotesk, JetBrains Mono)
 ├─ test/                     offline unit tests (incl. web-server.test.mjs) + live smoke + MCP smoke
 ├─ scripts/keygen.mjs        generate a stable Ed25519 signing key
-├─ docs/                     narrative, Tracer architecture, roadmap, demo hosting, Sentinel design draft, print HTML
+├─ docs/                     narrative, Tracer architecture, roadmap, demo hosting, Sentinel design + build record, print HTML
 ├─ brand/                    X copy, Tracer logo lockup + avatar, assets (see brand/README.md)
 ├─ traces/                   sample signed Traces from live runs (also served as saved results)
 ├─ render.yaml               Render Blueprint for the public demo

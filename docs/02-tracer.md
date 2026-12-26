@@ -5,16 +5,17 @@
 ## 1. Shape
 
 ```
-CLI (src/cli.mjs) ─┐
-MCP server ────────┼──► inspectToken()  ──► Trace (claims) ──► attestTrace() ──► signed Trace
-Web demo ──────────┘    verifyTransfer()        │
-                        auditBurns()            ├── chain.mjs  (RPC + retry/backoff, ABI, market APIs, known addresses)
-                                                ├── trace.mjs  (model, status rules, renderer)
-                                                ├── scan.mjs   (shared full-history Transfer log scanner)
-                                                └── burn addresses / limits (in burns.mjs, inspect.mjs)
+CLI (src/cli.mjs) ───────────┐
+MCP server ──────────────────┼──► inspectToken()    ──┐
+Web demo (Tracer tools only) ─┘    verifyTransfer()   ├──► Trace (claims) ──► attestTrace() ──► signed Trace
+                                   auditBurns()       │        │
+Sentinel v0.1 (CLI + MCP only) ──► checkTokenSecurity()       ├── chain.mjs  (RPC + retry/backoff, ABI + event-topic constants, market APIs)
+                                   checkWalletApprovals()     ├── trace.mjs  (model, status rules, renderer)
+                                                              ├── scan.mjs   (shared full-history event log scanner: Transfer, Approval, mints, ownership/pause topics)
+                                                              └── agent checks / limits (inspect.mjs, burns.mjs, sentinel.mjs)
 ```
 
-Agents today: **Tracer v0.1** (`inspectToken`, `verifyTransfer`) and **Burn Tracer** (`auditBurns`, agent #2). `createTrace({ agent })` lets each Tracer stamp its own name/version on the Trace. No other agent exists in code; the future agents (Sentinel, Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) are planned in [`03-roadmap.md`](03-roadmap.md) §3 and the Tracer capability audit is in §2 there.
+Agents today: **Tracer v0.1** (`inspectToken`, `verifyTransfer`), **Burn Tracer** (`auditBurns`, agent #2) and **Sentinel v0.1** (`checkTokenSecurity`, `checkWalletApprovals`, agent #3 — CLI + MCP only, not yet in the web demo). `createTrace({ agent })` lets each Tracer stamp its own name/version on the Trace. No other agent exists in code; the future agents (Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) and Sentinel's monitoring/alert features are planned in [`03-roadmap.md`](03-roadmap.md) §3 and the Tracer capability audit is in §2 there.
 
 No database, no backend service, no wallet, no LLM call. Every run is a fresh deterministic read of live sources. Market responses are cached in-process for 60 seconds; the web server caches completed inspections and burn audits for 30 seconds (in-flight requests are shared; burn audits keyed by address + threshold).
 
@@ -111,7 +112,31 @@ Checks in order:
 - A burn is supply removal, not a demand mechanism; no statement about price, liquidity, holders or team intent.
 - Rate limits: on the public RPC a live audit runs about 15 `eth_getLogs` queries (one plain Transfer scan; up to 30 in the fallback path) and typically takes 20–60s when the RPC is responsive. Under heavy throttling (HTTP 429, or JSON-RPC errors such as "failed to call backend endpoint" that the public RPC returns inside HTTP 200 responses) `chain.mjs` retries with capped exponential backoff (up to 7 attempts for `eth_getLogs`), which can stretch a run to several minutes — a live NOMAD audit took about 7 minutes on 25 Dec 2026. If retries are exhausted, the scan claims become `unverifiable` with the RPC error (never a guessed total); in the fallback path the second burn address is not scanned once the first scan has failed.
 
-## 5. `verify_transfer` (`src/tracer/verify.mjs`)
+## 5. Sentinel v0.1 — `sentinel_token_check` / `sentinel_wallet_approvals` (`src/tracer/sentinel.mjs`)
+
+Agent #3, built 26 Dec 2026. Two independent, read-only, **RPC-only** one-shot checks. Not an audit, no safety verdict, no threat score, no monitoring or alerts. Full build record and cut candidates: [`05-sentinel.md`](05-sentinel.md).
+
+`checkTokenSecurity(address, options)` → `task: "token_security_check"`, `subjectType: "token"`, `agent: { name: "Andtrinx Sentinel", version: "0.1.0" }`. Claims in order:
+
+1. **`contract_exists`** — `eth_getCode`. Bytecode → `confirmed`; no bytecode → `failed` and the Trace stops (only this claim); RPC failure → `unverifiable` and stops.
+2. **`event_history_scanned`** — four sequential full-history `scanLogs` walks (mints, OwnershipTransferred, Paused, Unpaused), one topic0 each. `confirmed` only if all four reached block 0 with parseable logs; otherwise `unverifiable` with per-scan detail in `evidence.scans`.
+3. **`mint_events_observed`** — `topics = [Transfer, 0x0]`. `confirmed` if ≥ 1 non-removed mint; `failed` if full history has none; `unverifiable` if the scan failed or a log was malformed. Evidence: count, total raw/formatted, largest, first and last mint.
+4. **`ownership_active`** — `owner()`: non-zero → `confirmed`; zero address → `failed` (renounced or never set); revert/not implemented → `unverifiable`; RPC failure → `unverifiable` with `evidence.rpcFailure = true`. Only `owner()` is read; roles, proxies and custom access control are not checked.
+5. **`ownership_transfers`** — `topics = [OwnershipTransferred]`: ≥ 1 event → `confirmed`; none → `failed`; scan failure → `unverifiable`.
+6. **`pause_events_observed`** — separate `topics = [Paused]` and `topics = [Unpaused]` walks: any event → `confirmed`; none → `failed`; either scan failed → `unverifiable`.
+
+`checkWalletApprovals({ wallet, token }, options)` → `task: "wallet_approvals"`, `subjectType: "wallet"`, same agent stamp. One wallet + one token:
+
+1. **`approval_history_scanned`** — `eth_getLogs` address = token, `topics = [Approval, padAddress(wallet)]`. `confirmed` only when full history from block 0 is reached and every returned log is a valid Approval for this owner; otherwise `unverifiable` (and no allowance reads run).
+2. **`approvals_found`** — ≥ 1 event → `confirmed`; none → `failed`; scan failure → `unverifiable`.
+3. **`outstanding_approvals`** — for each distinct spender in the history (latest Approval event), read live `allowance(wallet, spender)`. `confirmed` if any readable allowance > 0 (the answer notes failed reads); `failed` if there are no Approval events or all readable allowances are 0 with no failed reads; `unverifiable` on scan failure or when nothing readable is > 0 but some read failed.
+4. **`unlimited_approvals`** — same reads; "unlimited" = raw allowance ≥ 2^255 (`UNLIMITED_THRESHOLD`; `2^255 - 1` is reported finite). `confirmed` if any readable allowance is unlimited; `failed` if no events or none readable is unlimited with no failed reads; `unverifiable` on scan failure or none readable is unlimited with some read failed.
+
+Scan/parse rules (both): the shared `scanLogs` walker — 10M-block chunks back to block 0, adaptive split only on log/range-limit errors, caps 30,000 logs / 120 queries / 20 chunks, retries via `chain.mjs`; removed logs ignored; malformed logs, wrong topics/owners or incomplete history make the affected scan `unverifiable`; RPC/transport failures are always `unverifiable`, never `failed`. Cost: `token_security_check` makes 4 full-history scans (60 queries at ~147M blocks; ~2 min live on the public RPC); `wallet_approvals` makes 1 scan plus one `allowance()` call per distinct spender (~28 s live for the sample wallet).
+
+What it does not cover (attached as limitations): no verified source/ABI, bytecode logic, honeypot/transfer-tax/hidden-mint/proxy analysis; mints counted only as `Transfer` from `0x0` (initial supply included); ownership only via `owner()` and standard `OwnershipTransferred`; pause only via standard `Paused`/`Unpaused`; wallet approvals only ERC-20 `Approval` events emitted by the specified token (no other tokens, NFT operator approvals, off-chain permits or native ETH); an allowance ≥ 2^255 is a risk signal, not proof of loss or malicious intent; free public RPC dependency. Not in the web demo yet.
+
+## 6. `verify_transfer` (`src/tracer/verify.mjs`)
 
 Inputs: `txHash`, optional `recipient`, optional `token`, optional `minAmount`.
 
@@ -126,7 +151,7 @@ Amounts are always reported as exact raw integer strings plus human-formatted de
 
 Not covered: internal ETH transfers, bridge messages, off-chain payments, or the purpose of a payment. A confirmed transfer proves funds moved to the address; it does not prove what they were for.
 
-## 6. Attestation (`src/tracer/attest.mjs`)
+## 7. Attestation (`src/tracer/attest.mjs`)
 
 - Canonical JSON: recursively sorted object keys, arrays keep order, `undefined` object properties omitted, no whitespace.
 - Payload: the Trace **without** `attestation`. Digest: `sha256(canonicalPayload)` hex.
@@ -137,39 +162,40 @@ Not covered: internal ETH transfers, bridge messages, off-chain payments, or the
 
 Limitation: this is self-signing until the public key is bound to an ERC-8004 identity. Do not market it as identity verification yet.
 
-## 7. Failure behaviour
+## 8. Failure behaviour
 
 - Invalid addresses/hashes/amounts are rejected before any RPC call (CLI exits non-zero; MCP returns `isError`).
 - RPC or data-source failures during an inspection are captured inside the relevant claim as `unverifiable` with the error in the answer/evidence and a source-specific reason (RPC failure vs revert, pool-data lookup failure vs no pool, locker balance unreadable vs zero), never as `failed` and never thrown as a crash — except invalid input or a failed signature setup, which surface as errors.
 - Signing failures do not discard the Trace: it is returned unsigned with a limitation explaining why.
 - A Trace can be `completed` while one or more claims are `failed` or `unverifiable`. Consumers must read claim statuses, not just `trace.status`.
 
-## 8. MCP server (`src/mcp-server.mjs`)
+## 9. MCP server (`src/mcp-server.mjs`)
 
 - SDK: `@modelcontextprotocol/sdk` 1.x, stdio transport.
-- Tools: `inspect_token` (`address`), `verify_transfer` (`txHash`, optional `recipient`, `token`, `minAmount`), `audit_burns` (`address`, optional `minBurnedPct`).
+- Tools: `inspect_token` (`address`), `verify_transfer` (`txHash`, optional `recipient`, `token`, `minAmount`), `audit_burns` (`address`, optional `minBurnedPct`), `sentinel_token_check` (`address`), `sentinel_wallet_approvals` (`wallet`, `token`).
 - Each returns human-readable rendering plus the full signed JSON Trace in a text content block.
-- Tool annotations mark all three as read-only, non-destructive.
+- Tool annotations mark all five as read-only, non-destructive.
 - Logs go to stderr only.
+- **Long-running tool caveat:** `sentinel_token_check` takes about 2 minutes on the public RPC (four full-history scans; longer under rate limiting). The MCP SDK client's default request timeout is 60 seconds, so callers must pass a longer timeout for that tool (e.g. `client.callTool(params, undefined, { timeout: 300000 })`); otherwise the client reports `MCP error -32001: Request timed out` while the server finishes the scan. `sentinel_wallet_approvals` takes about 30 seconds.
 
-## 9. Web demo (`src/web-server.mjs`, `web/index.html`)
+## 10. Web demo (`src/web-server.mjs`, `web/index.html`)
 
 - Zero runtime dependencies; Node `http`.
 - GET `/` serves the single-file UI; GET `/api/health`; GET `/api/usage`; GET `/api/samples`; GET `/api/samples/:id`; GET `/api/inspect`; GET `/api/burns`; POST `/api/verify`.
 - Inputs are validated server-side (including `minBurnedPct`: 0–100, at most 4 decimals); bodies are capped at 16 KB; static serving is limited to the one HTML file and a fixed list of saved Traces (no path traversal surface).
-- Three tabs: Inspect token, Audit burns, Verify payment / burn. The UI renders claims, evidence tables (top holders, burn transfers by address), JSON evidence, attestation and limitations. A **Saved results** section loads the real signed Traces from `traces/` unchanged, labelled "Saved Trace — captured … live state may have changed since".
+- Three tabs: Inspect token, Audit burns, Verify payment / burn. The UI renders claims, evidence tables (top holders, burn transfers by address), JSON evidence, attestation and limitations. A **Saved results** section loads the real signed Traces from `traces/` unchanged, labelled "Saved Trace — captured … live state may have changed since". **Sentinel is not in the web demo yet**: no Sentinel tab, endpoint or saved-result entry exists; `SAVED_SAMPLES` is a fixed allow-list of six Tracer Traces in `src/web-server.mjs`.
 - **Local mode** (`npm run web`): binds `127.0.0.1:8787`, no scan limits, 30 s cache.
 - **Public-demo mode** (`npm run web:public` / `DEMO_MODE=public` / `--public`): live scans limited per visitor (default 3 per 15 min), payment verification 20 per 15 min, one live scan at a time with a bounded queue (6 waiting, 120 s max wait), 200 live scans per UTC day, 10-minute cache, optional `DEMO_ALLOWED_TOKENS` allowlist. Refusals are `429`/`503` with a readable message and `Retry-After`. Cache hits and joined in-flight scans use no quota; requests that never ran (queue full or wait timeout) refund theirs. The page shows a banner with the visitor's remaining quota. Deploy files: `render.yaml` (Render Blueprint) and `Dockerfile`; the full guide is [`04-demo-hosting.md`](04-demo-hosting.md).
 
-## 10. Verification status
+## 11. Verification status
 
-- `npm test`: offline unit tests covering ABI helpers, Trace model + `PROOF_STATUS` mapping, canonicalisation, signing/tamper detection, the shared scanner (`scan.mjs`: full-history chunking, single-recipient filter, no splitting on rate-limit/backend errors, adaptive split on log-limit errors, chunk/log/query caps), holder reconstruction (normal, adaptive split, mismatch, scan-window and log-cap failures), `inspect_token` end-to-end with injected dependencies (healthy token; `eth_getCode` RPC failure; EOA; `owner()` revert / RPC failure / renounced; pool-data source failures vs empty pools; Pons lock confirmed, locker balance unreadable, zero locker with unreadable PoolManager, GeckoTerminal lookup failure, no launchpad metadata), verify_transfer (ERC-20, native, burn, revert, pending, RPC failure, metadata fallback, precision errors, invalid inputs), Burn Tracer (`audit_burns`: totals + reconciliation + signing, threshold met/missed, zero burns, live mismatch, unreadable zero-address balance, removed logs, incomplete history, unreadable metadata, EOA, invalid inputs, decimals formatting), and the web demo server (`test/web-server.test.mjs`: config parsing; local page/health/validation/caching/verify wiring; visitor limit + `Retry-After`; shared in-flight scans; serial queue, full-queue `503` and refunds; queue-wait timeout; daily cap across visitors via `X-Forwarded-For` with UTC-midnight reset; allowlist; verification limit + cache; saved samples served unchanged with valid attestations).
-- `npm test`: 88 offline tests (~0.7s).
-- `npm run smoke`: live test of `inspect_token(MEMORIA)`, `audit_burns(MEMORIA)`, an ERC-20 transfer verification, and a native ETH transfer verification, including attestation checks. It pauses 15s before the burn scan and retries it (up to 3 attempts, 60s apart) if the public RPC rate-limits the scan; a rate-limited scan is reported `unverifiable`, never as a failed claim.
-- `npm run mcp:smoke`: starts the real MCP server over stdio, lists the tools (`audit_burns`, `inspect_token`, `verify_transfer`), calls each through the official SDK client, checks attestations, and checks that invalid input is rejected. Same pause/retry for the burn scan.
-- RPC failures are classified with `isRpcFailure()` (`src/chain.mjs`): if every ERC-20 metadata call fails because of an RPC/transport error, `token_metadata` is `unverifiable` (the contract was not actually tested) rather than `failed`; only reverts/empty results make it `failed`. The same distinction is applied to `contract_exists`, `ownership_renounced`, the pool-data sources behind `liquidity_present`, and the Pons locker/lookup reads behind `lp_locked_pons` — a source failure is never turned into a negative finding about the token.
-- Sample signed Traces from live runs live in `traces/` (ephemeral self-signed keys — verify with `npm run verify-trace -- <file>`): `memoria-trace.json`, `nomad-trace.json`, `erc20-verify-trace.json`, `native-verify-trace.json`, `memoria-burns-trace.json`, `nomad-burns-trace.json`.
+- `npm test`: offline unit tests covering ABI helpers, Trace model + `PROOF_STATUS` mapping, canonicalisation, signing/tamper detection, the shared scanner (`scan.mjs`: full-history chunking, single-recipient and general single-value topic filters, no splitting on rate-limit/backend errors, adaptive split on log-limit errors, chunk/log/query caps), holder reconstruction (normal, adaptive split, mismatch, scan-window and log-cap failures), `inspect_token` end-to-end with injected dependencies (healthy token; `eth_getCode` RPC failure; EOA; `owner()` revert / RPC failure / renounced; pool-data source failures vs empty pools; Pons lock confirmed, locker balance unreadable, zero locker with unreadable PoolManager, GeckoTerminal lookup failure, no launchpad metadata), verify_transfer (ERC-20, native, burn, revert, pending, RPC failure, metadata fallback, precision errors, invalid inputs), Burn Tracer (`audit_burns`: totals + reconciliation + signing, threshold met/missed, zero burns, live mismatch, unreadable zero-address balance, removed logs, incomplete history, unreadable metadata, EOA, invalid inputs, decimals formatting), Sentinel (`test/sentinel.test.mjs`: every token-check and wallet-approval claim's confirmed / failed / unverifiable branch, `owner()` revert vs RPC failure, EOA, `eth_getCode` failure, per-topic scan failure, log cap, history-window cap, malformed / removed / wrong-owner logs, decimals fallback, unlimited boundary 2^255 − 1 vs 2^255, revoked and no-history wallets, failed allowance reads, incomplete scan never reading allowances, invalid inputs rejected before RPC), and the web demo server (`test/web-server.test.mjs`: config parsing; local page/health/validation/caching/verify wiring; visitor limit + `Retry-After`; shared in-flight scans; serial queue, full-queue `503` and refunds; queue-wait timeout; daily cap across visitors via `X-Forwarded-For` with UTC-midnight reset; allowlist; verification limit + cache; saved samples served unchanged with valid attestations).
+- `npm test`: 107 offline tests (~1.1s).
+- `npm run smoke`: live test of `inspect_token(MEMORIA)`, `audit_burns(MEMORIA)`, an ERC-20 transfer verification, and a native ETH transfer verification, including attestation checks. It pauses 15s before the burn scan and retries it (up to 3 attempts, 60s apart) if the public RPC rate-limits the scan; a rate-limited scan is reported `unverifiable`, never as a failed claim. (Not updated to run Sentinel yet.)
+- `npm run mcp:smoke`: starts the real MCP server over stdio, asserts all five tool names, calls the three Tracer tools through the official SDK client, checks attestations, and checks that invalid input is rejected. Same pause/retry for the burn scan. Sentinel's two MCP tools (`sentinel_token_check`, `sentinel_wallet_approvals`) were verified against mainnet (4663) on 26 Dec 2026 with a separate live SDK client run (real signed Traces, tool names and read-only annotations checked); editing the smoke script to call them too is optional follow-up.
+- RPC failures are classified with `isRpcFailure()` (`src/chain.mjs`): if every ERC-20 metadata call fails because of an RPC/transport error, `token_metadata` is `unverifiable` (the contract was not actually tested) rather than `failed`; only reverts/empty results make it `failed`. The same distinction is applied to `contract_exists`, `ownership_renounced`, the pool-data sources behind `liquidity_present`, the Pons locker/lookup reads behind `lp_locked_pons`, and every Sentinel claim — a source failure is never turned into a negative finding about the token or wallet.
+- Sample signed Traces from live runs live in `traces/` (ephemeral self-signed keys — verify with `npm run verify-trace -- <file>`): `memoria-trace.json`, `nomad-trace.json`, `erc20-verify-trace.json`, `native-verify-trace.json`, `memoria-burns-trace.json`, `nomad-burns-trace.json`, `sentinel-memoria-token-check.json` (3 confirmed · 2 failed · 1 unverifiable), `sentinel-memoria-wallet-approvals.json` (4 confirmed). The six original Traces are the web demo's saved results; the two Sentinel Traces are CLI/MCP samples only (not in the web demo yet).
 
-## 11. Remaining work before 2 January 2027
+## 12. Remaining work before 2 January 2027
 
-See [`03-roadmap.md`](03-roadmap.md) for the full phase-by-phase plan, owner split and hard-problems analysis. Summary: publish repo + deploy demo; stable signing key and ERC-8004 testnet identity; run and publish real Traces (including failed/unverifiable examples); collect feedback; freeze on 31 Dec; reveal on 2 Jan. Planned order (set 25 Dec 2026): Tracer → ANDTRINX token (only when the readiness gate is cleared, no date promised) → specialised agents. Not on the list: token deployment before the gate, presale, airdrop, points, contracts holding funds.
+See [`03-roadmap.md`](03-roadmap.md) for the full phase-by-phase plan, owner split and hard-problems analysis. Summary: publish repo + deploy demo; stable signing key and ERC-8004 testnet identity; run and publish real Traces (including failed/unverifiable examples); collect feedback; freeze on 31 Dec; reveal on 2 Jan. Planned order (set 25 Dec 2026): Tracer → ANDTRINX token (only when the readiness gate is cleared, no date promised) → specialised agents. Sentinel v0.1 (two one-shot RPC checks) was built early on 26 Dec 2026 at the owner's request; its monitoring/alert features, its optional web-demo surface and the other agents remain planned. Not on the list: token deployment before the gate, presale, airdrop, points, contracts holding funds.

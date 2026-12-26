@@ -1,9 +1,10 @@
-// Shared ERC-20 Transfer log scanner for Andtrinx Tracers.
+// Shared full-history event log scanner for Andtrinx Tracers.
 //
 // Walks the full chain history (latest block back to block 0) in chunks.
-// The free public RPC caps eth_getLogs ranges (10M blocks) and results
-// (10k logs per query), so dense ranges are split in half recursively and
-// hard caps stop the scan instead of guessing from incomplete data.
+// The free public RPC caps eth_getLogs ranges (10M blocks with a contract
+// address filter and a single value per topic position) and results (10k logs
+// per query), so dense ranges are split in half recursively and hard caps stop
+// the scan instead of guessing from incomplete data.
 
 import { TRANSFER_TOPIC, getBlockNumber, getLogs, padAddress } from "../chain.mjs";
 
@@ -24,18 +25,24 @@ const SPLITTABLE = /exceed|limit|too many|more than|spans|allowed|narrow/i;
 const NOT_SPLITTABLE = /too many requests|rate.?limit|failed to call backend endpoint|temporarily unavailable|timed? ?out|after \d+ attempts/i;
 
 /**
- * Scan ERC-20 Transfer logs emitted by `token` across full history.
+ * Scan event logs emitted by `address` across full history (latest back to block 0).
  *
- * options.recipient (optional): a single address used as `topics[2]` (the `to`
- * address) for a server-side filter. Pass one address per scan — array
- * OR-filters can trigger much tighter RPC range limits.
+ * options.topics: eth_getLogs topics array, for example [TRANSFER_TOPIC],
+ *   [TRANSFER_TOPIC, padAddress(ZERO)] (mints) or
+ *   [APPROVAL_TOPIC, padAddress(owner)] (one wallet's approvals).
+ *   Pass one value per position: the public RPC tightens the allowed block range
+ *   for OR-filtered topic arrays (100k blocks) and applies a much tighter range
+ *   when no contract address filter is supplied (30k blocks). A plain
+ *   [topic0] scan of one contract gets the full 10M-block range.
+ * options.label: event name used in the log-cap message (e.g. "Transfer").
  *
  * Returns { ok: true, logs, meta: { logicalChunks, rpcQueries, totalLogs, scannedFromBlock, scannedToBlock } }
  * or { ok: false, reason }.
  */
-export async function scanTransferLogs(token, options = {}) {
+export async function scanLogs(address, options = {}) {
   const {
-    recipient = null,
+    topics,
+    label = "event",
     chunkBlocks = SCAN_DEFAULTS.chunkBlocks,
     maxChunks = SCAN_DEFAULTS.maxChunks,
     maxLogs = SCAN_DEFAULTS.maxLogs,
@@ -43,6 +50,9 @@ export async function scanTransferLogs(token, options = {}) {
     getLogsFn = getLogs,
     getBlockNumberFn = getBlockNumber,
   } = options;
+  if (!Array.isArray(topics) || topics.length === 0) {
+    throw new Error("scanLogs requires a non-empty topics array");
+  }
 
   const latest = await getBlockNumberFn();
   let end = latest;
@@ -51,7 +61,6 @@ export async function scanTransferLogs(token, options = {}) {
   let reachedStart = false;
   let scannedFromBlock = latest;
   const logs = [];
-  const topics = recipient ? [TRANSFER_TOPIC, null, padAddress(recipient)] : [TRANSFER_TOPIC];
 
   const fetchRange = async (from, to) => {
     if (++queries > maxQueries) {
@@ -61,7 +70,7 @@ export async function scanTransferLogs(token, options = {}) {
       return await getLogsFn({
         fromBlock: toHex(from),
         toBlock: toHex(to),
-        address: token,
+        address,
         topics,
       });
     } catch (err) {
@@ -84,11 +93,11 @@ export async function scanTransferLogs(token, options = {}) {
     if (logs.length > maxLogs) {
       return {
         ok: false,
-        reason: `more than ${maxLogs} Transfer logs found in the scanned range; refusing to report a result from incomplete logs`,
+        reason: `more than ${maxLogs} ${label} logs found in the scanned range; refusing to report a result from incomplete logs`,
       };
     }
-    // Do not stop at a zero-log chunk: an inactive token can have empty recent
-    // ranges and still have transfers (or burns) earlier in its history.
+    // Do not stop at a zero-log chunk: an inactive contract can have empty recent
+    // ranges and still have events (or mints) earlier in its history.
     if (start === 0) {
       reachedStart = true;
       break;
@@ -114,4 +123,19 @@ export async function scanTransferLogs(token, options = {}) {
       scannedToBlock: latest,
     },
   };
+}
+
+/**
+ * Scan ERC-20 Transfer logs emitted by `token` across full history.
+ *
+ * options.recipient (optional): a single address used as `topics[2]` (the `to`
+ * address) for a server-side filter. Pass one address per scan — array
+ * OR-filters can trigger much tighter RPC range limits.
+ *
+ * Returns { ok: true, logs, meta } or { ok: false, reason }.
+ */
+export async function scanTransferLogs(token, options = {}) {
+  const { recipient = null, ...rest } = options;
+  const topics = recipient ? [TRANSFER_TOPIC, null, padAddress(recipient)] : [TRANSFER_TOPIC];
+  return scanLogs(token, { ...rest, topics, label: "Transfer" });
 }

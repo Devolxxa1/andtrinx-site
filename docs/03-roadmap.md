@@ -1,6 +1,6 @@
 # Andtrinx Roadmap — Ecosystem Vision, Tracer Capabilities & Hard Problems
 
-> Status: 25 December 2026. Companion to [`01-narrative.md`](01-narrative.md) and
+> Status: 26 December 2026. Companion to [`01-narrative.md`](01-narrative.md) and
 > [`02-tracer.md`](02-tracer.md). If code and this document disagree, code in `src/` wins.
 >
 > **Core principle: "If an agent makes a claim, it must be able to show evidence."**
@@ -18,9 +18,11 @@ tokens, wallets, liquidity and crypto-related claims, and every agent produces e
 through a shared proof engine. The product prioritises accuracy, transparency and verifiable results over
 the number of features or agents. We build one reliable capability at a time.
 
-Today the ecosystem is one product, **Tracer**, with two Trace-issuing identities — Tracer v0.1
-(`inspect_token`, `verify_transfer`) and Burn Tracer (`audit_burns`) — sharing the proof layer in
-`src/tracer/`. Everything else in this document is a plan, not a shipped product.
+Today the ecosystem is one product line, **Tracer**, plus the first built agent outside it, **Sentinel v0.1**
+(26 Dec 2026, CLI + MCP only). Three Trace-issuing identities share the proof layer in `src/tracer/`:
+Tracer v0.1 (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`, agent #2) and Sentinel
+(`sentinel_token_check`, `sentinel_wallet_approvals`, agent #3). Everything else in this document is a plan,
+not a shipped product.
 
 **Planned order (set 25 Dec 2026): Tracer → ANDTRINX token (gated, no date) → specialised agents.** The
 token is planned to launch after Tracer is live and proven; the other agents follow after the token. No
@@ -28,7 +30,7 @@ launch date is promised, and no ticker or contract address is announced before a
 
 ---
 
-## 2. Current product: Tracer — what is actually implemented (25 Dec 2026)
+## 2. Current product: Tracer — what is actually implemented (25–26 Dec 2026)
 
 ### 2.1 Capability audit
 
@@ -54,6 +56,8 @@ Notes:
   It is emitted with its own tool name and Trace agent identity (`Andtrinx Burn Tracer`, task
   `audit_burns`). Whether it is presented as a separate agent or a Tracer module is a packaging decision;
   the capability audit does not change.
+- Sentinel v0.1 (agent #3, built 26 Dec 2026) is **not** one of the six Tracer capabilities above; its two
+  one-shot checks are recorded in §2.2 and §3 F.
 - None of the six capabilities is a security audit of contract code, and none assesses team intent,
   roadmap or social claims.
 
@@ -64,14 +68,19 @@ Notes:
 | Tracer v0.1 — `inspect_token` | 6 claims per token; holder balances rebuilt from full Transfer history and reconciled with `totalSupply()` + live `balanceOf()`; live Traces for MEMORIA and NOMAD in `traces/` |
 | Tracer v0.1 — `verify_transfer` | Native ETH and ERC-20 payment/burn verification; live Traces in `traces/` |
 | Burn Tracer — `audit_burns` | 6 claims; full-history reconstruction of supply sent to `0x0` / `0xdead`, reconciled with live `balanceOf()`; live Traces in `traces/` |
+| Sentinel v0.1 (agent #3) — `sentinel_token_check` | 6 claims, RPC only: bytecode, full history scanned, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` and `Paused`/`Unpaused` events; not an audit and no verified ABI/source is read; live Trace in `traces/` (MEMORIA: 3 confirmed · 2 failed · 1 unverifiable) |
+| Sentinel v0.1 (agent #3) — `sentinel_wallet_approvals` | 4 claims, RPC only, one wallet + one token: full `Approval` history scanned, approvals found, current `allowance()` per spender, outstanding and unlimited (≥ 2^255) approvals; live Trace in `traces/` (4 confirmed) |
 | Trace format + attestation | `planned / attempted / confirmed / failed / unverifiable`; Ed25519 signature over SHA-256 of canonical JSON; `verify-trace` detects tampering; canonical ecosystem status mapping in `PROOF_STATUS` (`src/tracer/trace.mjs`) |
-| Interfaces | CLI (`inspect`, `burns`, `verify`, `verify-trace`), MCP server (3 tools), web demo (three tools + saved results, light + dark theme, zero dependencies): local mode and a limited public-demo mode (`npm run web:public`) with deploy files `render.yaml` + `Dockerfile` — **live at <https://andtrinx-tracer.devolxxa1.workers.dev>** (free Cloudflare Worker front door → free Render origin) since 26 Dec 2026 |
-| Tests | 88 offline unit tests (`npm test`, including `test/web-server.test.mjs`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`), headless-browser UI check |
-| Shared scanner | `src/tracer/scan.mjs` — full-history `eth_getLogs` walk with adaptive splitting, caps, capped exponential retry/backoff, no splitting on rate-limit errors |
+| Interfaces | CLI (`inspect`, `burns`, `verify`, `sentinel`, `verify-trace`), MCP server (5 tools: `inspect_token`, `verify_transfer`, `audit_burns`, `sentinel_token_check`, `sentinel_wallet_approvals`), web demo (three Tracer tools + saved results; **Sentinel is not in the web demo yet**, light + dark theme, zero dependencies): local mode and a limited public-demo mode (`npm run web:public`) with deploy files `render.yaml` + `Dockerfile` — **live at <https://andtrinx-tracer.devolxxa1.workers.dev>** (free Cloudflare Worker front door → free Render origin) since 26 Dec 2026 |
+| Tests | 107 offline unit tests (`npm test`, including `test/web-server.test.mjs` and the new `test/sentinel.test.mjs`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`), headless-browser UI check |
+| Shared scanner | `src/tracer/scan.mjs` — full-history `eth_getLogs` walk with single-value topic filters (Transfer, mints from `0x0`, Approval by owner, ownership/pause events), adaptive splitting, caps, capped exponential retry/backoff, no splitting on rate-limit errors |
 
 ### 2.3 Not built (do not claim as existing)
 
-- **Sentinel, Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower** — no code.
+- **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower** — no code.
+- **Sentinel monitoring features** — persistent watch lists, scheduled re-runs, alert delivery, blocklist
+  checks, verified-ABI/source claims, multi-token wallet approvals: no code. Only Sentinel v0.1's two
+  one-shot RPC checks exist (CLI + MCP; not in the web demo).
 - Scheduled re-runs, notification/alert delivery, historical snapshot storage.
 - LLM research assistant, user-created agents, task/bounty network, marketplace, paid tier (x402/USDG),
   hosted API, SLA.
@@ -86,15 +95,19 @@ Notes:
 
 ---
 
-## 3. Future specialised agents (planned — none built)
+## 3. Future specialised agents (Sentinel v0.1 built; the rest planned)
 
-> These are planned capabilities, not completed products. Some may eventually become modules inside
-> Tracer rather than standalone agents. Actual user demand and architecture decide.
+> These are planned capabilities, not completed products, with one exception: **Sentinel v0.1** shipped on
+> 26 Dec 2026 as a deliberately small set of one-shot checks in the CLI + MCP (not in the web demo).
+> Sentinel's monitoring/alert capabilities and every other agent in this section are still plans. Some may
+> eventually become modules inside Tracer rather than standalone agents. Actual user demand and architecture
+> decide.
 >
 > **Naming note (26 Dec 2026):** the owner adopted **Sentinel** (security and threat monitoring) and
 > **Liquidity Guard** (previously written here as "Liquidity Watch") from the ecosystem roadmap discussion.
-> Both are planned names only — no code exists for either. Burn Tracer remains agent #2 and is already built;
-> it is not on this planned list.
+> Sentinel v0.1 shipped the same day (`docs/05-sentinel.md`); its monitoring and alert features below are
+> still planned. Liquidity Guard and the other agents are planned names only — no code exists for them.
+> Burn Tracer remains agent #2 (built) and Sentinel is agent #3.
 
 | Agent | Purpose | Status | Main building blocks needed |
 |---|---|---|---|
@@ -103,7 +116,7 @@ Notes:
 | **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
 | **Claim Checker** | Check claims made by crypto projects against evidence | **Planned** as an agent; some checks already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
 | **Watchtower** | Monitor selected wallets and important activity | **Planned** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
-| **Sentinel** | Security and threat monitoring for tokens, contracts and wallets | **Planned** — no code | Security-relevant event rules (ownership/role changes, approvals, mint/pause/blacklist events, balance drains), deterministic thresholds, evidence log, alert delivery shared with Watchtower |
+| **Sentinel** | Security-surface checks and (planned) threat monitoring for tokens, contracts and wallets | **v0.1 built (26 Dec 2026)** — one-shot CLI + MCP; monitoring/alerts planned | Remaining: persistent watch lists, scheduled polling or indexer/webhook feed, alert delivery shared with Watchtower, verified-ABI reads, multi-token wallet approvals |
 
 ### A. Liquidity Guard
 
@@ -166,28 +179,40 @@ testable rules before it can become a claim.
 
 ### F. Sentinel
 
-**Purpose:** proposed security and threat monitoring — watch tokens, contracts and wallets for
-security-relevant changes and warning signs.
+**Purpose:** security and threat monitoring — watch tokens, contracts and wallets for security-relevant
+changes and warning signs.
 
-**Planned capabilities:** ownership / admin-role changes; large or unusual token approvals; supply events
-such as mints; contract pause / blacklist / freeze switches where the ABI is known; sudden balance drains
-from monitored wallets; interactions with addresses on a clearly labelled public blocklist (never an
-unlabelled "scam" claim); alert history with evidence for every alert.
+**Built in v0.1 (26 Dec 2026, CLI + MCP only; not in the web demo yet):**
 
-**Where it stands:** planned — no code. Sentinel is the security/threat-focused sibling of Watchtower:
-Watchtower watches selected wallets and activity you choose; Sentinel watches for changes that are
-security-relevant on tokens, contracts and wallets. Both need the same plumbing (persistent watch lists,
-scheduled polling or an indexer/webhook feed, deduplication, alert delivery, hosting budget). Every rule
-must be deterministic and testable, and every alert must carry its evidence; "threat" or "suspicious" is
-never asserted without a stated rule and the data behind it.
+- `token_security_check` (`sentinel_token_check`) — 6 RPC-only claims: contract bytecode, full-history event
+  scan, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` events, standard
+  `Paused`/`Unpaused` events.
+- `wallet_approvals` (`sentinel_wallet_approvals`) — 4 RPC-only claims for one wallet and one token: full
+  `Approval` history scan, approvals found, outstanding allowances from live `allowance()` reads, unlimited
+  approvals (≥ 2^255).
 
-**Design draft:** [`05-sentinel.md`](05-sentinel.md) — candidate claims, sources, build order and definition
-of done (docs only; no code yet). The owner asked on 26 Dec 2026 for the Sentinel build to start on 10 Jan
-2027 via a scheduled automation; public status stays "planned" until the document's definition of done is
-met.
+Full rules, data-source validation, live sample Traces and cut candidates: [`05-sentinel.md`](05-sentinel.md).
+No verified source or ABI is read (Blockscout API challenged and Sourcify unreachable from the dev PC on
+26 Dec 2026), so privileged-function, hidden-mint, transfer-tax, honeypot and custom pause/blacklist checks
+are **not** claimed. Sentinel is not an audit and gives no safety verdict or threat score.
 
-Each future agent, when it is actually built, must ship with: offline tests, a live sample Trace, documented
-limitations, and a public statement of what it cannot see. None of these six has code today.
+**Still planned (not built):** persistent scheduled monitoring; ownership / admin-role changes over time;
+large or unusual approvals across many tokens; sudden balance drains from monitored wallets; interactions
+with addresses on a clearly labelled public blocklist (never an unlabelled "scam" claim); alert history with
+evidence for every alert. Sentinel is the security-focused sibling of Watchtower: Watchtower watches selected
+wallets and activity you choose; Sentinel watches for changes that are security-relevant on tokens,
+contracts and wallets. Both need the same plumbing (persistent watch lists, scheduled polling or an
+indexer/webhook feed, deduplication, alert delivery, hosting budget). Every rule must be deterministic and
+testable, and every alert must carry its evidence; "threat" or "suspicious" is never asserted without a
+stated rule and the data behind it.
+
+The owner asked on 26 Dec 2026 for the Sentinel build to start immediately (the earlier 10 Jan 2027
+scheduled build was cancelled), and v0.1 shipped the same day.
+
+Each future agent or capability, when it is actually built, must ship with: offline tests, a live sample
+Trace, documented limitations, and a public statement of what it cannot see. Only Sentinel v0.1 and Burn
+Tracer have shipped alongside Tracer; Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker,
+Watchtower and Sentinel's monitoring features have no code today.
 
 ---
 
@@ -313,8 +338,9 @@ not send to `0x0`, privileged mint/rescue roles. A confident wrong answer is wor
 ### 5.5 Scope creep: the narrative promises an ecosystem; the code has one product
 
 The current narrative lists AI agents, automation, research and real task execution; each of those is a
-product-sized project, and the six future agents in §3 have no code. Shipping one Tracer that works and is
-used is worth more than six half-built agents with impressive READMEs.
+product-sized project, and five of the six agents in §3 still have no code (only Sentinel v0.1, a deliberately
+small one-shot RPC check set, shipped on 26 Dec 2026). Shipping one Tracer that works and is used is worth
+more than six half-built agents with impressive READMEs.
 
 - **Rule:** one reliable capability at a time. Each must ship with tests, a live sample Trace, docs and
   limitations before the next begins.
@@ -370,7 +396,7 @@ paid APIs, free infrastructure preserved, limitations documented.
 
 | Date | Work | Needs |
 |---|---|---|
-| 26 Dec | Capability audit, roadmap and docs synced with code; public-demo mode + deploy files built and tested locally (88 offline tests); live smoke, MCP smoke and browser demo check green; commit everything | assistant |
+| 26 Dec | Capability audit, roadmap and docs synced with code; public-demo mode + deploy files built and tested locally; Worker front door live; Sentinel v0.1 built early at the owner's request (CLI + MCP only, two live signed Traces, 107 offline tests now); live smoke, MCP smoke and browser demo check green; commit everything | assistant |
 | 27 Dec | Publish repo on GitHub (clean history, MIT licence, README); deploy the web demo on a free host (Render Blueprint `render.yaml` or `Dockerfile`) and confirm it works from another network | user accounts (GitHub, host); assistant supports deploy |
 | 28 Dec | Generate a stable signing key; register it / the agent on ERC-8004 testnet (46630); record the real identity or state clearly that it is not registered | user wallet + a little testnet ETH |
 | 29 Dec | Run Tracer + Burn Tracer on 3–5 real Robinhood Chain tokens (include at least one `failed` and one `unverifiable` example); save Traces; draft short "how to verify a Trace" post | assistant runs, user posts |
@@ -431,7 +457,9 @@ documented; no new agent or feature merged after 31 Dec.
 ### Phase 6 — Specialised agents follow the token launch (timing set by demand and technical feasibility)
 
 After the token launch and the Phase 4 evidence. Candidate capabilities (order set by feedback, not by this
-list):
+list). **Exception already shipped early at the owner's request (26 Dec 2026):** Sentinel v0.1 — two
+one-shot RPC-only checks (token security surface, wallet approvals for one token) in the CLI + MCP; its
+monitoring and alert features below remain in Phase 6.
 
 1. **Liquidity Guard** — pool/locker balances, withdrawals and liquidity changes over time.
 2. **Holder Delta** — top-holder and concentration changes between blocks/snapshots.
@@ -440,9 +468,10 @@ list):
 4. **Claim Checker** — maps specific project claims to checks that can actually test them; unresolvable
    claims stay `unverifiable`.
 5. **Watchtower** — configurable wallet/token activity monitoring and alerts.
-6. **Sentinel** — security and threat monitoring: ownership/admin-role changes, large approvals, supply and
-   pause/blacklist events, balance drains; deterministic rules with evidence for every alert, sharing alert
-   plumbing with Watchtower.
+6. **Sentinel** — v0.1 one-shot checks shipped 26 Dec 2026 (token security surface, wallet approvals for one
+   token; CLI + MCP). Remaining: monitoring for ownership/admin-role changes over time, large approvals
+   across tokens, supply and pause/blacklist events, balance drains, alerts with evidence for every alert,
+   sharing alert plumbing with Watchtower.
 
 Rules for every new agent: modular and independently testable; own offline tests, live sample Trace, docs and
 limitations; no regression in Tracer or Burn Tracer; free infrastructure where practical; no mandatory paid
@@ -500,8 +529,10 @@ contract address is published, before the box "Contract actually deployed, verif
 - Announce a token contract/ticker before it exists or launch a token to satisfy a date; let a token launch
   date override product readiness.
 - Ship a claim without a source, timestamp and status.
-- Describe a future agent (Sentinel, Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker,
-  Watchtower) as built or available when it has no code.
+- Describe a planned Sentinel capability (monitoring, alerts, multi-token approvals) or a future agent
+  (Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) as built or available
+  when it has no code; or describe Sentinel v0.1 as an audit, a safety verdict, a threat score or a
+  honeypot/rug detector.
 - Treat a missing data source as proof that a claim is false.
 - Build a generic chatbot, or contracts holding user funds for Jan 2.
 - Hide failures: `failed` and `unverifiable` findings are part of the product.

@@ -1,0 +1,271 @@
+{
+  "traceId": "c823e1d3-6898-440c-baea-129d1414cb76",
+  "schema": "andtrinx.trace/v0.1",
+  "task": "wallet_approvals",
+  "subject": "0xfbbb13b8b0c74078a9250fcde7d2f536434aac99",
+  "subjectType": "wallet",
+  "chain": {
+    "name": "Robinhood Chain",
+    "chainId": 4663,
+    "explorer": "https://robinhoodchain.blockscout.com"
+  },
+  "agent": {
+    "name": "Andtrinx Sentinel",
+    "version": "0.1.0"
+  },
+  "createdAt": "2026-12-26T13:53:16.206Z",
+  "status": "completed",
+  "summary": {
+    "confirmed": 4,
+    "failed": 0,
+    "unverifiable": 0,
+    "pending": 0
+  },
+  "claims": [
+    {
+      "id": "approval_history_scanned",
+      "question": "Was this wallet's full ERC-20 Approval history on token 0xc84b…bd35 scanned from block 0 to the latest block?",
+      "status": "confirmed",
+      "answer": "Yes — full Approval history for this wallet on token 0xc84b…bd35 was scanned from block 0 to block 147078833 (15 eth_getLogs queries, 8 Approval event(s) inspected, 2 distinct spender(s)).",
+      "evidence": {
+        "complete": true,
+        "token": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "tokenSymbol": "MEMORIA",
+        "scan": {
+          "complete": true,
+          "logicalChunks": 15,
+          "rpcQueries": 15,
+          "totalLogs": 8,
+          "scannedFromBlock": 0,
+          "scannedToBlock": 147078833
+        }
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getLogs (Approval, address = token, topics[1] = wallet, chunks back to block 0)"
+      },
+      "retrievedAt": "2026-12-26T13:53:43.677Z"
+    },
+    {
+      "id": "approvals_found",
+      "question": "Has this wallet ever set an ERC-20 Approval on token 0xc84b…bd35?",
+      "status": "confirmed",
+      "answer": "Yes — 8 Approval event(s) emitted by token 0xc84b…bd35 for this wallet between block 0 and block 147078833, covering 2 spender(s). Most recent: block 144555177, spender 0xb300…028d, unlimited (≥ 2^255).",
+      "evidence": {
+        "complete": true,
+        "token": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "approvalEvents": 8,
+        "distinctSpenders": 2,
+        "firstApproval": {
+          "blockNumber": 141168666,
+          "txHash": "0xf083038dceabd30a1303fe1a9ce19224f2b7d6e2a360a6869736cd934b09260f",
+          "spender": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+          "valueRaw": "9211353552945988126847196",
+          "valueFormatted": "9211353.552945988126847196",
+          "unlimited": false,
+          "revoked": false
+        },
+        "mostRecentApproval": {
+          "blockNumber": 144555177,
+          "txHash": "0xcaf79b5dba9e15161d6a41f12fed2943aede3b29bb0536b816212c64960f7fdf",
+          "spender": "0xb300000b72deaeb607a12d5f54773d1c19c7028d",
+          "valueRaw": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+          "valueFormatted": "115792089237316195423570985008687907853269984665640564039457.584007913129639935",
+          "unlimited": true,
+          "revoked": false
+        },
+        "recentApprovals": [
+          {
+            "blockNumber": 144555177,
+            "txHash": "0xcaf79b5dba9e15161d6a41f12fed2943aede3b29bb0536b816212c64960f7fdf",
+            "spender": "0xb300000b72deaeb607a12d5f54773d1c19c7028d",
+            "valueRaw": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+            "valueFormatted": "115792089237316195423570985008687907853269984665640564039457.584007913129639935",
+            "unlimited": true,
+            "revoked": false
+          },
+          {
+            "blockNumber": 141757978,
+            "txHash": "0x183d7287b1c81bbf578e61ca61b935173027a64ad5ce345dee5484b0b156fc17",
+            "spender": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+            "valueRaw": "19396368917829693762755412",
+            "valueFormatted": "19396368.917829693762755412",
+            "unlimited": false,
+            "revoked": false
+          },
+          {
+            "blockNumber": 141230584,
+            "txHash": "0xb9baa32a44b70979a1c9182ed6a65a88fcc2429704c2969cd87a8465f3f80017",
+            "spender": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+            "valueRaw": "19834441250424854950647178",
+            "valueFormatted": "19834441.250424854950647178",
+            "unlimited": false,
+            "revoked": false
+          },
+          {
+            "blockNumber": 141179439,
+            "txHash": "0xb0396b29e63a729d398bc085a0897d15019f2ac89331842efeb9d4c621393936",
+            "spender": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+            "valueRaw": "18896855936018648402759145",
+            "valueFormatted": "18896855.936018648402759145",
+            "unlimited": false,
+            "revoked": false
+          },
+          {
+            "blockNumber": 141173809,
+            "txHash": "0x2d5514dda86e1eccf8e0fcbb2c29af50df9c9127c6aa2fd997ba48a2dd8b375f",
+            "spender": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+            "valueRaw": "18770270186275013210584556",
+            "valueFormatted": "18770270.186275013210584556",
+            "unlimited": false,
+            "revoked": false
+          },
+          {
+            "blockNumber": 141172423,
+            "txHash": "0x03ccd50b17726f1b2dd30f1a4cbf0398c0beb54cbf8d9dd4aa1730c5100b427e",
+            "spender": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+            "valueRaw": "13990811869610500668715876",
+            "valueFormatted": "13990811.869610500668715876",
+            "unlimited": false,
+            "revoked": false
+          },
+          {
+            "blockNumber": 141171358,
+            "txHash": "0x941ba1e5d9d9ab7e2f571da7ca6c0bcd1bdb647414cdb8ff16e59a1d021d99e3",
+            "spender": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+            "valueRaw": "13817030329418982190270794",
+            "valueFormatted": "13817030.329418982190270794",
+            "unlimited": false,
+            "revoked": false
+          },
+          {
+            "blockNumber": 141168666,
+            "txHash": "0xf083038dceabd30a1303fe1a9ce19224f2b7d6e2a360a6869736cd934b09260f",
+            "spender": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+            "valueRaw": "9211353552945988126847196",
+            "valueFormatted": "9211353.552945988126847196",
+            "unlimited": false,
+            "revoked": false
+          }
+        ],
+        "scan": {
+          "complete": true,
+          "logicalChunks": 15,
+          "rpcQueries": 15,
+          "totalLogs": 8,
+          "scannedFromBlock": 0,
+          "scannedToBlock": 147078833
+        }
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getLogs (Approval emitted by the token contract)"
+      },
+      "retrievedAt": "2026-12-26T13:53:43.677Z"
+    },
+    {
+      "id": "outstanding_approvals",
+      "question": "Does the wallet still have an outstanding (non-zero) allowance to any spender that appears in its Approval history for this token?",
+      "status": "confirmed",
+      "answer": "Yes — 2 of 2 spender(s) can still move this wallet's MEMORIA: 0xb300…028d (unlimited, ≥ 2^255); 0x0000…8ba3 (13990811.869610500668715876 MEMORIA).",
+      "evidence": {
+        "complete": true,
+        "token": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "tokenSymbol": "MEMORIA",
+        "spendersChecked": 2,
+        "outstandingCount": 2,
+        "unreadableCount": 0,
+        "unlimitedCount": 1,
+        "pairs": [
+          {
+            "spender": "0xb300000b72deaeb607a12d5f54773d1c19c7028d",
+            "lastApprovalBlock": 144555177,
+            "lastApprovalTxHash": "0xcaf79b5dba9e15161d6a41f12fed2943aede3b29bb0536b816212c64960f7fdf",
+            "lastApprovedRaw": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+            "lastApprovedFormatted": "115792089237316195423570985008687907853269984665640564039457.584007913129639935",
+            "currentAllowanceRaw": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+            "currentAllowanceFormatted": "115792089237316195423570985008687907853269984665640564039457.584007913129639935",
+            "unlimited": true,
+            "readOk": true,
+            "error": null
+          },
+          {
+            "spender": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+            "lastApprovalBlock": 141757978,
+            "lastApprovalTxHash": "0x183d7287b1c81bbf578e61ca61b935173027a64ad5ce345dee5484b0b156fc17",
+            "lastApprovedRaw": "19396368917829693762755412",
+            "lastApprovedFormatted": "19396368.917829693762755412",
+            "currentAllowanceRaw": "13990811869610500668715876",
+            "currentAllowanceFormatted": "13990811.869610500668715876",
+            "unlimited": false,
+            "readOk": true,
+            "error": null
+          }
+        ]
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getLogs (Approval) + eth_call (allowance(owner, spender))"
+      },
+      "retrievedAt": "2026-12-26T13:53:44.920Z"
+    },
+    {
+      "id": "unlimited_approvals",
+      "question": "Does the wallet have any outstanding unlimited approval (allowance of at least 2^255) to a spender from its Approval history for this token?",
+      "status": "confirmed",
+      "answer": "Yes — 1 spender(s) have an unlimited allowance (≥ 2^255) from this wallet: 0xb300…028d. An unlimited allowance lets the spender transfer any amount of the wallet's MEMORIA up to the full balance until the wallet lowers the allowance.",
+      "evidence": {
+        "complete": true,
+        "token": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "tokenSymbol": "MEMORIA",
+        "threshold": "2^255",
+        "thresholdRaw": "57896044618658097711785492504343953926634992332820282019728792003956564819968",
+        "unlimitedCount": 1,
+        "unreadableCount": 0,
+        "unlimited": [
+          {
+            "spender": "0xb300000b72deaeb607a12d5f54773d1c19c7028d",
+            "lastApprovalBlock": 144555177,
+            "lastApprovalTxHash": "0xcaf79b5dba9e15161d6a41f12fed2943aede3b29bb0536b816212c64960f7fdf",
+            "lastApprovedRaw": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+            "lastApprovedFormatted": "115792089237316195423570985008687907853269984665640564039457.584007913129639935",
+            "currentAllowanceRaw": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+            "currentAllowanceFormatted": "115792089237316195423570985008687907853269984665640564039457.584007913129639935",
+            "unlimited": true,
+            "readOk": true,
+            "error": null
+          }
+        ]
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getLogs (Approval) + eth_call (allowance(owner, spender))"
+      },
+      "retrievedAt": "2026-12-26T13:53:44.920Z"
+    }
+  ],
+  "limitations": [
+    "wallet_approvals covers ERC-20 Approval events emitted by the specified token contract only. Approvals to other tokens, ERC-721/ERC-1155 operator approvals, Permit2 signatures / off-chain permits and native ETH are not included.",
+    "Outstanding allowances are read with allowance(owner, spender) at the latest block for each spender seen in this wallet's Approval history. Allowances set without an Approval event (non-standard tokens) are not discovered.",
+    "An allowance of 2^255 or more is reported as unlimited. That is a risk signal, not proof of loss or malicious intent: Sentinel does not evaluate the spender or whether the wallet trusts it.",
+    "Free public data sources were used: the public Robinhood Chain RPC. Results depend on that service being available and accurate."
+  ],
+  "finalizedAt": "2026-12-26T13:53:44.920Z",
+  "attestation": {
+    "scheme": "andtrinx.attestation/v0.1",
+    "algorithm": "ed25519",
+    "payloadHash": "7b1285aa578d6356f9756eef30afed98c8f7168e474715bb4f7b21932ee6e6a5",
+    "signedAt": "2026-12-26T13:53:44.924Z",
+    "signer": {
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA9+M6IuFrIcwTglW+JDF7uEA/5Msu29CW6XCQIe4kL1w=\n-----END PUBLIC KEY-----\n",
+      "keyFingerprint": "01b8269665640799c02ea585f89b4ccc016e916699398cffcac1e2cb8005eb30",
+      "keySource": "ephemeral",
+      "identity": "self-signed (ephemeral key; no on-chain identity bound)"
+    },
+    "signature": "sOPqtbvPrPphSdYNMTo7NrI10khdsY8YMtrgnPxZFi6MoiSgAvl6+obzU+FV6cluHiEVLbdcGveeBwwChPCSBg=="
+  }
+}

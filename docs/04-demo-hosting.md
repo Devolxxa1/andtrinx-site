@@ -220,7 +220,7 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
 
 ## 5. What was verified (25 Dec 2026)
 
-- `npm test`: **88 offline tests pass**, including `test/web-server.test.mjs` (11 tests): config parsing,
+- `npm test`: **107 offline tests pass** (88 at the 25 Dec check; 18 Sentinel tests + 1 scan test were added on 26 Dec, web-server tests unchanged), including `test/web-server.test.mjs` (11 tests): config parsing,
   page/health/validation/caching in local mode, per-visitor limit + `Retry-After` + quota on cache hits,
   shared in-flight scans, serial queue + full-queue `503` with refund, queue-wait timeout refund, daily cap
   across visitors with `X-Forwarded-For` and UTC-midnight reset, per-visitor buckets via the front-proxy

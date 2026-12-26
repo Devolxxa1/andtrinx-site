@@ -1,5 +1,7 @@
-// Live MCP smoke test — starts the real stdio MCP server, lists its tools and
-// calls all three of them through the official SDK client.
+// Live MCP smoke test — starts the real stdio MCP server, lists all five tools
+// and calls the three Tracer tools through the official SDK client.
+// (Sentinel's two tools are listed here; they were verified live on 26 Dec 2026
+// with a separate SDK client run — see docs/05-sentinel.md §6.)
 // Run with: npm run mcp:smoke
 // Not part of `npm test` (which is fully offline).
 
@@ -42,7 +44,13 @@ try {
 
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["audit_burns", "inspect_token", "verify_transfer"]);
+  assert.deepEqual(names, [
+    "audit_burns",
+    "inspect_token",
+    "sentinel_token_check",
+    "sentinel_wallet_approvals",
+    "verify_transfer",
+  ]);
   assert.ok(tools.every((t) => t.annotations?.readOnlyHint === true));
   console.log(`connected — tools: ${names.join(", ")} (all read-only)`);
 

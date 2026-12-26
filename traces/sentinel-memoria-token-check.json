@@ -1,0 +1,253 @@
+{
+  "traceId": "04345dc6-21b3-4b7f-b8d5-18baa1a80717",
+  "schema": "andtrinx.trace/v0.1",
+  "task": "token_security_check",
+  "subject": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+  "subjectType": "token",
+  "chain": {
+    "name": "Robinhood Chain",
+    "chainId": 4663,
+    "explorer": "https://robinhoodchain.blockscout.com"
+  },
+  "agent": {
+    "name": "Andtrinx Sentinel",
+    "version": "0.1.0"
+  },
+  "createdAt": "2026-12-26T13:51:07.677Z",
+  "status": "completed",
+  "summary": {
+    "confirmed": 3,
+    "failed": 2,
+    "unverifiable": 1,
+    "pending": 0
+  },
+  "claims": [
+    {
+      "id": "contract_exists",
+      "question": "Does the address contain contract bytecode on Robinhood Chain?",
+      "status": "confirmed",
+      "answer": "Yes — contract bytecode is deployed (3248 bytes at latest block).",
+      "evidence": {
+        "address": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "hasCode": true,
+        "codeSizeBytes": 3248
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getCode"
+      },
+      "retrievedAt": "2026-12-26T13:51:14.660Z"
+    },
+    {
+      "id": "event_history_scanned",
+      "question": "Was full event history from block 0 to the latest block scanned for mints, ownership changes and pause events?",
+      "status": "confirmed",
+      "answer": "Yes — full history from block 0 to block 147078612 was scanned for mints, ownership changes and pause events (60 eth_getLogs queries, 1 event(s) inspected).",
+      "evidence": {
+        "complete": true,
+        "scans": {
+          "mintTransfers": {
+            "label": "mint (Transfer from 0x0)",
+            "complete": true,
+            "logicalChunks": 15,
+            "rpcQueries": 15,
+            "totalLogs": 1,
+            "scannedFromBlock": 0,
+            "scannedToBlock": 147077851
+          },
+          "ownershipTransfers": {
+            "label": "OwnershipTransferred",
+            "complete": true,
+            "logicalChunks": 15,
+            "rpcQueries": 15,
+            "totalLogs": 0,
+            "scannedFromBlock": 0,
+            "scannedToBlock": 147078098
+          },
+          "pausedEvents": {
+            "label": "Paused",
+            "complete": true,
+            "logicalChunks": 15,
+            "rpcQueries": 15,
+            "totalLogs": 0,
+            "scannedFromBlock": 0,
+            "scannedToBlock": 147078398
+          },
+          "unpausedEvents": {
+            "label": "Unpaused",
+            "complete": true,
+            "logicalChunks": 15,
+            "rpcQueries": 15,
+            "totalLogs": 0,
+            "scannedFromBlock": 0,
+            "scannedToBlock": 147078612
+          }
+        }
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getLogs (Transfer from 0x0; OwnershipTransferred; Paused; Unpaused — one topic each, chunks back to block 0)"
+      },
+      "retrievedAt": "2026-12-26T13:53:08.495Z"
+    },
+    {
+      "id": "mint_events_observed",
+      "question": "Do Transfer logs show any tokens minted from the zero address (0x0)?",
+      "status": "confirmed",
+      "answer": "Yes — 1 mint Transfer(s) from 0x0 totaling 1000000000 MEMORIA; largest 1000000000 MEMORIA at block 117090764; first at block 117090764, last at block 117090764. Mint events include the initial supply mint.",
+      "evidence": {
+        "complete": true,
+        "mintCount": 1,
+        "totalMintedRaw": "1000000000000000000000000000",
+        "totalMintedFormatted": "1000000000",
+        "largestMint": {
+          "blockNumber": 117090764,
+          "txHash": "0x336df116ce6288c9c2f988c30e15decf52ec75cf57d1bf3462f9d7b51031adad",
+          "from": "0x0000000000000000000000000000000000000000",
+          "to": "0x12b6cd38301d5b752042d2da7b49c660644cf369",
+          "amountRaw": "1000000000000000000000000000",
+          "amountFormatted": "1000000000",
+          "symbol": "MEMORIA"
+        },
+        "firstMint": {
+          "blockNumber": 117090764,
+          "txHash": "0x336df116ce6288c9c2f988c30e15decf52ec75cf57d1bf3462f9d7b51031adad",
+          "from": "0x0000000000000000000000000000000000000000",
+          "to": "0x12b6cd38301d5b752042d2da7b49c660644cf369",
+          "amountRaw": "1000000000000000000000000000",
+          "amountFormatted": "1000000000",
+          "symbol": "MEMORIA"
+        },
+        "lastMint": {
+          "blockNumber": 117090764,
+          "txHash": "0x336df116ce6288c9c2f988c30e15decf52ec75cf57d1bf3462f9d7b51031adad",
+          "from": "0x0000000000000000000000000000000000000000",
+          "to": "0x12b6cd38301d5b752042d2da7b49c660644cf369",
+          "amountRaw": "1000000000000000000000000000",
+          "amountFormatted": "1000000000",
+          "symbol": "MEMORIA"
+        },
+        "scan": {
+          "complete": true,
+          "logicalChunks": 15,
+          "rpcQueries": 15,
+          "totalLogs": 1,
+          "scannedFromBlock": 0,
+          "scannedToBlock": 147077851
+        }
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getLogs (Transfer, topics[1] = 0x0, chunks back to block 0)"
+      },
+      "retrievedAt": "2026-12-26T13:53:08.495Z"
+    },
+    {
+      "id": "ownership_active",
+      "question": "Does the contract have an active owner address returned by owner()?",
+      "status": "unverifiable",
+      "answer": "Could not determine — owner() reverted or is not implemented (execution reverted). The contract may have no owner function or use a different access-control model (roles, multisig, proxy admin).",
+      "evidence": {
+        "owner": null,
+        "renounced": null,
+        "error": "execution reverted",
+        "rpcFailure": false
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_call (owner())"
+      },
+      "retrievedAt": "2026-12-26T13:53:08.496Z"
+    },
+    {
+      "id": "ownership_transfers",
+      "question": "Do logs show any OwnershipTransferred events (ownership moved since deployment)?",
+      "status": "failed",
+      "answer": "No — the full history from block 0 to block 147078098 contains no standard OwnershipTransferred events. Contracts with custom ownership events would not appear here.",
+      "evidence": {
+        "complete": true,
+        "count": 0,
+        "firstEvent": null,
+        "lastEvent": null,
+        "recentEvents": [],
+        "scan": {
+          "complete": true,
+          "logicalChunks": 15,
+          "rpcQueries": 15,
+          "totalLogs": 0,
+          "scannedFromBlock": 0,
+          "scannedToBlock": 147078098
+        }
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getLogs (OwnershipTransferred, chunks back to block 0)"
+      },
+      "retrievedAt": "2026-12-26T13:53:08.496Z"
+    },
+    {
+      "id": "pause_events_observed",
+      "question": "Have standard Paused or Unpaused events been emitted by the contract?",
+      "status": "failed",
+      "answer": "No — the full history from block 0 to block 147078612 contains no standard Paused or Unpaused events. A pause or blacklist mechanism could still exist without these standard events.",
+      "evidence": {
+        "complete": true,
+        "pausedCount": 0,
+        "unpausedCount": 0,
+        "latestEvent": null,
+        "lastPaused": null,
+        "lastUnpaused": null,
+        "scans": {
+          "paused": {
+            "complete": true,
+            "logicalChunks": 15,
+            "rpcQueries": 15,
+            "totalLogs": 0,
+            "scannedFromBlock": 0,
+            "scannedToBlock": 147078398
+          },
+          "unpaused": {
+            "complete": true,
+            "logicalChunks": 15,
+            "rpcQueries": 15,
+            "totalLogs": 0,
+            "scannedFromBlock": 0,
+            "scannedToBlock": 147078612
+          }
+        }
+      },
+      "source": {
+        "name": "Robinhood Chain RPC",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "method": "eth_getLogs (Paused and Unpaused, one topic each, chunks back to block 0)"
+      },
+      "retrievedAt": "2026-12-26T13:53:08.496Z"
+    }
+  ],
+  "limitations": [
+    "Sentinel token_security_check is not an audit and gives no safety verdict. It reads bytecode, owner(), ERC-20 metadata and standard event logs over RPC; it does not read verified source code, ABI or bytecode logic, so honeypots, transfer taxes, hidden mint logic, proxy implementation details and privileged functions that never emit these events are not covered.",
+    "Mint detection counts only ERC-20 Transfer events from the zero address (0x0). Mints recorded without a Transfer event or with custom events are not counted. Mint events include the initial supply mint, so a confirmed mint claim does not by itself mean new tokens were created after launch.",
+    "Ownership checks rely on owner() and the standard OwnershipTransferred event (OpenZeppelin-style). Contracts using AccessControl roles, multisigs, proxy admins or custom ownership events are not covered; owner() reverting is reported as unverifiable, not as safe.",
+    "Pause detection counts only the standard Paused(address) / Unpaused(address) events. Contracts with custom pause or blacklist events are not covered, and the absence of these events does not prove a pause or blacklist function does not exist.",
+    "Free public data sources were used: the public Robinhood Chain RPC. Results depend on that service being available and accurate."
+  ],
+  "finalizedAt": "2026-12-26T13:53:08.496Z",
+  "attestation": {
+    "scheme": "andtrinx.attestation/v0.1",
+    "algorithm": "ed25519",
+    "payloadHash": "c53305e8e8eb232355035e436ced1bb8bc6cbbdbf94046da3e077664c8748828",
+    "signedAt": "2026-12-26T13:53:08.498Z",
+    "signer": {
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAHDiq0tSNma03bN1IDhyAUhGVDGe0NJZ0afQt3p/edeQ=\n-----END PUBLIC KEY-----\n",
+      "keyFingerprint": "42fb70d135d840a9a2556ed901374a96265a53e1970b3740813e1719fbb9b3c1",
+      "keySource": "ephemeral",
+      "identity": "self-signed (ephemeral key; no on-chain identity bound)"
+    },
+    "signature": "FLYQ7wBH8pyrrcaAhywZhV1CjqEa1vXRYZsRHP36iqcY+6VIjFy3weRSeGGyLnkw5QLIJyt9HsurdQqM8d22BA=="
+  }
+}

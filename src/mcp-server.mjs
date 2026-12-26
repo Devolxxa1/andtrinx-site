@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Andtrinx Tracer MCP server (stdio transport).
-// Read-only tools: inspect_token, verify_transfer, audit_burns.
+// Read-only tools: inspect_token, verify_transfer, audit_burns,
+// sentinel_token_check, sentinel_wallet_approvals.
 // No wallet, no private keys, no paid API keys required.
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -8,6 +9,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { auditBurns } from "./tracer/burns.mjs";
 import { inspectToken } from "./tracer/inspect.mjs";
+import { checkTokenSecurity, checkWalletApprovals } from "./tracer/sentinel.mjs";
 import { TRACER_VERSION, renderTrace } from "./tracer/trace.mjs";
 import { verifyTransfer } from "./tracer/verify.mjs";
 
@@ -114,6 +116,56 @@ server.registerTool(
   async ({ address, minBurnedPct }) => {
     try {
       return traceResult(await auditBurns(address, { sign, minBurnedPct: minBurnedPct ?? null }));
+    } catch (err) {
+      return errorResult(err);
+    }
+  }
+);
+
+server.registerTool(
+  "sentinel_token_check",
+  {
+    title: "Sentinel: token security-surface check",
+    description:
+      "Read-only security-surface check for a Robinhood Chain (chain ID 4663) token contract (Andtrinx Sentinel, not an audit and not a safety verdict). Over RPC only: checks contract bytecode, full Transfer history from block 0 for mints from the zero address (0x0), owner() status, full history of standard OwnershipTransferred and Paused/Unpaused events. Returns an Andtrinx Trace where every claim has a status (confirmed / failed / unverifiable), an answer, evidence and a source. Missing or blocked data is unverifiable, never failed; 'failed' means the recorded observation contradicts the claim. It does not read verified source or ABI, so honeypots, taxes, hidden mint logic and custom privileged functions are not covered. No wallet or API key required.",
+    inputSchema: {
+      address: z
+        .string()
+        .regex(/^0x[0-9a-fA-F]{40}$/, "must be a 0x-prefixed 40-hex-character EVM address")
+        .describe("Token contract address on Robinhood Chain"),
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
+  async ({ address }) => {
+    try {
+      return traceResult(await checkTokenSecurity(address, { sign }));
+    } catch (err) {
+      return errorResult(err);
+    }
+  }
+);
+
+server.registerTool(
+  "sentinel_wallet_approvals",
+  {
+    title: "Sentinel: wallet ERC-20 approvals for one token",
+    description:
+      "Read-only ERC-20 approval review for one wallet and one token contract on Robinhood Chain (chain ID 4663) (Andtrinx Sentinel, not an audit and not a safety verdict). Scans the wallet's full Approval event history on that token from block 0, reads the current allowance(owner, spender) for every spender that appears, and reports outstanding allowances and any unlimited approvals (allowance >= 2^255). Returns an Andtrinx Trace with a status (confirmed / failed / unverifiable), evidence and a source per claim. Covers only ERC-20 Approval events emitted by the specified token; other tokens, NFT operator approvals, off-chain permits and native ETH are not included. No wallet or API key required.",
+    inputSchema: {
+      wallet: z
+        .string()
+        .regex(/^0x[0-9a-fA-F]{40}$/, "must be a 0x-prefixed 40-hex-character EVM address")
+        .describe("Wallet owner address on Robinhood Chain"),
+      token: z
+        .string()
+        .regex(/^0x[0-9a-fA-F]{40}$/, "must be a 0x-prefixed 40-hex-character EVM address")
+        .describe("ERC-20 token contract address on Robinhood Chain"),
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
+  async ({ wallet, token }) => {
+    try {
+      return traceResult(await checkWalletApprovals({ wallet, token }, { sign }));
     } catch (err) {
       return errorResult(err);
     }

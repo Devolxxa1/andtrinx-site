@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TRANSFER_TOPIC, padAddress } from "../src/chain.mjs";
-import { SCAN_DEFAULTS, scanTransferLogs } from "../src/tracer/scan.mjs";
+import { APPROVAL_TOPIC, TRANSFER_TOPIC, padAddress } from "../src/chain.mjs";
+import { SCAN_DEFAULTS, scanLogs, scanTransferLogs } from "../src/tracer/scan.mjs";
 
 const TOKEN = "0x1111111111111111111111111111111111111111";
 const DEAD = "0x000000000000000000000000000000000000dead";
@@ -63,6 +63,48 @@ test("scanTransferLogs without a recipient uses the plain Transfer topic filter"
   assert.equal(res.meta.logicalChunks, 1);
   assert.deepEqual(calls[0].topics, [TRANSFER_TOPIC]);
   assert.deepEqual([calls[0].fromBlock, calls[0].toBlock], ["0x0", "0x5"]);
+});
+
+test("scanLogs generalises to any single-value topic filter (Approval by owner, mints from 0x0)", async () => {
+  const OWNER = "0x2222222222222222222222222222222222222222";
+  const calls = [];
+  const approvals = await scanLogs(TOKEN, {
+    topics: [APPROVAL_TOPIC, padAddress(OWNER)],
+    label: "Approval",
+    getBlockNumberFn: async () => 15_000_000,
+    getLogsFn: async (filter) => {
+      calls.push(filter);
+      return [];
+    },
+  });
+  assert.equal(approvals.ok, true);
+  assert.equal(approvals.meta.logicalChunks, 2);
+  assert.deepEqual(
+    calls.map((c) => [Number(BigInt(c.fromBlock)), Number(BigInt(c.toBlock))]),
+    [
+      [5_000_001, 15_000_000],
+      [0, 5_000_000],
+    ]
+  );
+  for (const c of calls) {
+    assert.equal(c.address, TOKEN);
+    assert.deepEqual(c.topics, [APPROVAL_TOPIC, padAddress(OWNER)]);
+  }
+
+  const mints = await scanLogs(TOKEN, {
+    topics: [TRANSFER_TOPIC, padAddress(DEAD)],
+    label: "mint Transfer",
+    getBlockNumberFn: async () => 0,
+    getLogsFn: async () => [logAt(0), logAt(0), logAt(0)],
+    maxLogs: 2,
+  });
+  assert.equal(mints.ok, false);
+  assert.match(mints.reason, /more than 2 mint Transfer logs found/);
+
+  await assert.rejects(
+    () => scanLogs(TOKEN, { topics: [], getBlockNumberFn: async () => 0, getLogsFn: async () => [] }),
+    /requires a non-empty topics array/
+  );
 });
 
 test("scanTransferLogs does not split a range when the RPC is rate-limiting", async () => {

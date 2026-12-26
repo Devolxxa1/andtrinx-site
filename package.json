@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/chain.test.mjs test/trace.test.mjs test/scan.test.mjs test/inspect.test.mjs test/verify.test.mjs test/burns.test.mjs test/web-server.test.mjs",
+    "test": "node --test test/chain.test.mjs test/trace.test.mjs test/scan.test.mjs test/inspect.test.mjs test/verify.test.mjs test/burns.test.mjs test/sentinel.test.mjs test/web-server.test.mjs",
     "smoke": "node test/smoke.mjs",
     "mcp": "node src/mcp-server.mjs",
     "mcp:smoke": "node test/mcp-smoke.mjs",
@@ -18,6 +18,7 @@
     "inspect": "node src/cli.mjs inspect",
     "trace": "node src/cli.mjs inspect 0xc84b411cae3b86eec20e9699256be7c43b17bd35",
     "burns": "node src/cli.mjs burns",
+    "sentinel": "node src/cli.mjs sentinel",
     "verify": "node src/cli.mjs verify",
     "verify-trace": "node src/cli.mjs verify-trace",
     "keygen": "node scripts/keygen.mjs"
