@@ -12,6 +12,7 @@
 //   GET  /api/health
 
 import { createServer } from "node:http";
+import { isIP } from "node:net";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
@@ -393,6 +394,12 @@ export function createDemoServer(options = {}) {
 
   function clientIp(req) {
     if (trustProxy) {
+      // A fronting proxy we control (see deploy/cloudflare-worker.js) forwards the real visitor
+      // IP in this header, because the host's own X-Forwarded-For then only sees the proxy's IP.
+      // Only trusted in TRUST_PROXY mode. A direct visitor to the origin can send this header
+      // too, so the per-visitor cap stays best-effort; the daily cap is still enforced globally.
+      const visitor = req.headers["x-andtrinx-visitor-ip"];
+      if (typeof visitor === "string" && isIP(visitor.trim())) return visitor.trim();
       const forwarded = req.headers["x-forwarded-for"];
       if (typeof forwarded === "string" && forwarded.trim()) return forwarded.split(",")[0].trim();
     }

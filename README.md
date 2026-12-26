@@ -9,7 +9,7 @@ Andtrinx is a verification-first ecosystem: specialised agents investigating tok
 
 Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. **Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-> **Live demo (26 Dec 2026):** **[andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com)** — free Render instance, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–60 s to wake. If `*.onrender.com` is blocked on your network, a **Hugging Face Spaces mirror** is on the `hf-space` branch — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option D.
+> **Live demo (26 Dec 2026):** **[andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com)** — free Render origin, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–60 s to wake. **If `*.onrender.com` is blocked on your network (it is on the owner's), use the free Cloudflare Worker front door** — `deploy/cloudflare-worker.js`, steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option E.
 > **Source code:** public at **[github.com/Devolxxa1/andtrinx-tracer](https://github.com/Devolxxa1/andtrinx-tracer)** (pushed 25 Dec 2026). Deploy notes and the completed go-live checks: [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md).
 
 > **Status: 25 December 2026 — working code, not a token launch.**
@@ -31,7 +31,7 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all three tools |
 | Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three tools + saved results, light + dark theme, no scan limits) |
 | Public demo mode | **Live on Render (free plan)** | <https://andtrinx-tracer-demo.onrender.com> — `DEMO_MODE=public`: 3 live scans per visitor / 15 min, 20 payment checks per visitor / 15 min, one scan at a time (queue 6), 200 live scans per UTC day, 10-min cache, saved results unlimited. Deploy files `render.yaml` + `Dockerfile`; guide in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) |
-| Offline tests | **Passing** | `npm test` — 87 tests, ~0.7s, no network |
+| Offline tests | **Passing** | `npm test` — 88 tests, ~0.7s, no network |
 | Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits) |
 | MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls all three tools; same rate-limit retry) |
 | Public demo URL / website / domain | **Live on Render** | <https://andtrinx-tracer-demo.onrender.com> (free instance, sleeps when idle — 30–60 s cold start; no custom domain yet). Go-live checks passed 26 Dec 2026 (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §5–§6) |
@@ -48,7 +48,7 @@ Requirements: **Node.js 20+** (developed on Node 24). Everything uses Node's bui
 ```bash
 cd andtrinx
 npm install          # only two dependencies, for the MCP server
-npm test             # offline unit tests (~0.7s, 87 tests)
+npm test             # offline unit tests (~0.7s, 88 tests)
 npm run smoke        # live end-to-end test (network; ~2–4 min, 4 checks; retries the burn scan if the RPC rate-limits)
 npm run mcp:smoke    # live MCP client test over stdio (~2–4 min, 3 tools)
 npm run trace        # inspect MEMORIA live
@@ -294,7 +294,7 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 
 The full roadmap — ecosystem vision, Tracer capability audit, shared proof engine, planned future agents, phase-by-phase plan, the honest list of what will be hard, and the token gate — lives in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-**Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, web demo with saved results and a limited public-demo mode, deploy files (`render.yaml`, `Dockerfile`), 87 offline tests, live smoke tests, sample Traces.
+**Done (24–25 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared Transfer-log scanner, Trace format, attestation, CLI, MCP server, web demo with saved results and a limited public-demo mode, deploy files (`render.yaml`, `Dockerfile`, `deploy/cloudflare-worker.js`), 88 offline tests, live smoke tests, sample Traces.
 
 **Planned order (set 25 Dec 2026): Tracer → ANDTRINX token → specialised agents.** No token date is promised, and no ticker or contract address is published before a real contract is deployed.
 
@@ -335,6 +335,7 @@ andtrinx/
 ├─ traces/                   sample signed Traces from live runs (also served as saved results)
 ├─ render.yaml               Render Blueprint for the public demo
 ├─ Dockerfile                public demo container (any container host)
+├─ deploy/cloudflare-worker.js  free Cloudflare Worker front door for networks that block *.onrender.com
 ├─ .env.example              optional environment variables
 └─ README.md
 ```

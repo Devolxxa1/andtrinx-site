@@ -469,6 +469,52 @@ test("public mode: daily scan cap applies across visitors, refunds refusals, res
   );
 });
 
+test("public mode: front-proxy visitor header sets the per-visitor bucket when trustProxy is on", async () => {
+  await withServer(
+    {
+      publicMode: true,
+      trustProxy: true,
+      limits: {
+        heavyPerIp: 1,
+        heavyWindowMs: 60_000,
+        dailyScanCap: 10,
+        maxQueue: 2,
+        queueWaitMs: 2_000,
+        cacheTtlMs: 60_000,
+      },
+      inspectFn: async (token) => fakeTrace("inspect_token", token),
+    },
+    async ({ base }) => {
+      // Every request arrives from the same front-proxy IP; the visitor header tells visitors apart.
+      const edge = (visitor, forwarded = "198.51.100.9") => ({
+        headers: { "x-andtrinx-visitor-ip": visitor, "x-forwarded-for": forwarded },
+      });
+
+      const scanA = await getJson(base + "/api/inspect?address=" + ADDR_A, edge("203.0.113.10"));
+      assert.equal(scanA.res.status, 200);
+
+      // Visitor B shares the proxy IP but gets a fresh bucket.
+      const usageB = await getJson(base + "/api/usage", edge("203.0.113.20"));
+      assert.equal(usageB.body.you.liveScansRemaining, 1);
+      const scanB = await getJson(base + "/api/inspect?address=" + ADDR_B, edge("203.0.113.20"));
+      assert.equal(scanB.res.status, 200);
+
+      // Visitor A is out of quota (ADDR_C is uncached).
+      const refusedA = await getJson(base + "/api/inspect?address=" + ADDR_C, edge("203.0.113.10"));
+      assert.equal(refusedA.res.status, 429);
+      const usageA = await getJson(base + "/api/usage", edge("203.0.113.10"));
+      assert.equal(usageA.body.you.liveScansRemaining, 0);
+      assert.equal(usageA.body.limits.dailyScansRemaining, 8);
+
+      // A malformed visitor header is ignored and X-Forwarded-For is used instead.
+      const garbage = await getJson(base + "/api/usage", {
+        headers: { "x-andtrinx-visitor-ip": "not-an-ip", "x-forwarded-for": "198.51.100.77" },
+      });
+      assert.equal(garbage.body.you.liveScansRemaining, 1);
+    }
+  );
+});
+
 test("public mode: allowedTokens restricts live scans to listed tokens", async () => {
   await withServer(
     {

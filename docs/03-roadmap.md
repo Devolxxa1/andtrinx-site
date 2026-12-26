@@ -66,7 +66,7 @@ Notes:
 | Burn Tracer — `audit_burns` | 6 claims; full-history reconstruction of supply sent to `0x0` / `0xdead`, reconciled with live `balanceOf()`; live Traces in `traces/` |
 | Trace format + attestation | `planned / attempted / confirmed / failed / unverifiable`; Ed25519 signature over SHA-256 of canonical JSON; `verify-trace` detects tampering; canonical ecosystem status mapping in `PROOF_STATUS` (`src/tracer/trace.mjs`) |
 | Interfaces | CLI (`inspect`, `burns`, `verify`, `verify-trace`), MCP server (3 tools), web demo (three tools + saved results, light + dark theme, zero dependencies): local mode and a limited public-demo mode (`npm run web:public`) with deploy files `render.yaml` + `Dockerfile` — **live on Render (free plan)** at <https://andtrinx-tracer-demo.onrender.com> since 26 Dec 2026 |
-| Tests | 87 offline unit tests (`npm test`, including `test/web-server.test.mjs`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`), headless-browser UI check |
+| Tests | 88 offline unit tests (`npm test`, including `test/web-server.test.mjs`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`), headless-browser UI check |
 | Shared scanner | `src/tracer/scan.mjs` — full-history `eth_getLogs` walk with adaptive splitting, caps, capped exponential retry/backoff, no splitting on rate-limit errors |
 
 ### 2.3 Not built (do not claim as existing)
@@ -341,7 +341,7 @@ paid APIs, free infrastructure preserved, limitations documented.
 
 | Date | Work | Needs |
 |---|---|---|
-| 26 Dec | Capability audit, roadmap and docs synced with code; public-demo mode + deploy files built and tested locally (87 offline tests); live smoke, MCP smoke and browser demo check green; commit everything | assistant |
+| 26 Dec | Capability audit, roadmap and docs synced with code; public-demo mode + deploy files built and tested locally (88 offline tests); live smoke, MCP smoke and browser demo check green; commit everything | assistant |
 | 27 Dec | Publish repo on GitHub (clean history, MIT licence, README); deploy the web demo on a free host (Render Blueprint `render.yaml` or `Dockerfile`) and confirm it works from another network | user accounts (GitHub, host); assistant supports deploy |
 | 28 Dec | Generate a stable signing key; register it / the agent on ERC-8004 testnet (46630); record the real identity or state clearly that it is not registered | user wallet + a little testnet ETH |
 | 29 Dec | Run Tracer + Burn Tracer on 3–5 real Robinhood Chain tokens (include at least one `failed` and one `unverifiable` example); save Traces; draft short "how to verify a Trace" post | assistant runs, user posts |

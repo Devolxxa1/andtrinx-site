@@ -115,7 +115,12 @@ $env:DEMO_MODE='public'; $env:PORT='8787'; $env:HEAVY_PER_IP='3'; node src/web-s
 For a quick public URL from a laptop, any HTTPS tunnel to port 8787 works (`TRUST_PROXY=1` if the tunnel
 forwards the client IP). Tunnels are fine for testing, not for a link you post permanently.
 
-### Option D — Hugging Face Spaces mirror (for networks that block `*.onrender.com`)
+### Option D — Hugging Face Spaces mirror (parked: not free since 2026)
+
+> **Update (26 Dec 2026):** Hugging Face now requires a paid plan (PRO, $9/month) to create a
+> **Gradio or Docker Space**; free personal accounts can only create **Static HTML** Spaces (plus up
+> to two Gradio ZeroGPU Spaces). The `hf-space` branch below is ready but cannot be deployed on the
+> $0 budget. Kept for reference only — use **Option E** instead.
 
 **Observed 26 Dec 2026:** the owner's network couldn't open <https://andtrinx-tracer-demo.onrender.com>
 at all ("connection timed out"), while the service was healthy from outside (relays got `200` from
@@ -150,6 +155,35 @@ and a Space-card `README.md` with front matter (`sdk: docker`, `app_port: 8787`)
 5. If the Space URL becomes the public link, update the X post URL, README and this doc. Keep the Render
    URL as the origin or retire it — don't list two "official" demos with different limits.
 
+### Option E — Cloudflare Worker front door (free, no card — the route that loads on blocked networks)
+
+`deploy/cloudflare-worker.js` is a single-file Cloudflare Worker that forwards every request to
+<https://andtrinx-tracer-demo.onrender.com> and gives the demo a free `*.workers.dev` address on
+Cloudflare's edge — reachable from the owner's network, where Render's `216.24.57.x` IPs are dropped.
+Free plan: 100,000 requests/day, no card. The Render origin stays as-is (it works for everyone else);
+the Worker is the link you share.
+
+1. Create a free account at <https://dash.cloudflare.com/sign-up> (no card needed).
+2. **Workers & Pages → Create → Worker** (the "Hello World" starter) → name it `andtrinx-tracer-demo`
+   → **Deploy**. Note the `*.workers.dev` subdomain Cloudflare gives your account.
+3. **Edit code** → replace everything with the contents of `deploy/cloudflare-worker.js` → **Deploy**.
+4. URL: `https://andtrinx-tracer-demo.<your-subdomain>.workers.dev`. Check `/api/health` →
+   `"ok": true, "mode": "public"`.
+5. The Worker forwards the visitor's real IP in `X-Andtrinx-Visitor-IP`. The server trusts that
+   header only when `TRUST_PROXY=1` and only if it parses as an IP, so per-visitor quotas still work
+   behind the Worker even though Render then sees the Worker's IP. **This needs the server commit
+   "Read forwarded visitor IP in front-proxy mode" (on `main` after 26 Dec 2026) to be live on
+   Render** — verify with `/api/usage` from two devices, or click **Manual Deploy** in Render.
+6. Limits are unchanged: 3 live scans / visitor / 15 min, 20 verifications / visitor / 15 min, 200
+   live scans / UTC day, one scan at a time (queue 6). Without the header the server falls back to the
+   first `X-Forwarded-For` hop. A direct visitor to the Render URL can send the header too, so the
+   per-visitor cap is best-effort; the daily cap is global.
+7. The Render origin still sleeps when idle: the first load after a quiet period can take 30–60 s
+   (Render shows "Application loading"; reload). The Worker itself has no cold start.
+8. Cloudflare free plan limits for a Worker: 100,000 requests/day, 10 ms CPU per request — proxying
+   uses almost no CPU. If the Worker URL becomes the public link, update the X post URL, README and
+   this doc.
+
 ---
 
 ## 4. Environment variables
@@ -158,7 +192,7 @@ and a Space-card `README.md` with front matter (`sdk: docker`, `app_port: 8787`)
 |---|---|---|
 | `DEMO_MODE` | `local` (or `public` in the Docker image) | `public` enables the limits below; `--public` does the same |
 | `HOST` / `PORT` | `0.0.0.0` / `8787` in public mode; `127.0.0.1` / `8787` locally | Bind address (hosts usually set `PORT`) |
-| `TRUST_PROXY` | off | `1` = take the first `X-Forwarded-For` hop as the visitor IP (behind a host/proxy) |
+| `TRUST_PROXY` | off | `1` = trust proxy headers for the visitor IP: a valid `X-Andtrinx-Visitor-IP` (sent by the Cloudflare Worker front door) wins, then the first `X-Forwarded-For` hop |
 | `HEAVY_PER_IP` | `3` | Live scans per visitor per window; `0` disables this cap |
 | `HEAVY_WINDOW_MIN` | `15` | Window length in minutes |
 | `VERIFY_PER_IP` | `20` | Payment verifications per visitor per window; `0` disables this cap |
@@ -177,11 +211,12 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
 
 ## 5. What was verified (25 Dec 2026)
 
-- `npm test`: **87 offline tests pass**, including `test/web-server.test.mjs` (10 tests): config parsing,
+- `npm test`: **88 offline tests pass**, including `test/web-server.test.mjs` (11 tests): config parsing,
   page/health/validation/caching in local mode, per-visitor limit + `Retry-After` + quota on cache hits,
   shared in-flight scans, serial queue + full-queue `503` with refund, queue-wait timeout refund, daily cap
-  across visitors with `X-Forwarded-For` and UTC-midnight reset, allowlist, verification limit + cache, and
-  real saved Traces served unchanged with valid attestations.
+  across visitors with `X-Forwarded-For` and UTC-midnight reset, per-visitor buckets via the front-proxy
+  `X-Andtrinx-Visitor-IP` header (valid IP only, malformed falls back to `X-Forwarded-For`), allowlist,
+  verification limit + cache, and real saved Traces served unchanged with valid attestations.
 - Headless-browser check of the public-mode page: banner shows "3 of 3 live scans left for you", six saved
   results render, clicking "MEMORIA — burn audit" shows the saved note + 6 confirmed claims, the
   "native ETH sample" button fills the verify form, no console errors.
@@ -231,6 +266,20 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
 - **Not done / optional:** custom domain, stable signing key (`ANDRINX_TRACE_PRIVATE_KEY`), token allowlist,
   analytics. (The temporary tunnel to the dev machine is only for private testing and must never be posted
   to X.)
+- **Reachability finding (26 Dec 2026, ~08:24 UTC):** the owner's network cannot open the Render URL at all —
+  `andtrinx-tracer-demo.onrender.com` → `216.24.57.16` / `216.24.57.18`, TCP/TLS times out; `*.vercel.app`
+  also times out there; `render.com`, `github.com`, `huggingface.co` / `*.hf.space` and Cloudflare
+  `*.pages.dev` load. Two external relays still answered `/api/health` `200` in the same minutes, so the
+  Render service itself is healthy; the block is on Render's serving IPs. A tunnelmole quick tunnel to the
+  local public-mode server (200, 360,275-byte root, Chrome rendered the landing page) is only a stopgap.
+  Hugging Face was evaluated as a mirror but its Docker Spaces now require PRO ($9/mo), so it is parked
+  (Option D). **Chosen fix: Option E**, a free Cloudflare Worker front door (`deploy/cloudflare-worker.js`).
+  The Worker logic was exercised locally against an echo origin and the local public-mode server: GET `/`,
+  `/api/health`, `/api/samples`, `/api/usage`, POST `/api/verify` with JSON body, 400 validation paths, and
+  the forwarded `X-Andtrinx-Visitor-IP` header (spoofed incoming value overwritten). The server's handling of
+  that header is covered by the new unit test (`npm test` → 88 pass). **Not yet live:** the Worker must be
+  created/deployed from the owner's Cloudflare account (Option E steps), then the URL is verified from the
+  blocked network and the README/X post are updated to it.
 
 ---
 
