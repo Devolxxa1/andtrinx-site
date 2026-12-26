@@ -9,7 +9,7 @@ Andtrinx is a verification-first ecosystem: specialised agents investigating tok
 
 Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. **Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-> **Live demo (26 Dec 2026):** **[andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com)** — free Render instance, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–60 s to wake.
+> **Live demo (26 Dec 2026):** **[andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com)** — free Render instance, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–60 s to wake. If `*.onrender.com` is blocked on your network, a **Hugging Face Spaces mirror** is on the `hf-space` branch — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option D.
 > **Source code:** public at **[github.com/Devolxxa1/andtrinx-tracer](https://github.com/Devolxxa1/andtrinx-tracer)** (pushed 25 Dec 2026). Deploy notes and the completed go-live checks: [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md).
 
 > **Status: 25 December 2026 — working code, not a token launch.**

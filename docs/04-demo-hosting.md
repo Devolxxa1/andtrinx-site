@@ -115,6 +115,41 @@ $env:DEMO_MODE='public'; $env:PORT='8787'; $env:HEAVY_PER_IP='3'; node src/web-s
 For a quick public URL from a laptop, any HTTPS tunnel to port 8787 works (`TRUST_PROXY=1` if the tunnel
 forwards the client IP). Tunnels are fine for testing, not for a link you post permanently.
 
+### Option D — Hugging Face Spaces mirror (for networks that block `*.onrender.com`)
+
+**Observed 26 Dec 2026:** the owner's network couldn't open <https://andtrinx-tracer-demo.onrender.com>
+at all ("connection timed out"), while the service was healthy from outside (relays got `200` from
+`/api/health` within the same minutes). Diagnosis from that PC: the hostname resolves to
+`216.24.57.16` / `216.24.57.18` (Render's Cloudflare-fronted edge) and TCP/TLS to those IPs times out;
+`render.com` (the dashboard), `github.com`, `huggingface.co` and `*.hf.space` all load. So the Render
+service is fine — that network drops Render's serving IPs (Vercel's `*.vercel.app` also timed out there).
+A tunnel is only a stopgap (PC must stay on, URL changes). The durable fix for such networks is a
+second free host on a domain they can reach.
+
+**Ready branch:** `hf-space` (pushed to GitHub, `31522b2`) contains only the files a Docker Space
+needs — `src/`, `web/`, `traces/`, `package.json`, `LICENSE`, the `Dockerfile` with `ENV TRUST_PROXY=1`,
+and a Space-card `README.md` with front matter (`sdk: docker`, `app_port: 8787`). `main` is untouched.
+
+1. On [Hugging Face](https://huggingface.co): sign in (GitHub sign-in works) → **New → Space**; name it
+   `andtrinx-tracer-demo`, SDK **Docker**, hardware **CPU basic · Free**, visibility **Public**.
+   Make a **Write** token at <https://huggingface.co/settings/tokens>.
+2. From this repo (the `hf-space` branch exists locally; refresh it with `git fetch origin hf-space:hf-space`
+   if needed):
+   ```bash
+   git push https://huggingface.co/spaces/<hf-username>/andtrinx-tracer-demo hf-space:main
+   ```
+   Use the HF username and the Write token as the password. (Or upload the branch contents through the
+   Space's **Files → Upload files** page.)
+3. The Space builds the `Dockerfile` and serves on `app_port` 8787. Its URL is
+   `https://<hf-username>-andtrinx-tracer-demo.hf.space` (lowercase, dashes). Check
+   `/api/health` → `"ok": true, "mode": "public"`, then the page, a saved result, one live scan and one
+   verification from the blocked network.
+4. Limits are the same public-mode limits. Free CPU Spaces sleep after 48 h without visitors; the first
+   load can take 30–60 s to wake. `TRUST_PROXY=1` assumes HF's proxy sets `X-Forwarded-For` (verify the
+   quota moves per visitor with `/api/usage`).
+5. If the Space URL becomes the public link, update the X post URL, README and this doc. Keep the Render
+   URL as the origin or retire it — don't list two "official" demos with different limits.
+
 ---
 
 ## 4. Environment variables
