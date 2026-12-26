@@ -1,9 +1,9 @@
 # Public demo — limits, hosting and go-live checklist
 
-Status: **public-demo mode is built and tested locally (25 Dec 2026); source is pushed to GitHub; nothing is
-permanently hosted yet.** Deploying needs a free Render account to apply `render.yaml` (see §3 Option A and
-`docs/03-roadmap.md` §7). Until the health check passes on the host, do not link to it or say "hosted demo is
-live". The public repo is <https://github.com/Devolxxa1/andtrinx-tracer>.
+Status: **live on Render (free plan) as of 26 Dec 2026 — <https://andtrinx-tracer-demo.onrender.com>.**
+Go-live checklist §6 steps 1–5 passed (evidence in §5); the with-link X post is cleared once the owner has
+opened the page himself. Public repo: <https://github.com/Devolxxa1/andtrinx-tracer>. The free instance sleeps
+when idle, so the first load after a quiet period can take 30–60 s to wake.
 
 The demo is the same zero-dependency Node server (`src/web-server.mjs`) that powers `npm run web`, started in
 **public mode**. It serves the same single-page site (`web/index.html`: three tools, saved results, light + dark
@@ -71,7 +71,8 @@ fixed sample ids.
 
 ### Option A — Render Blueprint (recommended free route)
 
-`render.yaml` in the repo root defines a free web service with public mode and the default limits.
+`render.yaml` in the repo root defines a free web service with public mode and the default limits. **Done:
+deployed 26 Dec 2026 as `andtrinx-tracer-demo` → <https://andtrinx-tracer-demo.onrender.com>.**
 
 1. Source is public at <https://github.com/Devolxxa1/andtrinx-tracer>; `main` tracks `origin/main` and `git status`
    is clean. (For a fresh copy: create an empty public repo, `git remote add origin <url>`, `git push -u origin main`.
@@ -79,12 +80,12 @@ fixed sample ids.
 2. On [Render](https://render.com): **New → Blueprint**, pick `Devolxxa1/andtrinx-tracer`, apply (or open
    <https://render.com/deploy?repo=https://github.com/Devolxxa1/andtrinx-tracer> while signed in). Render runs
    `node src/web-server.mjs` with `DEMO_MODE=public`, `TRUST_PROXY=1`, and its own `PORT`; the blueprint name is
-   `andtrinx-tracer-demo`.
-3. When the deploy is green, open `https://<service>.onrender.com/api/health` → `"ok": true, "mode": "public"`.
-4. **Free instances sleep after inactivity**; the first request after a pause can take 30–60 s to wake.
-   The page will load after the cold start; scans then behave normally. Say "free demo, may be slow to wake"
-   rather than hiding it.
-5. Custom domain: add it in Render → Settings → Custom Domain and point a CNAME. No domain is required.
+   `andtrinx-tracer-demo`. Re-applying the blueprint after repo changes redeploys automatically on push to `main`.
+3. Health check: <https://andtrinx-tracer-demo.onrender.com/api/health> → `"ok": true, "mode": "public"`.
+4. **Free instances sleep after inactivity**; the first request after a pause can take 30–60 s to wake (the
+   first cold hit returns Render's "Application loading" page, then the app answers). Say "free demo, may be
+   slow to wake" rather than hiding it.
+5. Custom domain: add it in Render → Settings → Custom Domain and point a CNAME. No domain is required yet.
 
 `render.yaml` has commented slots for `DEMO_ALLOWED_TOKENS` and `ANDRINX_TRACE_PRIVATE_KEY` (set secrets in
 the dashboard, not in the file).
@@ -159,31 +160,63 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
   (below 1280 px the header hides the status pill first; below 1120 px it hides the centre nav). Contrast of
   the light theme's small labels was checked against white/paper backgrounds (saved dates, footer meta, dim
   text ≥ 4.5:1); automated 5/5 theme checks, header 11/11 widths, narrow-mobile 8/8 checks.
-- GitHub push done (25 Dec 2026, 16:50 UTC): public repo `Devolxxa1/andtrinx-tracer`, branch `main` at
-  `55102a2` ("Add light/dark theme toggle to Tracer demo UI"), 68 tracked files. Verified via GitHub API and
-  `git ls-remote`; no remote-tracking difference (`main...origin/main`).
-- **Not done yet:** Render host deploy, HTTPS URL, custom domain. See §6. (The temporary tunnel to the dev
-  machine is only for private testing and must never be posted to X.)
+- GitHub push done (25 Dec 2026, 16:50 UTC): public repo `Devolxxa1/andtrinx-tracer`, branch `main`, 68
+  tracked files; verified via GitHub API and `git ls-remote` (`main...origin/main`).
+- **Production deploy (26 Dec 2026):** Render Blueprint `andtrinx-tracer-demo` is live at
+  <https://andtrinx-tracer-demo.onrender.com>. The first external hit returned Render's `503`
+  "Application loading" page while the free instance woke; `/api/health` then returned `200` →
+  `{"ok":true,"service":"andtrinx-tracer","version":"0.1.0","mode":"public"}`.
+- **Production page:** `/` serves the theme-toggle build — full light-theme CSS, inline pre-paint theme
+  script, the theme button, six saved-result cards, no external images or scripts. A full-page render shows
+  the dark default landing layout and the live banner ("3 of 3 live scans left for you · 199 of 200 live scans
+  left today").
+- **Production limits (`/api/usage`):** public mode; 3 live scans per visitor per 15 min, 20 verifications per
+  visitor per 15 min, 200 live scans per UTC day, one scan at a time, queue 6, cache 600 s, no token allowlist.
+  The tests below moved the global counter 200 → 196 (4 live scans); the refused 4th request in the limit test
+  did not consume a unit.
+- **Saved result (production):** `/api/samples/memoria-burns` returned trace `251d2ee2-…` — 6 confirmed /
+  0 failed / 0 unverifiable, Ed25519 signature (88 base64 chars).
+- **Live inspect (production):** MEMORIA `inspect` returned trace `46c049bc-ba76-406b-a5cf-ab8622320dc6` in
+  **9.6 s** — 4 confirmed / 0 failed / 2 unverifiable. `ownership_renounced` was `unverifiable` (`owner()`
+  reverted); `lp_locked_pons` was `unverifiable` because GeckoTerminal answered HTTP 429 while DexScreener
+  answered, so liquidity was reported from DexScreener only and the Pons lock check stayed `unverifiable`.
+  The missing-source rule held in production.
+- **Payment verification (production):** the native ETH sample (`0xecaf9ed2…`, recipient `0x1cbaf24d…`, min
+  0.05 ETH) returned `200`, trace `5ebf2ab6-9502-401a-8f27-5d73885e1838` — 4 confirmed / 0 failed /
+  0 unverifiable, Ed25519 attested.
+- **Refusal path (production):** from one visitor bucket (same relay IP), three uncached live `inspect` scans
+  succeeded in 2.1–3.6 s each (Pons launch locker, Pons v2 launch factory, Uniswap v4 PoolManager addresses);
+  quota went 3 → 2 → 1 → 0 and daily went 199 → 196. The 4th inspect returned **HTTP 429**,
+  `Retry-After: 858`, body `{"error":"Public demo limit: 3 live scans per visitor every 15 minutes. Try again
+  in about 15 min — saved results are free and unlimited.","retryAfterSeconds":858}`, and left the daily
+  counter unchanged. That bucket still had 19 of 20 verifications left after the one payment check.
+- These production checks used external HTTP relays (a reader and a CORS relay) because the dev PC's network
+  could not open `*.onrender.com` directly; the relays only forwarded the public requests. The owner should
+  still open the page on his own phone once before posting.
+- **Not done / optional:** custom domain, stable signing key (`ANDRINX_TRACE_PRIVATE_KEY`), token allowlist,
+  analytics. (The temporary tunnel to the dev machine is only for private testing and must never be posted
+  to X.)
 
 ---
 
-## 6. Go-live checklist (do in order)
+## 6. Go-live checklist — passed 26 Dec 2026
 
-1. Push the repo to GitHub (public). **No secrets in the repo**: `.env` is ignored, keys go in host env vars.
-2. Deploy with `render.yaml` (or the Docker image) and wait for green.
-3. Open `https://<host>/api/health` → `"ok": true`, `"mode": "public"`; open `https://<host>/api/usage` →
-   limits match the banner text.
-4. From a phone on another network: load the page, run **one** live inspect, load a **saved** result, run
-   **one** payment verification. Confirm the banner updates and the saved note appears.
-5. Check the refusal paths once: the 4th live scan in 15 minutes should show the friendly limit message, not
-   an error page.
-6. Only now: mention the demo in an X post, with the link. Until then, keep saying "public demo planned for
-   the 2 Jan reveal".
-7. Optional: add the custom domain, set `DEMO_ALLOWED_TOKENS` if the RPC is struggling, and set a stable
-   signing key so live Traces share one signer fingerprint.
+1. **Done (25 Dec 2026):** repo is public at <https://github.com/Devolxxa1/andtrinx-tracer>; no `.env` or key
+   file is tracked.
+2. **Done (26 Dec 2026):** deployed with `render.yaml` as `andtrinx-tracer-demo` on the free plan.
+3. **Done:** `/api/health` → `"ok": true, "mode": "public"`; `/api/usage` → limits match the banner.
+4. **Done via external network (owner still to eyeball it on his phone once):** one live inspect, one saved
+   result, one payment verification; quotas moved correctly (details in §5).
+5. **Done:** the 4th live scan in 15 minutes returned HTTP 429 with the friendly limit message, not a crash
+   or an error page.
+6. **Cleared, not posted yet:** the with-link X post (`brand/x-feedback-post.md` §1b) can now use
+   <https://andtrinx-tracer-demo.onrender.com> once the owner has opened the page himself. Keep "limited
+   public demo", "free instance may take 30–60 s to wake", no ticker, no contract, no token date.
+7. **Optional, not done:** custom domain in Render → Settings → Custom Domain; `DEMO_ALLOWED_TOKENS` if the
+   RPC struggles; stable `ANDRINX_TRACE_PRIVATE_KEY` so live Traces share one signer fingerprint.
 
-**Never claim:** "audited", "live users", "SLA", "unlimited", or that the hosted demo is running before
-step 3 passes. The demo is read-only, free and limited — say so plainly.
+**Never claim:** "audited", "live users", "SLA", "unlimited", or "always instant". The demo is read-only, free
+and limited — say so plainly.
 
 ---
 

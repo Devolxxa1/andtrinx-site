@@ -1,4 +1,4 @@
-# Andtrinx — next X post: "Your remarks on Tracer" (drafted 25 Dec 2026)
+# Andtrinx — next X post: "Your remarks on Tracer" (drafted 25 Dec 2026; demo LIVE 26 Dec 2026)
 
 > Follow-up to the "What Tracer Actually Does" thread (`brand/x-tracer-thread.md`). One main post that
 > invites people to drop remarks/feedback on Tracer, plus two optional replies describing what feedback is
@@ -7,11 +7,11 @@
 
 **Two versions of the main post:**
 
-- **Linkless main (266 chars)** — postable **now**, before the site is live. No link, nothing to be stale.
-- **With-link main (260 chars with the URL counted as 23)** — post **only after** the public demo URL is
-  actually live and passes the go-live checklist (`docs/04-demo-hosting.md` §6 steps 3–5). Replace
-  `https://<your-demo-host>` with the real URL. X counts any URL as 23 characters no matter how long it is,
-  but check the counter is green before posting.
+- **Linkless main (266 chars)** — postable any time; no link, nothing to go stale.
+- **With-link main (260 X chars with the URL counted as 23; 278 raw)** — **now cleared to post**, after you
+  have opened the live demo yourself once. Live URL: **https://andtrinx-tracer-demo.onrender.com**
+  (go-live checks passed 26 Dec 2026 — `docs/04-demo-hosting.md` §5–§6). X counts any URL as 23 characters
+  no matter how long it is, but check the counter is green before posting.
 
 No ticker, no contract address, no price/buy talk, no token date, no "earn rewards"/points, no promised
 features, no fake stats — in the post, the replies, or any answer to comments. The token order stays
@@ -30,22 +30,24 @@ from `brand/x-tracer-thread.md` §2 — but it is not required, and the post wor
 
 ---
 
-## 1b. MAIN POST — with-link version (260 chars incl. 23-char URL) — ONLY once the demo is live
+## 1b. MAIN POST — with-link version (260 X chars / 278 raw) — DEMO LIVE, postable
 
 > Tracer runs today on Robinhood Chain: burn audit, holder distribution, Pons LP lock, owner check, liquidity, payment verification.
 >
-> Limited public demo, no wallet: https://<your-demo-host>
+> Limited public demo, no wallet: https://andtrinx-tracer-demo.onrender.com
 >
 > What would you check first? What claim do you see that nobody verifies?
 
-- Replace `https://<your-demo-host>` with the **live** URL (for example the Render `onrender.com` URL or the
-  custom domain). If the URL is longer, X still counts it as 23 — but paste it and confirm the counter.
-- Only post this version after: (1) `https://<host>/api/health` returns `"ok": true, "mode": "public"`,
-  (2) you loaded the page yourself and ran a saved result + one live check, and (3) the link comes from the
-  project account, not a third party. Until then, post the linkless version.
-- "Limited public demo" is deliberate: live scans are capped per visitor, one scan runs at a time, and there
-  is a daily cap; saved results are unlimited. Do not call it "unlimited", "free forever" or "no limits".
-- "No wallet" is accurate: read-only, no wallet connection, no API key.
+- The URL is live (checked 26 Dec 2026: `/api/health` → `"ok": true, "mode": "public"`; saved result, live
+  inspect, payment verification and the 4th-scan refusal are recorded in `docs/04-demo-hosting.md` §5). If the
+  host or custom domain changes, update the post and re-check the counter.
+- **Free Render instance:** it sleeps when idle, so the first load after a quiet period can take 30–60 s to
+  wake. If someone replies "it doesn't load", tell them to give it a minute and retry.
+- Only post after **you** have opened the page yourself and run a saved result + one live check. The link must
+  come from the project account, not a third party.
+- "Limited public demo" is deliberate: 3 live scans per visitor per 15 min, one scan runs at a time, 200 live
+  scans per UTC day; saved results are unlimited. Do not call it "unlimited", "free forever" or "no limits".
+- "No wallet" is accurate: read-only, no wallet connection, no API key. No ticker, no contract, no token date.
 
 ---
 
@@ -126,11 +128,10 @@ to the replies.
 ## 5. Short replies for common questions (optional, only if asked)
 
 - **"Where can I try it?"**
-  - Before the site is live: "Tracer v0.1 runs today through the CLI, MCP server and local web demo. The
-    public demo + repo are planned for the 2 Jan reveal — we'll share the link when it's actually up."
-  - Once live: "It's here (read-only, no wallet): <live URL>. Live scans are limited per visitor, one at a
-    time; saved results load instantly."
-  - Never paste a URL that isn't live yet. Never claim a GitHub repo is public until it is.
+  - Live: "It's here (read-only, no wallet): https://andtrinx-tracer-demo.onrender.com — free instance, so
+    the first load may take 30–60 s to wake. Live scans are limited per visitor, one at a time; saved results
+    load instantly. Code: https://github.com/Devolxxa1/andtrinx-tracer"
+  - Never paste the old temporary tunnel URL; never claim a host or domain that isn't live.
 - **"When token?"** → "Order: Tracer first, then the ANDTRINX token, then more agents. No date, no ticker,
   no contract until contracts, legal, liquidity and security are ready. We'll only announce with a real
   contract."
@@ -146,10 +147,10 @@ to the replies.
 
 ## 6. Posting checklist
 
-1. Pick ONE main post: linkless (post now) or with-link (only after the demo is verified live and the URL
-   is copied from the address bar of your own working check).
+1. Pick ONE main post: linkless (266 chars) or with-link (278 raw / 260 X chars with
+   `https://andtrinx-tracer-demo.onrender.com`) — open the live page yourself once first, then post one.
 2. Paste as a new post (not a reply to the old thread). Confirm the X counter is green: 266 for linkless,
-   ~260 for with-link with a 23-char-counted URL.
+   278 raw for with-link (X may show 260 once it counts the URL as 23).
 3. Optional: reply with 1/ (254 chars), then 2/ (196 chars). Confirm counters.
 4. No images required. No ticker/CA/date/price in any reply.
 5. Save the post URL. Check replies over the next days; answer with Traces/evidence, and log real remarks

@@ -65,7 +65,7 @@ Notes:
 | Tracer v0.1 — `verify_transfer` | Native ETH and ERC-20 payment/burn verification; live Traces in `traces/` |
 | Burn Tracer — `audit_burns` | 6 claims; full-history reconstruction of supply sent to `0x0` / `0xdead`, reconciled with live `balanceOf()`; live Traces in `traces/` |
 | Trace format + attestation | `planned / attempted / confirmed / failed / unverifiable`; Ed25519 signature over SHA-256 of canonical JSON; `verify-trace` detects tampering; canonical ecosystem status mapping in `PROOF_STATUS` (`src/tracer/trace.mjs`) |
-| Interfaces | CLI (`inspect`, `burns`, `verify`, `verify-trace`), MCP server (3 tools), web demo (3 tabs + saved results, zero dependencies): local mode and a limited public-demo mode (`npm run web:public`) with deploy files `render.yaml` + `Dockerfile` — tested locally, **not hosted yet** |
+| Interfaces | CLI (`inspect`, `burns`, `verify`, `verify-trace`), MCP server (3 tools), web demo (three tools + saved results, light + dark theme, zero dependencies): local mode and a limited public-demo mode (`npm run web:public`) with deploy files `render.yaml` + `Dockerfile` — **live on Render (free plan)** at <https://andtrinx-tracer-demo.onrender.com> since 26 Dec 2026 |
 | Tests | 87 offline unit tests (`npm test`, including `test/web-server.test.mjs`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`), headless-browser UI check |
 | Shared scanner | `src/tracer/scan.mjs` — full-history `eth_getLogs` walk with adaptive splitting, caps, capped exponential retry/backoff, no splitting on rate-limit errors |
 
@@ -77,9 +77,9 @@ Notes:
   hosted API, SLA.
 - Stable public signing identity / ERC-8004 on-chain identity for any signing key (ephemeral self-signed
   keys are the default).
-- Deployed public demo URL / hosting / domain, public GitHub repo, X account assets beyond the local brand
-  kit. (The public-demo server mode, limits and deploy files exist and are tested locally; nothing is
-  deployed. Guide: `docs/04-demo-hosting.md`.)
+- Custom domain, stable public signer, X account assets beyond the local brand kit. (The public demo is live
+  on a free Render instance at <https://andtrinx-tracer-demo.onrender.com>; the source repo is public at
+  <https://github.com/Devolxxa1/andtrinx-tracer>. Go-live checks and limits: `docs/04-demo-hosting.md`.)
 - Token contract, supply/treasury design, liquidity, presale, airdrop, points, legal review, audit —
   **nothing deployed**.
 
