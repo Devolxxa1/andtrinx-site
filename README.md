@@ -9,7 +9,7 @@ Andtrinx is a verification-first ecosystem: specialised agents investigating tok
 
 Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. **Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-> **Live demo (26 Dec 2026):** **[andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com)** — free Render origin, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–60 s to wake. **If `*.onrender.com` is blocked on your network (it is on the owner's), use the free Cloudflare Worker front door** — `deploy/cloudflare-worker.js`, steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option E.
+> **Live demo (26 Dec 2026):** **[andtrinx-tracer.devolxxa1.workers.dev](https://andtrinx-tracer.devolxxa1.workers.dev)** — free Cloudflare Worker front door to a free Render origin, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–90 s to wake. Use this link: direct `*.onrender.com` is blocked on some networks (including the owner's). The origin is [andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com); Worker code `deploy/cloudflare-worker.js`, steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option E.
 > **Source code:** public at **[github.com/Devolxxa1/andtrinx-tracer](https://github.com/Devolxxa1/andtrinx-tracer)** (pushed 25 Dec 2026). Deploy notes and the completed go-live checks: [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md).
 
 > **Status: 25 December 2026 — working code, not a token launch.**
@@ -30,11 +30,11 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | CLI | **Working** | `inspect`, `burns`, `verify`, `verify-trace` |
 | MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all three tools |
 | Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three tools + saved results, light + dark theme, no scan limits) |
-| Public demo mode | **Live on Render (free plan)** | <https://andtrinx-tracer-demo.onrender.com> — `DEMO_MODE=public`: 3 live scans per visitor / 15 min, 20 payment checks per visitor / 15 min, one scan at a time (queue 6), 200 live scans per UTC day, 10-min cache, saved results unlimited. Deploy files `render.yaml` + `Dockerfile`; guide in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) |
+| Public demo mode | **Live (Cloudflare Worker → Render origin)** | <https://andtrinx-tracer.devolxxa1.workers.dev> — `DEMO_MODE=public`: 3 live scans per visitor / 15 min, 20 payment checks per visitor / 15 min, one scan at a time (queue 6), 200 live scans per UTC day, 10-min cache, saved results unlimited. The free Cloudflare Worker (`deploy/cloudflare-worker.js`) fronts the free Render origin (<https://andtrinx-tracer-demo.onrender.com>); deploy files `render.yaml` + `Dockerfile`; guide in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) |
 | Offline tests | **Passing** | `npm test` — 88 tests, ~0.7s, no network |
 | Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits) |
 | MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client calls all three tools; same rate-limit retry) |
-| Public demo URL / website / domain | **Live on Render** | <https://andtrinx-tracer-demo.onrender.com> (free instance, sleeps when idle — 30–60 s cold start; no custom domain yet). Go-live checks passed 26 Dec 2026 (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §5–§6) |
+| Public demo URL / website / domain | **Live** | <https://andtrinx-tracer.devolxxa1.workers.dev> (free Cloudflare Worker front door → free Render origin, which sleeps when idle — 30–90 s cold start; no custom domain yet). Go-live checks passed 26 Dec 2026; Worker verified 26 Dec 2026 (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §5–§6) |
 | ERC-8004 on-chain identity | Not registered | Next step on Robinhood Chain testnet (46630) |
 | Future agents (Liquidity Watch, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) | **Planned — not built** | No code. Tracer v0.1 already has one-shot `liquidity_present`, `lp_locked_pons` (Pons only) and top-10 holder concentration claims. See [`docs/03-roadmap.md`](docs/03-roadmap.md) §3 |
 | `$ANDRX` token / contracts | **Not deployed** | Planned after Tracer, before the specialised agents; no date promise. No presale, no airdrop, no points |
@@ -141,8 +141,9 @@ readable message and `Retry-After`. `DEMO_ALLOWED_TOKENS` optionally restricts l
 `TRUST_PROXY=1` uses `X-Forwarded-For` behind a host/proxy. Deploy files: `render.yaml` (Render Blueprint) and
 `Dockerfile` (any container host). Full limits, variables, deploy steps and go-live checklist:
 [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md). **The public demo is live** at
-<https://andtrinx-tracer-demo.onrender.com>; the free instance sleeps when idle, so the first load can take
-30–60 s to wake. There is no custom domain yet.
+<https://andtrinx-tracer.devolxxa1.workers.dev> (Cloudflare Worker front door); the free Render origin
+<https://andtrinx-tracer-demo.onrender.com> sleeps when idle, so the first load can take 30–90 s to wake.
+There is no custom domain yet.
 
 Completed inspections and burn audits are cached in memory (30 s locally, 10 min in public mode; burn audits
 keyed by address + threshold; concurrent requests share one scan). `PORT` / `HOST` change the bind address

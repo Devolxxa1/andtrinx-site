@@ -1,9 +1,11 @@
 # Public demo — limits, hosting and go-live checklist
 
-Status: **live on Render (free plan) as of 26 Dec 2026 — <https://andtrinx-tracer-demo.onrender.com>.**
-Go-live checklist §6 steps 1–5 passed (evidence in §5); the with-link X post is cleared once the owner has
-opened the page himself. Public repo: <https://github.com/Devolxxa1/andtrinx-tracer>. The free instance sleeps
-when idle, so the first load after a quiet period can take 30–60 s to wake.
+Status: **live as of 26 Dec 2026 — public link <https://andtrinx-tracer.devolxxa1.workers.dev>**, a free
+Cloudflare Worker front door (`deploy/cloudflare-worker.js`) in front of the free Render origin
+<https://andtrinx-tracer-demo.onrender.com> (direct `*.onrender.com` is blocked on the owner's network).
+Go-live checklist §6 passed (evidence in §5); the with-link X post is cleared once the owner has opened the
+Worker page himself. Public repo: <https://github.com/Devolxxa1/andtrinx-tracer>. The free origin sleeps
+when idle, so the first load after a quiet period can take 30–90 s to wake.
 
 The demo is the same zero-dependency Node server (`src/web-server.mjs`) that powers `npm run web`, started in
 **public mode**. It serves the same single-page site (`web/index.html`: three tools, saved results, light + dark
@@ -163,26 +165,33 @@ Cloudflare's edge — reachable from the owner's network, where Render's `216.24
 Free plan: 100,000 requests/day, no card. The Render origin stays as-is (it works for everyone else);
 the Worker is the link you share.
 
+**Deployed 26 Dec 2026:** worker `andtrinx-tracer` on Cloudflare subdomain `devolxxa1` →
+**<https://andtrinx-tracer.devolxxa1.workers.dev>** (verified through the Worker from the owner's PC — §5).
+Steps as done:
+
 1. Create a free account at <https://dash.cloudflare.com/sign-up> (no card needed).
-2. **Workers & Pages → Create → Worker** (the "Hello World" starter) → name it `andtrinx-tracer-demo`
-   → **Deploy**. Note the `*.workers.dev` subdomain Cloudflare gives your account.
+2. **Workers & Pages → Create → Worker** (the "Hello World" starter) → name it `andtrinx-tracer`
+   → **Deploy**. Note the `*.workers.dev` subdomain Cloudflare gives your account (here `devolxxa1`).
 3. **Edit code** → replace everything with the contents of `deploy/cloudflare-worker.js` → **Deploy**.
-4. URL: `https://andtrinx-tracer-demo.<your-subdomain>.workers.dev`. Check `/api/health` →
+4. URL: `https://<worker-name>.<your-subdomain>.workers.dev` (here
+   <https://andtrinx-tracer.devolxxa1.workers.dev>). Check `/api/health` →
    `"ok": true, "mode": "public"`.
 5. The Worker forwards the visitor's real IP in `X-Andtrinx-Visitor-IP`. The server trusts that
    header only when `TRUST_PROXY=1` and only if it parses as an IP, so per-visitor quotas still work
-   behind the Worker even though Render then sees the Worker's IP. **This needs the server commit
-   "Read forwarded visitor IP in front-proxy mode" (on `main` after 26 Dec 2026) to be live on
-   Render** — verify with `/api/usage` from two devices, or click **Manual Deploy** in Render.
+   behind the Worker even though Render then sees the Worker's IP. The server commit
+   "Read forwarded visitor IP in front-proxy mode" is live on Render; verified 26 Dec 2026 with a
+   fresh visitor bucket through the Worker (3 live scans, then a `429` on the 4th — §5). If Render was
+   ever redeployed from older code, click **Manual Deploy** in Render.
 6. Limits are unchanged: 3 live scans / visitor / 15 min, 20 verifications / visitor / 15 min, 200
    live scans / UTC day, one scan at a time (queue 6). Without the header the server falls back to the
    first `X-Forwarded-For` hop. A direct visitor to the Render URL can send the header too, so the
    per-visitor cap is best-effort; the daily cap is global.
-7. The Render origin still sleeps when idle: the first load after a quiet period can take 30–60 s
-   (Render shows "Application loading"; reload). The Worker itself has no cold start.
+7. The Render origin still sleeps when idle: the first load after a quiet period can take 30–90 s
+   (Render shows "Application loading"; reload; one cold live scan through the Worker took ~88 s).
+   The Worker itself has no cold start.
 8. Cloudflare free plan limits for a Worker: 100,000 requests/day, 10 ms CPU per request — proxying
-   uses almost no CPU. If the Worker URL becomes the public link, update the X post URL, README and
-   this doc.
+   uses almost no CPU. The Worker URL is the public link in the X post, README and this doc; the
+   Render URL stays the origin/backup.
 
 ---
 
@@ -277,9 +286,31 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
   The Worker logic was exercised locally against an echo origin and the local public-mode server: GET `/`,
   `/api/health`, `/api/samples`, `/api/usage`, POST `/api/verify` with JSON body, 400 validation paths, and
   the forwarded `X-Andtrinx-Visitor-IP` header (spoofed incoming value overwritten). The server's handling of
-  that header is covered by the new unit test (`npm test` → 88 pass). **Not yet live:** the Worker must be
-  created/deployed from the owner's Cloudflare account (Option E steps), then the URL is verified from the
-  blocked network and the README/X post are updated to it.
+  that header is covered by the new unit test (`npm test` → 88 pass).
+- **Cloudflare Worker front door — live and verified (26 Dec 2026, ~11:04–11:20 UTC):** the owner deployed
+  the Worker from his Cloudflare account as `andtrinx-tracer` (subdomain `devolxxa1`) →
+  **<https://andtrinx-tracer.devolxxa1.workers.dev>**; DNS resolves to Cloudflare edge (`104.21.69.176`,
+  `172.67.210.253`), and the URL **loads from the owner's PC**, where direct `*.onrender.com` times out.
+  Verified directly through the Worker (no relay): `/api/health` `200` in 1.8 s → `{"ok":true,"service":
+  "andtrinx-tracer","version":"0.1.0","mode":"public"}`; `/api/usage` → limits match the banner, fresh
+  visitor bucket (3 live scans, 20 verifications), daily 200. `/` → `200`, 360,275 bytes, `text/html;
+  charset=utf-8`, `Cache-Control: no-store`: title, light-theme CSS, pre-paint theme script, theme button and
+  hero present; 0 external images/scripts; 0 replacement characters. Saved Trace `/api/samples/memoria-burns`
+  → `200` in 1.6 s, trace `251d2ee2-6145-40b1-b6c7-bc2525a2b1ab`, 6 confirmed / 0 failed / 0 unverifiable,
+  Ed25519 signature (88 chars). Live `inspect` of MEMORIA → `200` in 87.7 s (the Render origin was waking;
+  that wait is the cold start, not a Worker cold start) — trace `d18e8980-7b8c-4840-87f2-ff2412824827`,
+  5 confirmed / 0 failed / 1 unverifiable (`ownership_renounced`: `owner()` reverted), quota 3 → 2, daily
+  200 → 199. Native ETH payment sample → trace `d076d557-b3ba-4c66-9130-5378c8d90e42`, 4 confirmed /
+  0 failed / 0 unverifiable; verifications 20 → 19. Two more uncached live inspects (Pons launch locker
+  `0x2674…4952`, Pons v2 factory `0x7ed5…ec7e`) ran in 2.2–2.3 s each → 1 confirmed / 3 failed /
+  2 unverifiable, quota 2 → 1 → 0, daily 199 → 197. The 4th live scan returned **HTTP 429**, `Retry-After:
+  790`, body `{"error":"Public demo limit: 3 live scans per visitor every 15 minutes. Try again in about
+  14 min — saved results are free and unlimited.","retryAfterSeconds":790}`, daily unchanged at 197. So the
+  Worker's `X-Andtrinx-Visitor-IP` (from `CF-Connecting-IP`) buckets per visitor through the front door.
+  Headless Chrome through the Worker: theme suite passed (dark default; toggle to light saves the choice;
+  reload starts in light pre-paint; toggle back to dark; 390 px mobile light layout has no horizontal
+  overflow and the toggle stays visible next to the CTA), no external requests. The temporary tunnelmole
+  tunnel stays private and must never be posted to X.
 
 ---
 
@@ -287,16 +318,19 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
 
 1. **Done (25 Dec 2026):** repo is public at <https://github.com/Devolxxa1/andtrinx-tracer>; no `.env` or key
    file is tracked.
-2. **Done (26 Dec 2026):** deployed with `render.yaml` as `andtrinx-tracer-demo` on the free plan.
-3. **Done:** `/api/health` → `"ok": true, "mode": "public"`; `/api/usage` → limits match the banner.
-4. **Done via external network (owner still to eyeball it on his phone once):** one live inspect, one saved
-   result, one payment verification; quotas moved correctly (details in §5).
-5. **Done:** the 4th live scan in 15 minutes returned HTTP 429 with the friendly limit message, not a crash
-   or an error page.
-6. **Cleared, not posted yet:** the with-link X post (`brand/x-feedback-post.md` §1b) can now use
-   <https://andtrinx-tracer-demo.onrender.com> once the owner has opened the page himself. Keep "limited
-   public demo", "free instance may take 30–60 s to wake", no ticker, no contract, no token date.
-7. **Optional, not done:** custom domain in Render → Settings → Custom Domain; `DEMO_ALLOWED_TOKENS` if the
+2. **Done (26 Dec 2026):** deployed with `render.yaml` as `andtrinx-tracer-demo` on the free Render plan, and
+   the free Cloudflare Worker front door (`deploy/cloudflare-worker.js`) as `andtrinx-tracer` →
+   <https://andtrinx-tracer.devolxxa1.workers.dev>, which loads from the owner's network.
+3. **Done:** `/api/health` → `"ok": true, "mode": "public"`; `/api/usage` → limits match the banner (checked
+   through the Worker as well).
+4. **Done through the Worker on the owner's PC:** one saved result, one live inspect, one payment
+   verification, two more live inspects; quotas moved correctly (details in §5).
+5. **Done through the Worker:** the 4th live scan in 15 minutes returned HTTP 429 with the friendly limit
+   message and `Retry-After`, not a crash or an error page.
+6. **Cleared, not posted yet:** the with-link X post (`brand/x-feedback-post.md` §1b) now uses
+   <https://andtrinx-tracer.devolxxa1.workers.dev> once the owner has opened the page himself. Keep "limited
+   public demo", "free instance may take 30–90 s to wake", no ticker, no contract, no token date.
+7. **Optional, not done:** custom domain (Cloudflare Worker → Custom Domains); `DEMO_ALLOWED_TOKENS` if the
    RPC struggles; stable `ANDRINX_TRACE_PRIVATE_KEY` so live Traces share one signer fingerprint.
 
 **Never claim:** "audited", "live users", "SLA", "unlimited", or "always instant". The demo is read-only, free

@@ -8,10 +8,11 @@
 **Two versions of the main post:**
 
 - **Linkless main (266 chars)** — postable any time; no link, nothing to go stale.
-- **With-link main (260 X chars with the URL counted as 23; 278 raw)** — **now cleared to post**, after you
-  have opened the live demo yourself once. Live URL: **https://andtrinx-tracer-demo.onrender.com**
-  (go-live checks passed 26 Dec 2026 — `docs/04-demo-hosting.md` §5–§6). X counts any URL as 23 characters
-  no matter how long it is, but check the counter is green before posting.
+- **With-link main (260 X chars with the URL counted as 23; 282 raw)** — **now cleared to post**, after you
+  have opened the live demo yourself once. Live URL: **https://andtrinx-tracer.devolxxa1.workers.dev**
+  (free Cloudflare Worker front door → free Render origin; verified 26 Dec 2026 through the Worker —
+  `docs/04-demo-hosting.md` §5–§6). X counts any URL as 23 characters no matter how long it is, but check
+  the counter is green before posting.
 
 No ticker, no contract address, no price/buy talk, no token date, no "earn rewards"/points, no promised
 features, no fake stats — in the post, the replies, or any answer to comments. The token order stays
@@ -30,19 +31,22 @@ from `brand/x-tracer-thread.md` §2 — but it is not required, and the post wor
 
 ---
 
-## 1b. MAIN POST — with-link version (260 X chars / 278 raw) — DEMO LIVE, postable
+## 1b. MAIN POST — with-link version (260 X chars / 282 raw) — DEMO LIVE, postable
 
 > Tracer runs today on Robinhood Chain: burn audit, holder distribution, Pons LP lock, owner check, liquidity, payment verification.
 >
-> Limited public demo, no wallet: https://andtrinx-tracer-demo.onrender.com
+> Limited public demo, no wallet: https://andtrinx-tracer.devolxxa1.workers.dev
 >
 > What would you check first? What claim do you see that nobody verifies?
 
-- The URL is live (checked 26 Dec 2026: `/api/health` → `"ok": true, "mode": "public"`; saved result, live
-  inspect, payment verification and the 4th-scan refusal are recorded in `docs/04-demo-hosting.md` §5). If the
-  host or custom domain changes, update the post and re-check the counter.
-- **Free Render instance:** it sleeps when idle, so the first load after a quiet period can take 30–60 s to
-  wake. If someone replies "it doesn't load", tell them to give it a minute and retry.
+- The URL is live (verified 26 Dec 2026 through the Cloudflare Worker front door, from the owner's own PC:
+  `/api/health` → `"ok": true, "mode": "public"`; saved result, live inspect, payment verification, the
+  per-visitor quota moving 3 → 2 → 1 → 0 and the 4th-scan `429` refusal with `Retry-After` are recorded in
+  `docs/04-demo-hosting.md` §5). If the host or custom domain changes, update the post and re-check the counter.
+- **Free Render origin behind the Worker:** it sleeps when idle, so the first load after a quiet period can
+  take 30–90 s to wake (one cold live scan took ~88 s). If someone replies "it doesn't load", tell them to
+  give it a minute and retry. The Worker itself has no cold start; never post the Render origin URL or the
+  temporary tunnel — share the `workers.dev` link.
 - Only post after **you** have opened the page yourself and run a saved result + one live check. The link must
   come from the project account, not a third party.
 - "Limited public demo" is deliberate: 3 live scans per visitor per 15 min, one scan runs at a time, 200 live
@@ -128,9 +132,9 @@ to the replies.
 ## 5. Short replies for common questions (optional, only if asked)
 
 - **"Where can I try it?"**
-  - Live: "It's here (read-only, no wallet): https://andtrinx-tracer-demo.onrender.com — free instance, so
-    the first load may take 30–60 s to wake. Live scans are limited per visitor, one at a time; saved results
-    load instantly. Code: https://github.com/Devolxxa1/andtrinx-tracer"
+  - Live: "It's here (read-only, no wallet): https://andtrinx-tracer.devolxxa1.workers.dev — free instance,
+    so the first load may take 30–90 s to wake. Live scans are limited per visitor, one at a time; saved
+    results load instantly. Code: https://github.com/Devolxxa1/andtrinx-tracer"
   - Never paste the old temporary tunnel URL; never claim a host or domain that isn't live.
 - **"When token?"** → "Order: Tracer first, then the ANDTRINX token, then more agents. No date, no ticker,
   no contract until contracts, legal, liquidity and security are ready. We'll only announce with a real
@@ -147,10 +151,10 @@ to the replies.
 
 ## 6. Posting checklist
 
-1. Pick ONE main post: linkless (266 chars) or with-link (278 raw / 260 X chars with
-   `https://andtrinx-tracer-demo.onrender.com`) — open the live page yourself once first, then post one.
+1. Pick ONE main post: linkless (266 chars) or with-link (282 raw / 260 X chars with
+   `https://andtrinx-tracer.devolxxa1.workers.dev`) — open the live page yourself once first, then post one.
 2. Paste as a new post (not a reply to the old thread). Confirm the X counter is green: 266 for linkless,
-   278 raw for with-link (X may show 260 once it counts the URL as 23).
+   282 raw for with-link (X may show 260 once it counts the URL as 23).
 3. Optional: reply with 1/ (254 chars), then 2/ (196 chars). Confirm counters.
 4. No images required. No ticker/CA/date/price in any reply.
 5. Save the post URL. Check replies over the next days; answer with Traces/evidence, and log real remarks
