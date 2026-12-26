@@ -331,7 +331,7 @@ andtrinx/
 ├─ web/FONT-LICENSES.md      SIL OFL 1.1 notices for the embedded fonts (Inter, Space Grotesk, JetBrains Mono)
 ├─ test/                     offline unit tests (incl. web-server.test.mjs) + live smoke + MCP smoke
 ├─ scripts/keygen.mjs        generate a stable Ed25519 signing key
-├─ docs/                     narrative, Tracer architecture, roadmap, demo hosting, print HTML
+├─ docs/                     narrative, Tracer architecture, roadmap, demo hosting, Sentinel design draft, print HTML
 ├─ brand/                    X copy, Tracer logo lockup + avatar, assets (see brand/README.md)
 ├─ traces/                   sample signed Traces from live runs (also served as saved results)
 ├─ render.yaml               Render Blueprint for the public demo

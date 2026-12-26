@@ -181,6 +181,11 @@ scheduled polling or an indexer/webhook feed, deduplication, alert delivery, hos
 must be deterministic and testable, and every alert must carry its evidence; "threat" or "suspicious" is
 never asserted without a stated rule and the data behind it.
 
+**Design draft:** [`05-sentinel.md`](05-sentinel.md) — candidate claims, sources, build order and definition
+of done (docs only; no code yet). The owner asked on 26 Dec 2026 for the Sentinel build to start on 10 Jan
+2027 via a scheduled automation; public status stays "planned" until the document's definition of done is
+met.
+
 Each future agent, when it is actually built, must ship with: offline tests, a live sample Trace, documented
 limitations, and a public statement of what it cannot see. None of these six has code today.
 
