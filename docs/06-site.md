@@ -88,8 +88,9 @@ npm run web:site
 
 - Without `SITE_ADMIN_PASSWORD` the homepage still works and `/admin` shows "Admin is turned off" with
   plain instructions; every admin API call returns `503`.
-- `npm run web:site:public` (or `node src/site-server.mjs --public`) binds `0.0.0.0` and trusts the proxy
-  visitor-IP headers — this is what the hosted service runs.
+- `npm run web:site:public` (or `node src/site-server.mjs --public`) binds `0.0.0.0` — this is what the
+  hosted service runs. Set `TRUST_PROXY=1` behind a proxy/Worker so the per-visitor sign-in limit and the
+  `Secure` cookie use the forwarded visitor headers (the hosted blueprint sets it).
 - Local admin saves are written atomically to `site/content.json` (override with `SITE_CONTENT_FILE`).
   That file is runtime state and is git-ignored. Delete it to return to the shipped defaults.
 

@@ -215,7 +215,7 @@ to the live Tracer demo):
 
 ```bash
 npm run web:site          # http://127.0.0.1:8790      (set SITE_ADMIN_PASSWORD to enable /admin)
-npm run web:site:public   # public mode for the hosted service (bind 0.0.0.0, trust proxy headers)
+npm run web:site:public   # public mode for the hosted service (bind 0.0.0.0; add TRUST_PROXY=1 behind the Worker)
 ```
 
 - `src/site-server.mjs` (port 8790) + `web/site/` (`index.html`, `site.css`, `app.js`, `scene.js`,
