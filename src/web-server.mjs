@@ -6,12 +6,16 @@
 //   GET  /api/inspect?address=0x...
 //   GET  /api/burns?address=0x...&minBurnedPct=...
 //   POST /api/verify  { txHash, recipient?, token?, minAmount? }
+//   POST /api/sentinel/token   { address }        -> 202 job (Sentinel token check; poll below)
+//   POST /api/sentinel/wallet  { wallet, token }  -> 202 job (Sentinel wallet approvals; poll below)
+//   GET  /api/sentinel/jobs/:id                   -> 200 job status (+ trace when done)
 //   GET  /api/samples             -> list of saved real Traces (traces/*.json)
 //   GET  /api/samples/:id         -> one saved Trace, unchanged (still signed)
 //   GET  /api/usage               -> demo mode, limits and this visitor's remaining quota
 //   GET  /api/health
 
 import { createServer } from "node:http";
+import { randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -19,6 +23,7 @@ import { dirname, join, resolve } from "node:path";
 import { isAddress, isTxHash } from "./chain.mjs";
 import { auditBurns } from "./tracer/burns.mjs";
 import { inspectToken } from "./tracer/inspect.mjs";
+import { checkTokenSecurity, checkWalletApprovals } from "./tracer/sentinel.mjs";
 import { TRACER_VERSION } from "./tracer/trace.mjs";
 import { verifyTransfer } from "./tracer/verify.mjs";
 
@@ -87,6 +92,18 @@ export const SAVED_SAMPLES = Object.freeze([
     file: "erc20-verify-trace.json",
     title: "MEMORIA ERC-20 transfer",
     description: "Verify transfer: ERC-20 Transfer logs from the named token",
+  },
+  {
+    id: "memoria-sentinel-token",
+    file: "sentinel-memoria-token-check.json",
+    title: "MEMORIA — Sentinel token check",
+    description: "Sentinel: bytecode, mints from 0x0, owner() status, ownership and pause events. Not an audit",
+  },
+  {
+    id: "memoria-sentinel-approvals",
+    file: "sentinel-memoria-wallet-approvals.json",
+    title: "MEMORIA — Sentinel wallet approvals",
+    description: "Sentinel: one wallet's ERC-20 approvals — outstanding and unlimited allowances",
   },
 ]);
 
@@ -368,7 +385,7 @@ function createTraceCache({ ttlMs, now, maxEntries = 60 }) {
 /**
  * Build the demo HTTP server. Nothing is started until the caller calls `.listen()`.
  * Options: { rootDir?, publicMode?, trustProxy?, allowedTokens?, limits?, now?,
- *            inspectFn?, burnsFn?, verifyFn? }.
+ *            inspectFn?, burnsFn?, verifyFn?, sentinelTokenFn?, sentinelWalletFn? }.
  */
 export function createDemoServer(options = {}) {
   const rootDir = options.rootDir ?? DEFAULT_ROOT;
@@ -380,6 +397,8 @@ export function createDemoServer(options = {}) {
   const inspectFn = options.inspectFn ?? inspectToken;
   const burnsFn = options.burnsFn ?? auditBurns;
   const verifyFn = options.verifyFn ?? verifyTransfer;
+  const sentinelTokenFn = options.sentinelTokenFn ?? checkTokenSecurity;
+  const sentinelWalletFn = options.sentinelWalletFn ?? checkWalletApprovals;
 
   const caches = {
     inspect: createTraceCache({ ttlMs: limits.cacheTtlMs, now }),
@@ -391,6 +410,13 @@ export function createDemoServer(options = {}) {
   const daily = createDailyCounter({ cap: limits.dailyScanCap, now });
   const queue = createScanQueue({ maxConcurrency: 1, maxQueue: limits.maxQueue });
   const sampleCache = new Map();
+  // Sentinel scans can take minutes (token check: four full-history walks), too long for one
+  // HTTP request behind free proxies. They run as in-memory jobs the page polls; the scans
+  // still go through the shared queue and count against the same heavy-scan quota and daily cap.
+  const sentinelJobs = new Map(); // jobId -> job (kept for polling)
+  const sentinelJobsByKey = new Map(); // cache key -> queued / running / recently finished job
+  const SENTINEL_JOB_KEEP_MS = 15 * 60_000;
+  const SENTINEL_JOBS_MAX = 200;
 
   function clientIp(req) {
     if (trustProxy) {
@@ -513,6 +539,138 @@ export function createDemoServer(options = {}) {
       }
       throw err;
     }
+  }
+
+  function publicSentinelJob(job) {
+    const out = {
+      id: job.id,
+      task: job.task,
+      status: job.status, // queued | running | done | error
+      createdAt: new Date(job.createdAt).toISOString(),
+    };
+    if (job.startedAt) out.startedAt = new Date(job.startedAt).toISOString();
+    if (job.finishedAt) out.finishedAt = new Date(job.finishedAt).toISOString();
+    if (job.status === "done") out.trace = job.trace;
+    if (job.status === "error") {
+      out.error = job.error;
+      if (job.retryAfterSeconds) out.retryAfterSeconds = job.retryAfterSeconds;
+    }
+    return out;
+  }
+
+  function pruneSentinelJobs() {
+    const t = now();
+    for (const [id, job] of sentinelJobs) {
+      if (job.finishedAt > 0 && t - job.finishedAt >= SENTINEL_JOB_KEEP_MS) {
+        sentinelJobs.delete(id);
+        if (sentinelJobsByKey.get(job.key) === job) sentinelJobsByKey.delete(job.key);
+      }
+    }
+    while (sentinelJobs.size >= SENTINEL_JOBS_MAX) {
+      let oldestId = null;
+      let oldestAt = Infinity;
+      for (const [id, job] of sentinelJobs) {
+        if (job.finishedAt > 0 && job.finishedAt < oldestAt) {
+          oldestAt = job.finishedAt;
+          oldestId = id;
+        }
+      }
+      if (oldestId === null) break;
+      const oldest = sentinelJobs.get(oldestId);
+      sentinelJobs.delete(oldestId);
+      if (sentinelJobsByKey.get(oldest.key) === oldest) sentinelJobsByKey.delete(oldest.key);
+    }
+  }
+
+  /**
+   * Start or join a Sentinel scan job. Same heavy-scan quota, daily cap, serial queue and
+   * cache rules as the Tracer scans; the request returns immediately (202) and the caller
+   * polls GET /api/sentinel/jobs/:id, so a multi-minute scan never holds one HTTP request
+   * open through free proxies. Completed jobs are reused (no quota) for the cache TTL.
+   */
+  function startSentinelJob(req, res, { task, key, run }) {
+    const t = now();
+    const existing = sentinelJobsByKey.get(key);
+    if (existing) {
+      const joinable =
+        existing.status === "queued" ||
+        existing.status === "running" ||
+        (existing.status === "done" && t - existing.finishedAt < limits.cacheTtlMs);
+      if (joinable && sentinelJobs.get(existing.id) === existing) {
+        sendJson(res, existing.status === "done" ? 200 : 202, publicSentinelJob(existing));
+        return;
+      }
+      sentinelJobsByKey.delete(key);
+    }
+
+    const ip = clientIp(req);
+    if (publicMode) {
+      const ticket = heavyLimiter.consume(ip);
+      if (!ticket.allowed) {
+        const retryAfterSeconds = Math.max(1, Math.ceil((ticket.resetAt - t) / 1000));
+        const minutes = Math.ceil(retryAfterSeconds / 60);
+        throw httpError(
+          429,
+          `Public demo limit: ${limits.heavyPerIp} live scans per visitor every ${Math.round(
+            limits.heavyWindowMs / 60_000
+          )} minutes. Try again in about ${minutes} min — saved results are free and unlimited.`,
+          { retryAfterSeconds }
+        );
+      }
+      const dayTicket = daily.consume();
+      if (!dayTicket.allowed) {
+        heavyLimiter.refund(ip);
+        const retryAfterSeconds = Math.max(1, Math.ceil((dayTicket.resetAt - t) / 1000));
+        throw httpError(
+          429,
+          `The public demo's daily live-scan budget is used up (${limits.dailyScanCap} scans per UTC day to protect the free RPC). It resets at 00:00 UTC — saved results are still available.`,
+          { retryAfterSeconds }
+        );
+      }
+    }
+
+    const job = {
+      id: randomBytes(12).toString("hex"),
+      task,
+      key,
+      status: "queued",
+      createdAt: t,
+      startedAt: 0,
+      finishedAt: 0,
+      trace: null,
+      error: null,
+      retryAfterSeconds: 0,
+    };
+    sentinelJobs.set(job.id, job);
+    sentinelJobsByKey.set(key, job);
+    pruneSentinelJobs();
+
+    const execute = async () => {
+      job.status = "running";
+      job.startedAt = now();
+      return run();
+    };
+    const work = publicMode ? queue.run(execute, { waitMs: limits.queueWaitMs }) : execute();
+    Promise.resolve(work).then(
+      (trace) => {
+        job.status = "done";
+        job.trace = trace;
+        job.finishedAt = now();
+      },
+      (err) => {
+        job.status = "error";
+        job.error = err?.message ?? "scan failed";
+        job.retryAfterSeconds = err?.retryAfterSeconds ?? 0;
+        job.finishedAt = now();
+        if (sentinelJobsByKey.get(key) === job) sentinelJobsByKey.delete(key);
+        if (publicMode && err?.notStarted) {
+          // The scan never ran (queue full or wait timeout): give the quota back.
+          heavyLimiter.refund(ip);
+          daily.refund();
+        }
+      }
+    );
+    sendJson(res, 202, publicSentinelJob(job), { location: `/api/sentinel/jobs/${job.id}` });
   }
 
   /** Per-visitor limit for one verification; cached verifications use no quota. */
@@ -660,6 +818,64 @@ export function createDemoServer(options = {}) {
           key: `${token}|${minBurnedPct}`,
           run: () => burnsFn(token, { sign: true, minBurnedPct: minBurnedPct || null }),
         });
+        return;
+      }
+
+      if (
+        req.method === "POST" &&
+        (url.pathname === "/api/sentinel/token" || url.pathname === "/api/sentinel/wallet")
+      ) {
+        const body = await readBody(req);
+        if (url.pathname === "/api/sentinel/token") {
+          const address = typeof body?.address === "string" ? body.address.trim() : "";
+          if (!isAddress(address)) {
+            sendJson(res, 400, { error: "address must be a 0x-prefixed 40-hex-character EVM address" });
+            return;
+          }
+          const token = address.toLowerCase();
+          if (!tokenAllowed(token)) {
+            sendJson(res, 403, { error: allowlistMessage() });
+            return;
+          }
+          startSentinelJob(req, res, {
+            task: "token_security_check",
+            key: `token|${token}`,
+            run: () => sentinelTokenFn(token, { sign: true }),
+          });
+          return;
+        }
+        const wallet = typeof body?.wallet === "string" ? body.wallet.trim() : "";
+        const tokenRaw = typeof body?.token === "string" ? body.token.trim() : "";
+        if (!isAddress(wallet)) {
+          sendJson(res, 400, { error: "wallet must be a 0x-prefixed 40-hex-character EVM address" });
+          return;
+        }
+        if (!isAddress(tokenRaw)) {
+          sendJson(res, 400, { error: "token must be a 0x-prefixed 40-hex-character EVM address" });
+          return;
+        }
+        const walletL = wallet.toLowerCase();
+        const tokenL = tokenRaw.toLowerCase();
+        if (!tokenAllowed(tokenL)) {
+          sendJson(res, 403, { error: allowlistMessage() });
+          return;
+        }
+        startSentinelJob(req, res, {
+          task: "wallet_approvals",
+          key: `wallet|${walletL}|${tokenL}`,
+          run: () => sentinelWalletFn({ wallet: walletL, token: tokenL }, { sign: true }),
+        });
+        return;
+      }
+
+      if (req.method === "GET" && url.pathname.startsWith("/api/sentinel/jobs/")) {
+        const id = decodeURIComponent(url.pathname.slice("/api/sentinel/jobs/".length));
+        const job = id ? sentinelJobs.get(id) : null;
+        if (!job) {
+          sendJson(res, 404, { error: "unknown or expired job" });
+          return;
+        }
+        sendJson(res, 200, publicSentinelJob(job));
         return;
       }
 
