@@ -6,14 +6,14 @@ Andtrinx is a verification-first ecosystem: specialised agents investigating tok
 
 - **Tracer v0.1** — token diligence (`inspect_token`) and payment / burn verification (`verify_transfer`).
 - **Burn Tracer** (agent #2, part of the Tracer product line) — burned-supply audit (`audit_burns`): full-history burn reconstruction, reconciled against live `balanceOf()`.
-- **Sentinel v0.1** (agent #3, built 26 Dec 2026; CLI + MCP only — its own separate demo is planned, never merged into the Tracer web demo) — two one-shot, read-only, RPC-only security-surface checks: `sentinel_token_check` (bytecode, mints from `0x0`, `owner()` status, standard ownership and pause events) and `sentinel_wallet_approvals` (one wallet's ERC-20 approvals on one token: outstanding and unlimited allowances). **Not an audit, no safety verdict, no monitoring or alerts yet.**
+- **Sentinel v0.1** (agent #3, built 26 Dec 2026; CLI + MCP + its own separate demo built 27 Dec 2026 UTC and **not deployed yet** — never merged into the Tracer web demo) — two one-shot, read-only, RPC-only security-surface checks: `sentinel_token_check` (bytecode, mints from `0x0`, `owner()` status, standard ownership and pause events) and `sentinel_wallet_approvals` (one wallet's ERC-20 approvals on one token: outstanding and unlimited allowances). **Not an audit, no safety verdict, no monitoring or alerts yet.**
 
 Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. Sentinel reads no verified source or ABI (no free verified-ABI source worked from the dev PC on 26 Dec 2026). **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built, and Sentinel's monitoring/alert features are still planned** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md) and the Sentinel build record in [`docs/05-sentinel.md`](docs/05-sentinel.md).
 
 > **Live demo (26 Dec 2026):** **[andtrinx-tracer.devolxxa1.workers.dev](https://andtrinx-tracer.devolxxa1.workers.dev)** — free Cloudflare Worker front door to a free Render origin, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–90 s to wake. Use this link: direct `*.onrender.com` is blocked on some networks (including the owner's). The origin is [andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com); Worker code `deploy/cloudflare-worker.js`, steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option E.
 > **Source code:** public at **[github.com/Devolxxa1/andtrinx-tracer](https://github.com/Devolxxa1/andtrinx-tracer)** (pushed 25 Dec 2026). Deploy notes and the completed go-live checks: [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md).
 
-> **Status: 26 December 2026 — working code, not a token launch.**
+> **Status: 27 December 2026 — working code, not a token launch.**
 > No token is deployed. No contracts hold funds. No wallet or paid API key is required.
 > Public product reveal target: **2 January 2027** (a product reveal, not a token launch). Planned order: **Tracer → ANDTRINX token → specialised agents.** The token launches after Tracer, only when contracts, legal review, liquidity and security are genuinely ready — no date promised. See [`docs/03-roadmap.md`](docs/03-roadmap.md) for the roadmap and the honest list of hard problems.
 
@@ -26,15 +26,16 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | `inspect_token` Tracer | **Working** | Token diligence, live against Robinhood Chain mainnet (4663) |
 | `verify_transfer` Tracer | **Working** | Native ETH and ERC-20 payments / burn claims |
 | `audit_burns` — Burn Tracer (agent #2) | **Working** | Full-history burned-supply audit, reconciled against live `balanceOf()` |
-| `sentinel_token_check` — Sentinel v0.1 (agent #3) | **Working — CLI + MCP only** | 6 RPC-only claims: bytecode, full-history scan, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` and `Paused`/`Unpaused` events. Not an audit; no verified ABI/source; not in the web demo yet |
-| `sentinel_wallet_approvals` — Sentinel v0.1 (agent #3) | **Working — CLI + MCP only** | 4 RPC-only claims for one wallet + one token: Approval history scanned, approvals found, outstanding and unlimited (≥ 2^255) allowances from live `allowance()` reads. Not in the web demo yet |
+| `sentinel_token_check` — Sentinel v0.1 (agent #3) | **Working — CLI + MCP + own separate demo (built, not deployed)** | 6 RPC-only claims: bytecode, full-history scan, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` and `Paused`/`Unpaused` events. Not an audit; no verified ABI/source. Never in the Tracer web demo |
+| `sentinel_wallet_approvals` — Sentinel v0.1 (agent #3) | **Working — CLI + MCP + own separate demo (built, not deployed)** | 4 RPC-only claims for one wallet + one token: Approval history scanned, approvals found, outstanding and unlimited (≥ 2^255) allowances from live `allowance()` reads |
 | Trace format + statuses | **Working** | `planned / attempted / confirmed / failed / unverifiable` |
 | Trace attestation | **Working** | Ed25519 signature + SHA-256 payload hash; self-signed by default (see below) |
 | CLI | **Working** | `inspect`, `burns`, `verify`, `sentinel`, `verify-trace` |
 | MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all five read-only tools (`inspect_token`, `verify_transfer`, `audit_burns`, `sentinel_token_check`, `sentinel_wallet_approvals`) |
-| Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three Tracer tools + six saved results, light + dark theme, no scan limits; Tracer only — Sentinel is CLI + MCP only and will get its own separate demo) |
+| Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three Tracer tools + six saved results, light + dark theme, no scan limits; Tracer only — Sentinel is never part of it) |
+| Sentinel demo (separate app) | **Built + verified locally — not deployed yet** | `npm run web:sentinel` → http://127.0.0.1:8791 (`web:sentinel:public` for public-mode limits): own server `src/sentinel-web-server.mjs`, own page `web/sentinel/index.html` (2 tools, 2 saved Sentinel results, "What Sentinel does not see"), own tests, own `render-sentinel.yaml` + `deploy/cloudflare-worker-sentinel.js`. No public URL yet — deploy steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §8 |
 | Public demo mode | **Live (Cloudflare Worker → Render origin)** | <https://andtrinx-tracer.devolxxa1.workers.dev> — `DEMO_MODE=public`: 3 live scans per visitor / 15 min, 20 payment checks per visitor / 15 min, one scan at a time (queue 6), 200 live scans per UTC day, 10-min cache, saved results unlimited. The free Cloudflare Worker (`deploy/cloudflare-worker.js`) fronts the free Render origin (<https://andtrinx-tracer-demo.onrender.com>); deploy files `render.yaml` + `Dockerfile`; guide in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) |
-| Offline tests | **Passing** | `npm test` — 107 tests, ~1.1s, no network |
+| Offline tests | **Passing** | `npm test` — 117 tests, ~1.3s, no network |
 | Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits; does not run Sentinel) |
 | MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client; lists all five tools and calls the three Tracer tools; same rate-limit retry) |
 | Public demo URL / website / domain | **Live** | <https://andtrinx-tracer.devolxxa1.workers.dev> (free Cloudflare Worker front door → free Render origin, which sleeps when idle — 30–90 s cold start; no custom domain yet). Go-live checks passed 26 Dec 2026; Worker verified 26 Dec 2026 (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §5–§6) |
@@ -51,15 +52,17 @@ Requirements: **Node.js 20+** (developed on Node 24). Everything uses Node's bui
 ```bash
 cd andtrinx
 npm install          # only two dependencies, for the MCP server
-npm test             # offline unit tests (~1.1s, 107 tests)
+npm test             # offline unit tests (~1.3s, 117 tests)
 npm run smoke        # live end-to-end test (network; ~2–4 min, 4 checks; retries the burn scan if the RPC rate-limits)
 npm run mcp:smoke    # live MCP client test over stdio (~2–4 min; lists 5 tools, calls the 3 Tracer tools)
 npm run trace        # inspect MEMORIA live
 npm run burns -- 0xc84b411cae3b86eec20e9699256be7c43b17bd35   # audit MEMORIA burns live
 npm run sentinel -- 0xc84b411cae3b86eec20e9699256be7c43b17bd35  # Sentinel token check live (~2 min)
 npm run sentinel -- --wallet 0xfbbb13b8b0c74078a9250fcde7d2f536434aac99 --token 0xc84b411cae3b86eec20e9699256be7c43b17bd35  # Sentinel wallet approvals live (~30 s)
-npm run web          # local demo at http://127.0.0.1:8787 (no scan limits)
-npm run web:public   # limited public-demo mode at http://127.0.0.1:8787 (see docs/04-demo-hosting.md)
+npm run web          # local Tracer demo at http://127.0.0.1:8787 (no scan limits)
+npm run web:public   # limited Tracer public-demo mode at http://127.0.0.1:8787 (see docs/04-demo-hosting.md)
+npm run web:sentinel # Sentinel's own separate demo at http://127.0.0.1:8791 (no live-check limits)
+npm run web:sentinel:public  # Sentinel demo in limited public mode (separate app, separate limits)
 ```
 
 ---
@@ -171,6 +174,35 @@ scrolls into view below the sticky header. A theme button in the header switches
 metallic look and a light silver "daylight" look (saved in `localStorage`, no flash on reload, no extra
 requests — both themes use the same embedded assets and CSS variables).
 
+### 4. Sentinel's own separate demo (not the Tracer demo)
+
+Sentinel is never part of the Tracer page above. It has its own standalone app built 27 Dec 2026 UTC and
+verified locally — **not deployed yet**:
+
+```bash
+npm run web:sentinel          # http://127.0.0.1:8791 — Sentinel page, local mode (no live-check limits)
+npm run web:sentinel:public   # public mode: 3 live checks per visitor / 15 min, 60 per UTC day, queue 4, 10-min cache
+```
+
+- Own zero-dependency server `src/sentinel-web-server.mjs` (port 8791) and self-contained page
+  `web/sentinel/index.html`: two tools (**Token check**, **Wallet approvals**), a "What Sentinel does not see"
+  scope section, two saved signed Sentinel results (`memoria-sentinel-token`, `memoria-sentinel-approvals`),
+  dark + light theme, zero Tracer mentions.
+- API: `GET /`, `/api/health` (`service: "andtrinx-sentinel"`), `/api/usage`, `/api/samples`,
+  `/api/samples/:id`; `POST /api/sentinel/token` `{ address }`, `POST /api/sentinel/wallet` `{ wallet, token }` →
+  `202` + `Location: /api/sentinel/jobs/:id`; `GET /api/sentinel/jobs/:id` → `queued | running | done | error`.
+  Every Tracer route and Tracer sample id returns `404` here.
+- Live checks run as polled in-memory jobs (one at a time) because a token check walks four full event
+  histories (~21 s observed; 60 `eth_getLogs` queries) and wallet approvals took 6–8 s. Cache hits use no
+  quota; a check that never started gets its quota back (`429` / `503` + `Retry-After`).
+- Own `SENTINEL_*` environment variables and limits — full table, deploy files (`render-sentinel.yaml`,
+  `deploy/cloudflare-worker-sentinel.js`) and owner deploy steps in
+  [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §8; build record + local verification in
+  [`docs/05-sentinel.md`](docs/05-sentinel.md) §5.1–§5.2.
+- Verified locally with `npm test` (117 pass), real live wallet + token checks through the public-mode server,
+  a fresh live wallet check through the page, and headless Chrome (dark/light, 1440 px + 390 px, zero console
+  errors, zero external requests). There is **no Sentinel public URL yet**.
+
 ---
 
 ## The tools
@@ -239,7 +271,7 @@ Example live results (25 Dec 2026, `traces/*-burns-trace.json`):
 
 ### Sentinel v0.1 (agent #3) — `sentinel_token_check` / `sentinel_wallet_approvals`
 
-Built 26 Dec 2026. Two one-shot, read-only, **RPC-only** checks, available in the **CLI and MCP server only** — Sentinel is deliberately not part of the Tracer web demo; it will get its own separate demo later (owner direction, 27 Dec 2026 UTC). Sentinel is **not an audit**, gives no safety verdict, no threat score and no monitoring/alerts. It reads no verified source code or ABI (no free verified-ABI source worked from the dev PC on 26 Dec 2026), so honeypots, transfer taxes, hidden mint logic, proxies and privileged functions that never emit the standard events below are **not** covered. Every Trace carries these limits in `limitations[]`. Full build record: [`docs/05-sentinel.md`](docs/05-sentinel.md).
+Built 26 Dec 2026. Two one-shot, read-only, **RPC-only** checks, available in the **CLI, the MCP server and their own standalone demo** (`src/sentinel-web-server.mjs` + `web/sentinel/index.html`, built and verified locally 27 Dec 2026 UTC, not deployed yet) — Sentinel is deliberately **not** part of the Tracer web demo (owner direction, 27 Dec 2026 UTC). Sentinel is **not an audit**, gives no safety verdict, no threat score and no monitoring/alerts. It reads no verified source code or ABI (no free verified-ABI source worked from the dev PC on 26 Dec 2026), so honeypots, transfer taxes, hidden mint logic, proxies and privileged functions that never emit the standard events below are **not** covered. Every Trace carries these limits in `limitations[]`. Full build record: [`docs/05-sentinel.md`](docs/05-sentinel.md).
 
 **`sentinel_token_check`** (token address) — 6 claims:
 
@@ -269,7 +301,7 @@ Built 26 Dec 2026. Two one-shot, read-only, **RPC-only** checks, available in th
 - Wallet approvals cover **only** ERC-20 `Approval` events emitted by the specified token contract. Other tokens, ERC-721/ERC-1155 operator approvals, Permit2 signatures / off-chain permits and native ETH are not included. Allowances set without an `Approval` event are not discovered.
 - An unlimited allowance is a **risk signal**, not proof of loss or malicious intent; Sentinel does not evaluate the spender or whether the wallet trusts it.
 - Any RPC failure, log cap, incomplete history or malformed log is `unverifiable` — never guessed and never turned into `failed`.
-- **No monitoring, scheduling or alerts.** v0.1 is one-shot only (CLI + MCP). Sentinel has no web demo yet — its own separate demo is planned and it is not merged into the Tracer demo.
+- **No monitoring, scheduling or alerts.** v0.1 is one-shot only (CLI + MCP + its own separate one-shot demo). That demo is built and verified locally but not deployed yet; it is a separate app and is never merged into the Tracer demo.
 
 Example live results (26 Dec 2026, `traces/sentinel-*.json`):
 
@@ -343,7 +375,8 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 | `PORT` / `HOST` | Web demo bind address (default `127.0.0.1:8787` locally, `0.0.0.0:8787` in public mode) |
 | `DEMO_MODE` | `public` enables the public-demo limits (same as `--public` / `npm run web:public`) |
 | `TRUST_PROXY` | `1` = use the first `X-Forwarded-For` hop as the visitor IP (behind a host/proxy) |
-| `HEAVY_PER_IP`, `HEAVY_WINDOW_MIN`, `VERIFY_PER_IP`, `VERIFY_WINDOW_MIN`, `DAILY_SCAN_CAP`, `MAX_QUEUE`, `QUEUE_WAIT_SEC`, `CACHE_TTL_SEC`, `DEMO_ALLOWED_TOKENS` | Public-demo limits — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §4 |
+| `HEAVY_PER_IP`, `HEAVY_WINDOW_MIN`, `VERIFY_PER_IP`, `VERIFY_WINDOW_MIN`, `DAILY_SCAN_CAP`, `MAX_QUEUE`, `QUEUE_WAIT_SEC`, `CACHE_TTL_SEC`, `DEMO_ALLOWED_TOKENS` | Tracer public-demo limits — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §4 |
+| `SENTINEL_DEMO_MODE`, `SENTINEL_SCANS_PER_IP`, `SENTINEL_SCAN_WINDOW_MIN`, `SENTINEL_DAILY_SCAN_CAP`, `SENTINEL_MAX_QUEUE`, `SENTINEL_QUEUE_WAIT_SEC`, `SENTINEL_CACHE_TTL_SEC`, `SENTINEL_ALLOWED_TOKENS` | Sentinel's own separate demo limits (port 8791 locally) — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §8 |
 
 ---
 
@@ -351,7 +384,7 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 
 The full roadmap — ecosystem vision, Tracer capability audit, shared proof engine, planned future agents, phase-by-phase plan, the honest list of what will be hard, and the token gate — lives in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-**Done (24–26 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared full-history event-log scanner, Trace format, attestation, CLI, MCP server, web demo with saved results and a limited public-demo mode (live through the Cloudflare Worker front door since 26 Dec 2026), deploy files (`render.yaml`, `Dockerfile`, `deploy/cloudflare-worker.js`), **Sentinel v0.1** (`sentinel_token_check`, `sentinel_wallet_approvals`; CLI + MCP only, built 26 Dec 2026), 107 offline tests, live smoke tests, sample Traces (including two live Sentinel Traces).
+**Done (24–27 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared full-history event-log scanner, Trace format, attestation, CLI, MCP server, web demo with saved results and a limited public-demo mode (live through the Cloudflare Worker front door since 26 Dec 2026), deploy files (`render.yaml`, `Dockerfile`, `deploy/cloudflare-worker.js`), **Sentinel v0.1** (`sentinel_token_check`, `sentinel_wallet_approvals`; built 26 Dec 2026), **Sentinel's own separate demo** (own server, page, 10 tests, `render-sentinel.yaml`, `deploy/cloudflare-worker-sentinel.js`; built and verified locally 27 Dec 2026 UTC, **not deployed yet**, never merged into the Tracer demo), 117 offline tests, live smoke tests, sample Traces (including two live Sentinel Traces).
 
 **Planned order (set 25 Dec 2026): Tracer → ANDTRINX token → specialised agents.** No token date is promised, and no ticker or contract address is published before a real contract is deployed.
 
@@ -376,6 +409,7 @@ andtrinx/
 │  ├─ cli.mjs                inspect / burns / verify / sentinel / verify-trace CLI
 │  ├─ mcp-server.mjs         MCP stdio server (inspect_token, verify_transfer, audit_burns, sentinel_token_check, sentinel_wallet_approvals)
 │  ├─ web-server.mjs         zero-dependency Tracer demo server (local + limited public-demo mode; Tracer tools only — Sentinel stays separate)
+│  ├─ sentinel-web-server.mjs  Sentinel's own separate demo server (port 8791; local + public mode; own SENTINEL_* limits, job queue, 2 saved results)
 │  └─ tracer/
 │     ├─ trace.mjs           Trace model + status rules + ecosystem PROOF_STATUS mapping + renderer
 │     ├─ attest.mjs          canonical JSON, SHA-256 digest, Ed25519 sign/verify
@@ -383,17 +417,20 @@ andtrinx/
 │     ├─ inspect.mjs         Tracer v0.1 — inspect_token + holder reconstruction
 │     ├─ verify.mjs          Tracer v0.1 — verify_transfer
 │     ├─ burns.mjs           Burn Tracer (agent #2) — audit_burns
-│     └─ sentinel.mjs        Sentinel v0.1 (agent #3) — checkTokenSecurity + checkWalletApprovals (CLI + MCP only)
-├─ web/index.html            self-contained demo UI (landing layout: tool picker, saved results, how-it-works; embedded fonts + 3D emblem)
+│     └─ sentinel.mjs        Sentinel v0.1 (agent #3) — checkTokenSecurity + checkWalletApprovals
+├─ web/index.html            self-contained Tracer demo UI (landing layout: tool picker, saved results, how-it-works; embedded fonts + 3D emblem)
+├─ web/sentinel/index.html   self-contained Sentinel demo UI (2 tools, 2 saved Sentinel results, scope section; never linked from the Tracer page)
 ├─ web/FONT-LICENSES.md      SIL OFL 1.1 notices for the embedded fonts (Inter, Space Grotesk, JetBrains Mono)
-├─ test/                     offline unit tests (incl. web-server.test.mjs) + live smoke + MCP smoke
+├─ test/                     offline unit tests (incl. web-server.test.mjs + sentinel-web-server.test.mjs) + live smoke + MCP smoke
 ├─ scripts/keygen.mjs        generate a stable Ed25519 signing key
 ├─ docs/                     narrative, Tracer architecture, roadmap, demo hosting, Sentinel design + build record, print HTML
 ├─ brand/                    X copy, Tracer logo lockup + avatar, assets (see brand/README.md)
 ├─ traces/                   sample signed Traces from live runs (also served as saved results)
-├─ render.yaml               Render Blueprint for the public demo
-├─ Dockerfile                public demo container (any container host)
-├─ deploy/cloudflare-worker.js  free Cloudflare Worker front door for networks that block *.onrender.com
+├─ render.yaml               Render Blueprint for the Tracer public demo
+├─ render-sentinel.yaml      Render Blueprint for Sentinel's separate demo (`andtrinx-sentinel-demo`)
+├─ Dockerfile                Tracer public demo container (any container host)
+├─ deploy/cloudflare-worker.js  free Cloudflare Worker front door for networks that block *.onrender.com (Tracer only)
+├─ deploy/cloudflare-worker-sentinel.js  Sentinel's own Worker front door → andtrinx-sentinel-demo.onrender.com
 ├─ .env.example              optional environment variables
 └─ README.md
 ```

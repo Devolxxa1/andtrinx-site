@@ -11,8 +11,9 @@ The demo is the same zero-dependency Node server (`src/web-server.mjs`) that pow
 **public mode**. It serves the same single-page site (`web/index.html`: three tools, saved results, light + dark
 theme, no external fonts, CDNs, wallets or trackers) and adds limits so one visitor cannot exhaust the free
 public RPC for everyone. **Tracer only:** Sentinel v0.1 is not part of this demo (owner direction, 27 Dec 2026
-UTC) — it stays CLI + MCP only until its own separate demo is built. Do not add Sentinel tabs, endpoints or
-saved Sentinel results to this Tracer demo/Worker.
+UTC). It has its own separate demo — own server, page, tests, Render blueprint and Worker, built 27 Dec 2026
+UTC and **not deployed yet** (see §8). Do not add Sentinel tabs, endpoints or saved Sentinel results to this
+Tracer demo/Worker.
 
 ---
 
@@ -346,3 +347,72 @@ and limited — say so plainly.
   Tracer functions server-side; the same queue/daily cap must apply so the bot cannot bypass the limits.
 - Persistent rate limiting / analytics if traffic justifies it (today: no tracking, only error logs).
 - Paid tier via USDG/x402: evaluate only if usage costs appear (`docs/03-roadmap.md` Phase 4).
+
+---
+
+## 8. Sentinel's own separate demo (built 27 Dec 2026 UTC — **not deployed yet**)
+
+Sentinel is **not** in the Tracer demo above and never shares its page, Worker, blueprint or limits. Its
+standalone demo is a separate app:
+
+| Sentinel demo | File |
+|---|---|
+| Server (zero dependencies, own routes) | `src/sentinel-web-server.mjs` (`npm run web:sentinel` local port 8791, `npm run web:sentinel:public`) |
+| Page (self-contained, Sentinel-only) | `web/sentinel/index.html` |
+| Tests (10) | `test/sentinel-web-server.test.mjs` |
+| Render Blueprint | `render-sentinel.yaml` → service `andtrinx-sentinel-demo` |
+| Cloudflare Worker front door | `deploy/cloudflare-worker-sentinel.js` → `https://andtrinx-sentinel-demo.onrender.com` |
+
+**Endpoints (all others return `404`, including every Tracer route):** `GET /`, `/index.html`, `/api/health`
+(`service: "andtrinx-sentinel"`), `/api/usage`, `/api/samples`, `/api/samples/:id` (`memoria-sentinel-token`,
+`memoria-sentinel-approvals`), `POST /api/sentinel/token { address }`, `POST /api/sentinel/wallet { wallet, token }`
+→ `202` job + `Location: /api/sentinel/jobs/:id` (`200` when an identical cached/queued job is reused), and
+`GET /api/sentinel/jobs/:id` → `queued | running | done | error`. The page polls the job because a live token
+check walks four full event histories (~21 s observed locally; 60 `eth_getLogs` queries); wallet approvals took
+6–8 s. Jobs are in memory (kept 15 min, max 200); nothing is written to disk.
+
+**Limits in public mode** (separate `SENTINEL_*` variables — the Tracer names do not affect this server):
+
+| Variable | Default (public) | Meaning |
+|---|---|---|
+| `SENTINEL_DEMO_MODE` | `local` (`public` in the blueprint; `--public` also works) | Enables the limits below |
+| `PORT` / `HOST` | `8791` / `127.0.0.1` local, `0.0.0.0` public | Bind address |
+| `TRUST_PROXY` | off | Trust `X-Andtrinx-Visitor-IP` (valid IP only) then first `X-Forwarded-For` hop |
+| `SENTINEL_SCANS_PER_IP` | `3` | Live checks per visitor per window; `0` disables |
+| `SENTINEL_SCAN_WINDOW_MIN` | `15` | Window minutes |
+| `SENTINEL_DAILY_SCAN_CAP` | `60` | Live checks per UTC day across everyone (lower than Tracer's 200: a token check is ~60 RPC queries); `0` disables |
+| `SENTINEL_MAX_QUEUE` | `4` | Checks allowed to wait behind the one running check |
+| `SENTINEL_QUEUE_WAIT_SEC` | `120` | Give up waiting after this many seconds (job reports `error`, quota refunded) |
+| `SENTINEL_CACHE_TTL_SEC` | `600` | How long finished checks are reused (no quota used on a cache hit) |
+| `SENTINEL_ALLOWED_TOKENS` | empty | Comma-separated token addresses allowed for live checks (saved results are always available) |
+| `ANDRINX_TRACE_PRIVATE_KEY` | unset (ephemeral) | Optional stable Ed25519 signer; keep secret |
+
+Refusals: `429` + `Retry-After` for the visitor or daily limit; `503` + `Retry-After: 60` when the queue is
+already full (visitor and daily quota refunded); `403` for a token outside the allowlist. Saved results are
+free and unlimited. Verified locally: `npm test` 117 pass; live public-mode wallet job 6.0 s, live token check
+21.2 s, fresh page-run wallet job 7.6 s, zero console errors / external requests in headless Chrome
+(`docs/05-sentinel.md` §5.2).
+
+### Deploy steps (owner — do these only when you want Sentinel's demo live)
+
+1. **Render (origin):** Render dashboard → **New → Web Service** → pick `Devolxxa1/andtrinx-tracer` → name
+   `andtrinx-sentinel-demo` → Runtime **Node** → Build Command `echo "no build step needed"` → Start Command
+   `node src/sentinel-web-server.mjs` → Health Check Path `/api/health` → plan **Free** → add the environment
+   variables from `render-sentinel.yaml` (`NODE_VERSION=22`, `SENTINEL_DEMO_MODE=public`, `HOST=0.0.0.0`,
+   `TRUST_PROXY=1`, `SENTINEL_SCANS_PER_IP=3`, `SENTINEL_SCAN_WINDOW_MIN=15`, `SENTINEL_DAILY_SCAN_CAP=60`,
+   `SENTINEL_MAX_QUEUE=4`, `SENTINEL_QUEUE_WAIT_SEC=120`, `SENTINEL_CACHE_TTL_SEC=600`) → **Create Web
+   Service**. (If the Blueprint picker accepts a file name other than `render.yaml`, `render-sentinel.yaml`
+   defines the same service; otherwise the manual steps in that file's header match this list.)
+2. **Cloudflare Worker (public link):** dashboard → **Workers & Pages → Create → Worker** → name it e.g.
+   `andtrinx-sentinel-demo` → **Deploy** → **Edit code** → replace everything with
+   `deploy/cloudflare-worker-sentinel.js` → **Deploy**. Its URL is
+   `https://andtrinx-sentinel-demo.<your-subdomain>.workers.dev`; it forwards to
+   `https://andtrinx-sentinel-demo.onrender.com` and passes the visitor IP as `X-Andtrinx-Visitor-IP`.
+3. **Verify through the Worker URL, then update the docs with the URL:** `/api/health` →
+   `{"ok":true,"service":"andtrinx-sentinel","version":"0.1.0","mode":"public"}`; `/api/usage` → 3 live checks
+   per visitor per 15 min, 60 per UTC day, queue 4, cache 600 s; `/api/samples` → exactly the two Sentinel saved
+   results; one saved result renders; one live wallet check completes and the quota drops; `/api/inspect`,
+   `/api/burns`, `/api/verify` and `/api/samples/memoria-inspect` return `404`; the Tracer Worker still has no
+   Sentinel page or endpoint. Record the result in `docs/05-sentinel.md` §5.2.
+4. Do **not** post a Sentinel link until step 3 passes and the owner has opened the page on his phone once.
+   Never describe Sentinel as an audit or safety verdict, and never list it as part of the Tracer site.

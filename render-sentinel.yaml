@@ -1,0 +1,56 @@
+# Render Blueprint for the Andtrinx Sentinel public demo — SEPARATE from the Tracer demo.
+# This is its own service (own URL, own limits, own page at / from web/sentinel/index.html).
+# It does not serve Tracer tools and the Tracer demo does not serve Sentinel.
+#
+# The service name below sets the default origin hostname: andtrinx-sentinel-demo.onrender.com,
+# which deploy/cloudflare-worker-sentinel.js forwards to. If you rename the service, update
+# ORIGIN in that Worker file too.
+#
+# Render sets PORT for you. Zero dependencies, so there is no build step and no npm install.
+# If the Blueprint picker only reads render.yaml, create it manually instead:
+#   New -> Web Service -> this repo -> Name: andtrinx-sentinel-demo -> Runtime: Node
+#   Build command: echo "no build step needed"
+#   Start command: node src/sentinel-web-server.mjs
+#   Health check path: /api/health
+#   Instance type: Free
+# and add the environment variables below (see docs/05-sentinel.md).
+services:
+  - type: web
+    name: andtrinx-sentinel-demo
+    runtime: node
+    plan: free
+    buildCommand: echo "no build step needed"
+    startCommand: node src/sentinel-web-server.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SENTINEL_DEMO_MODE
+        value: public
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SENTINEL_SCANS_PER_IP
+        value: "3"
+      - key: SENTINEL_SCAN_WINDOW_MIN
+        value: "15"
+      # A token check walks four full event histories (about 60 RPC queries), so the daily live
+      # budget is lower than the Tracer demo's 200. Saved results are free and unlimited.
+      - key: SENTINEL_DAILY_SCAN_CAP
+        value: "60"
+      - key: SENTINEL_MAX_QUEUE
+        value: "4"
+      - key: SENTINEL_QUEUE_WAIT_SEC
+        value: "120"
+      - key: SENTINEL_CACHE_TTL_SEC
+        value: "600"
+      # Optional: restrict live checks to specific tokens (comma-separated addresses). Both
+      # Sentinel checks (token check, wallet approvals) check the token address against this list.
+      # - key: SENTINEL_ALLOWED_TOKENS
+      #   sync: false
+      # Optional: stable Ed25519 signing key (PKCS8 PEM, keep it secret) so live Sentinel Traces
+      # share one signer. Without it each live Trace is signed with an ephemeral key. Identity
+      # stays self-signed until an on-chain identity is bound.
+      # - key: ANDRINX_TRACE_PRIVATE_KEY
+      #   sync: false
