@@ -1,14 +1,14 @@
 # Sentinel — design, build record and limitations
 
-Status: **v0.1 built (26 Dec 2026) — CLI + MCP only. Not in the web demo yet; no monitoring, scheduling or alerts.**
+Status: **v0.1 built (26 Dec 2026) — CLI + MCP + limited web demo (Sentinel tab, deployed and live-verified through the Worker 27 Dec 2026 UTC / 26 Dec Pacific). No monitoring, scheduling or alerts.**
 Name adopted 26 Dec 2026 (see `docs/03-roadmap.md` §3 F). The owner asked for the build to start immediately on
 26 Dec 2026; the previously scheduled 10 Jan 2027 build was cancelled. This file is the design draft plus the
 as-built record: what exists, what was validated on real Robinhood Chain data, and what was cut.
 
-**Public rule stays:** say "Sentinel v0.1 — one-shot token security-surface check and wallet approvals (CLI +
-MCP)". Never call it an audit, a safety verdict, a threat score, a rug/honeypot detector, or monitoring until
-scheduled monitoring actually ships. A token date is never announced; the token readiness gate
-(`docs/03-roadmap.md` §8) is unchanged.
+**Public rule stays:** say "Sentinel v0.1 — one-shot token security-surface check and wallet approvals (CLI,
+MCP and the limited web demo)". Never call it an audit, a safety verdict, a threat score, a rug/honeypot
+detector, or monitoring until scheduled monitoring actually ships. A token date is never announced; the token
+readiness gate (`docs/03-roadmap.md` §8) is unchanged.
 
 ---
 
@@ -146,6 +146,44 @@ trusts it.
 | `sentinel-memoria-token-check.json` | `token_security_check` (MEMORIA) | 3 confirmed · 2 failed · 1 unverifiable. Confirmed: bytecode (3,248 bytes), full history scanned to block 147,078,612 (60 queries, 1 event inspected), 1 mint from `0x0` of 1,000,000,000 MEMORIA at block 117,090,764 (initial supply). Failed: no standard `OwnershipTransferred` events, no standard `Paused`/`Unpaused` events. Unverifiable: `owner()` reverted (not implemented or different access-control model) |
 | `sentinel-memoria-wallet-approvals.json` | `wallet_approvals` (wallet `0xfbbb…aac99`, token MEMORIA) | 4 confirmed. 15 queries to block 147,078,833, 8 Approval events, 2 spenders: one unlimited allowance (`2^256 - 1`) to `0xb300…028d` (last approved block 144,555,177) and one finite outstanding allowance of 13,990,811.869610500668715876 MEMORIA to `0x0000…8ba3` |
 
+### 3.8 Web demo surface (added 26 Dec 2026 Pacific; live via the Worker 27 Dec 2026 UTC)
+
+The public demo page (`https://andtrinx-tracer.devolxxa1.workers.dev`) now has a fourth tool tab,
+**Sentinel check**, with two modes: **Token check** (one token address) and **Wallet approvals** (wallet +
+one token). Both Sentinel Traces are also served as saved results (8 saved results total; the two new ones
+are `memoria-sentinel-token` and `memoria-sentinel-approvals`), rendered with the same claims/evidence/JSON
+layout plus two evidence tables: mints from `0x0` (first/last observed) and open/unlimited approvals (spender,
+current live allowance, unlimited flag, last approved block).
+
+- **Async jobs + polling, not one long HTTP request.** The token check runs four full-history scans (about
+  2 minutes in the CLI, ~20 s in the live Worker run below) — too long to keep one request open behind free
+  proxies. `POST /api/sentinel/token { address }` and `POST /api/sentinel/wallet { wallet, token }` return
+  `202` with `{ id, task, status: "queued", createdAt }` and a `Location: /api/sentinel/jobs/:id` header;
+  `GET /api/sentinel/jobs/:id` returns the same shape with `status` `queued | running | done | error`, plus
+  `trace` when `done` or `error` (+ `retryAfterSeconds` when relevant). The page polls every 2.5 s until done
+  or error (20-minute client-side safety stop). Jobs are in memory: a Render restart loses them; the page
+  then shows "unknown or expired job".
+- **Same rules as Tracer scans.** Validation is server-side (`address` / `wallet` / `token` must be EVM
+  addresses; lower-cased before any work); `DEMO_ALLOWED_TOKENS` allow-lists the token address for both
+  modes (`403` otherwise); in public mode each new job takes one unit of the existing heavy-scan quota
+  (3 per visitor / 15 min) and the daily cap (200 per UTC day) — no new limits; jobs run on the same single
+  serial scan queue (`maxQueue` 6, `queueWaitMs` 120 s). An identical request while one is queued/running
+  **joins** that job (same id, no extra quota); a finished job is reused for the cache TTL (10 min public,
+  30 s local) with no quota; a job that never starts (queue full or wait timeout) reports `error` on the job
+  and **refunds** the visitor + daily quota; failed scans are not cached and can be retried. Jobs are kept
+  15 min after finishing (cap 200). Local mode (`npm run web`) runs jobs immediately with no quota.
+- **Live verification through the public Worker (27 Dec 2026 ~01:49 UTC):** `POST /api/sentinel/wallet`
+  → `202`, polled → `done` in ~4 s, 4 confirmed, attestation valid; `POST /api/sentinel/token` → `202`,
+  polled 5× → `done` in ~19 s, 3 confirmed / 2 failed / 1 unverifiable (same as the saved sample),
+  attestation valid; cached repeat → `200` with the same job id; bad address → `400`; unknown job → `404`;
+  usage went 3 → 1 visitor scans and 200 → 198 daily. (The 19 s run was a warm RPC afternoon; expect
+  ~2 minutes or more when the public RPC is slow or rate-limiting.)
+- **Headless-browser check (local server, same page bytes as deployed):** 13/13 — 4 tabs, Sentinel tab
+  opens with token form by default, wallet toggle works, both saved Sentinel Traces render (mint table,
+  approval tables, `/address/` explorer links, agent "Andtrinx Sentinel"), light theme, 390 px mobile with
+  no horizontal overflow, and one live wallet-approvals run completing through the page's polling flow;
+  no console or page errors.
+
 ## 4. Design principles (non-negotiable)
 
 1. **Every claim needs a question, status, answer, evidence, source, timestamp** (Trace schema v0.1, unchanged).
@@ -171,7 +209,11 @@ trusts it.
 | `test/scan.test.mjs` | New regression test for the generalised `scanLogs` topic filter (Approval by owner, mint label + log cap, empty-topics rejection) |
 | `traces/sentinel-*.json` (new) | Two real signed live Traces (§3.7) |
 | `docs/05-sentinel.md`, `docs/02-tracer.md`, `docs/03-roadmap.md`, `README.md` | Build record, architecture, capability audit and limitations |
-| `web/index.html` + `src/web-server.mjs` | **Not changed yet** — Sentinel has no web-demo tab, endpoint or saved-result entry; the public demo still serves the three Tracer tools and the existing six saved results (`SAVED_SAMPLES` is a fixed allow-list in `src/web-server.mjs`, so the new Sentinel Traces are not offered there yet) |
+| `src/web-server.mjs` (extended 26 Dec 2026) | Imports `checkTokenSecurity` / `checkWalletApprovals`; injectable `sentinelTokenFn` / `sentinelWalletFn`; in-memory job board (`startSentinelJob`, `publicSentinelJob`, `pruneSentinelJobs`); routes `POST /api/sentinel/token`, `POST /api/sentinel/wallet`, `GET /api/sentinel/jobs/:id`; `SAVED_SAMPLES` +2 (now 8); shares the existing queue, heavy limiter, daily cap, cache TTL and allow-list |
+| `web/index.html` (extended 26 Dec 2026) | Fourth tab "Sentinel check" (`tab-btn-sentinel`, `pane-sentinel`) with segmented Token check / Wallet approvals forms; polling loop with queued/running loading notes; Sentinel evidence tables (`mint_events_observed`, `outstanding_approvals`, `unlimited_approvals`); wallet subjects link to `/address/`; trace titles per task; 2×2 tab grid under 980 px; `.saved-kind.sentinel` styling light/dark; `SAMPLE_KIND` entries for both Sentinel tasks; no external assets added |
+| `test/web-server.test.mjs` (extended) | 4 new tests (15 server tests total): Sentinel page surface + validation + local job wiring + cached reuse; scan error on job + retry; public quota/cache/allow-list/in-flight join with 429; queue wait-timeout error job + quota refund; saved-samples expectations updated to the 8 ids |
+
+**Commit:** `2a36413` — "Add Sentinel tab to the web demo with polled scan jobs" (3 files, +676/−10), pushed to `main`; Render auto-deployed; live-verified through the Worker (§3.8).
 
 ## 6. Build order from the plan — what was done
 
@@ -181,27 +223,29 @@ trusts it.
 4. Implemented + offline unit tests, then CLI, then MCP tools (§5). ✅
 5. Live sample Traces saved to `traces/` and verified with `verify-trace` (tamper check). ✅
 6. Docs + honest capability audit updated (`docs/02-tracer.md`, `docs/03-roadmap.md`, `README.md`, this file). ✅
-7. Web demo surface + deploy — **not done yet**. When added, Sentinel live scans must count toward the existing
-   heavy-scan quota and daily cap; limits and Worker front door stay unchanged.
-8. Public mention — only after that, phrased as "Sentinel v0.1 is available in the CLI and MCP; here is what it
-   checks and what it cannot see." The web demo currently does **not** have a Sentinel tab.
+7. Web demo surface + deploy — **done 26 Dec 2026 Pacific (27 Dec UTC)**. Sentinel tab + two modes + two
+   saved results, async jobs polled by the page, sharing the existing heavy-scan quota and daily cap; limits
+   and Worker front door unchanged. Live-verified through the Worker (§3.8).
+8. Public mention — **not posted yet**. When posted, phrase it as "Sentinel v0.1 is available in the CLI, MCP
+   and the limited web demo; here is what it checks and what it cannot see." Never as an audit or safety
+   verdict.
 
 ### Definition of done (core v0.1)
 
 - [x] Every claim has a deterministic rule, a source and an `unverifiable` path.
-- [x] `npm test` green, including new sentinel tests (107 tests: 88 existing + 18 sentinel + 1 scan).
+- [x] `npm test` green, including new sentinel tests (107 tests: 88 existing + 18 sentinel + 1 scan; now 111
+      with the 4 Sentinel web-demo tests).
 - [x] Real signed Traces in `traces/`, verified with `verify-trace` (two live Traces, §3.7).
 - [x] CLI + MCP tools working against mainnet (4663) — live runs 26 Dec 2026.
 - [x] Docs/README/roadmap updated; limitations written plainly.
 - [x] No paid service, no wallet, no funds-holding contract, no LLM in the verification path.
 - [x] Public copy keeps qualifiers; no "safe", "audited", "threat score" or "rug detector" claims.
-- [ ] Web demo surface + deploy (pending; Sentinel is CLI + MCP only today).
-- [ ] Public "Sentinel is live" mention (pending the web surface or an explicit "CLI + MCP only" phrasing).
+- [x] Web demo surface + deploy (Sentinel tab live behind the Worker, verified 27 Dec 2026 UTC, §3.8).
+- [ ] Public "Sentinel is live" mention (not posted yet; wording must include "not an audit" and what it
+      cannot see).
 
 ## 7. Later (not in v0.1)
 
-- **Web demo surface:** a Sentinel tab (token check + wallet approvals) wired into the existing queue and
-  heavy-scan quota, plus saved-result rendering for Sentinel Traces.
 - **Monitoring / alerts:** persistent watch lists, scheduled runs, dedupe and alert delivery (this is where
   Sentinel and Watchtower share plumbing). Needs a free scheduler/storage decision and a hosting budget
   review; not part of the one-shot v0.1.
@@ -217,7 +261,8 @@ trusts it.
 ## 8. Open decisions for the owner (non-blocking)
 
 - Alert channel later (Telegram/Discord/webhook/email) — v0.1 does not need one.
-- Whether the web demo gets a Sentinel tab now or after feedback (it is not in the demo yet).
+- Whether the Sentinel web tab should stay capped by the same 3-per-visitor live-scan quota or get its own
+  allowance (v0.1 keeps one shared quota so no new limits were introduced).
 - Whether Token-2022-like extensions or only ERC-20-style contracts are in scope (v0.1: EVM / Robinhood Chain).
 
 ## 9. Never say (about Sentinel)
@@ -225,5 +270,7 @@ trusts it.
 - "Sentinel audits contracts", "Sentinel keeps your wallet safe", "honeypot/rug detector", "AI security agent",
   "blocks threats", "real-time protection" (until scheduled monitoring actually ships), "threat score", or
   anything implying Sentinel reads verified source/ABI in v0.1.
-- Anything about Sentinel being live in the web demo before that surface exists, or "Sentinel is live" without
-  saying it is CLI + MCP only.
+- Anything implying Sentinel watches, monitors or alerts continuously; the web tab is one-shot checks with a
+  polled job, nothing runs in the background. Do not call the web check a "scanner app", "security score" or
+  "protection". Say "Sentinel v0.1 is in the CLI, MCP server and limited web demo; it is not an audit and
+  cannot see verified source code, honeypots, transfer taxes or custom admin functions."
