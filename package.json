@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/chain.test.mjs test/trace.test.mjs test/scan.test.mjs test/inspect.test.mjs test/verify.test.mjs test/burns.test.mjs test/sentinel.test.mjs test/web-server.test.mjs test/sentinel-web-server.test.mjs",
+    "test": "node --test test/chain.test.mjs test/trace.test.mjs test/scan.test.mjs test/inspect.test.mjs test/verify.test.mjs test/burns.test.mjs test/sentinel.test.mjs test/web-server.test.mjs test/sentinel-web-server.test.mjs test/site-server.test.mjs",
     "smoke": "node test/smoke.mjs",
     "mcp": "node src/mcp-server.mjs",
     "mcp:smoke": "node test/mcp-smoke.mjs",
@@ -17,6 +17,8 @@
     "web:public": "node src/web-server.mjs --public",
     "web:sentinel": "node src/sentinel-web-server.mjs",
     "web:sentinel:public": "node src/sentinel-web-server.mjs --public",
+    "web:site": "node src/site-server.mjs",
+    "web:site:public": "node src/site-server.mjs --public",
     "inspect": "node src/cli.mjs inspect",
     "trace": "node src/cli.mjs inspect 0xc84b411cae3b86eec20e9699256be7c43b17bd35",
     "burns": "node src/cli.mjs burns",

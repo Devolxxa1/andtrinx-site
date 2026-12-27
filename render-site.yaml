@@ -1,0 +1,67 @@
+# Render Blueprint for the ANDTRINX main website + admin.
+#
+# This is its own free service (own URL, own page at /, own admin at /admin). It is NOT the
+# Tracer demo (src/web-server.mjs) and NOT the Sentinel demo (src/sentinel-web-server.mjs):
+# it only links out to them. Zero dependencies, so there is no build step and no npm install.
+#
+# The service name below sets the default origin hostname: andtrinx-site.onrender.com, which
+# deploy/cloudflare-worker-site.js forwards to. If you rename the service, update ORIGIN in
+# that Worker file too.
+#
+# If the Blueprint picker only reads render.yaml, create it manually instead:
+#   New -> Web Service -> this repo -> Name: andtrinx-site -> Runtime: Node
+#   Build command: echo "no build step needed"
+#   Start command: node src/site-server.mjs --public
+#   Health check path: /api/health
+#   Instance type: Free
+# and add the environment variables below.
+#
+# Environment variables to set in the Render dashboard:
+#   SITE_ADMIN_PASSWORD  (required for the admin; at least 10 characters, a passphrase you do not
+#                         reuse anywhere else). Without it the site still works and /admin shows
+#                         "Admin is turned off".
+#   SITE_GITHUB_TOKEN    (optional but strongly recommended on the free plan). Fine-grained GitHub
+#                         token scoped to this one repository with Contents: read and write.
+#                         Every admin save commits site/content.json to the branch below, so edits
+#                         survive Render restarts/redeploys. Without it content lives only on the
+#                         server's ephemeral disk and resets on restart — the admin shows a warning
+#                         and Export JSON is the backup.
+#
+# Note: with SITE_GITHUB_TOKEN set, each admin save commits site/content.json to the branch.
+# autoDeploy is off so those content commits do NOT restart the site: the running server keeps the
+# new content in memory immediately, and on any later restart it reads the latest committed file
+# back from GitHub (src/site-server.mjs hydrates from the repo on start). When you change CODE,
+# push as usual and click Manual Deploy in Render (or set autoDeploy: true, accepting that every
+# content save then triggers a short redeploy).
+services:
+  - type: web
+    name: andtrinx-site
+    runtime: node
+    plan: free
+    autoDeploy: false
+    buildCommand: echo "no build step needed"
+    startCommand: node src/site-server.mjs --public
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SITE_MODE
+        value: public
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SITE_ADMIN_USER
+        value: admin
+      - key: SITE_ADMIN_PASSWORD
+        sync: false
+      - key: SITE_SESSION_HOURS
+        value: "12"
+      - key: SITE_GITHUB_TOKEN
+        sync: false
+      - key: SITE_GITHUB_REPO
+        value: Devolxxa1/andtrinx-tracer
+      - key: SITE_GITHUB_BRANCH
+        value: main
+      - key: SITE_GITHUB_PATH
+        value: site/content.json

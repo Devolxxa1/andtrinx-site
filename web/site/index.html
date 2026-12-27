@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ANDTRINX — See the evidence.</title>
+  <meta name="description" content="ANDTRINX is a verification-first crypto AI agent ecosystem. Tracer is the first agent: structured, evidence-backed results for tokens, payments and claims.">
+  <meta name="theme-color" content="#050506">
+  <meta property="og:title" content="ANDTRINX — See the evidence.">
+  <meta property="og:description" content="A verification-first crypto AI agent ecosystem. Tracer is the first agent. Evidence over promises.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050506'/%3E%3Cpath d='M32 10 12 50h9l11-22 8 16 5-4-14-30zm0 0 20 40h-9l-6-12' fill='%23d7dae3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/site/fonts.css">
+  <link rel="stylesheet" href="/site/site.css">
+  <script src="/site/scene.js" defer></script>
+  <script src="/site/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#problem">Skip to content</a>
+
+  <!-- One evolving visual world, fixed behind the chapters. Decorative. -->
+  <div class="world" id="world" aria-hidden="true">
+    <canvas id="world-canvas"></canvas>
+    <div class="world-fallback" id="world-fallback">
+      <svg viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" role="presentation" focusable="false">
+        <defs>
+          <linearGradient id="fx-silver" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f4f5f9" stop-opacity=".85"/>
+            <stop offset=".55" stop-color="#a9adba" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#4a4d57" stop-opacity=".35"/>
+          </linearGradient>
+          <linearGradient id="fx-faint" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#dfe2ec" stop-opacity=".28"/>
+            <stop offset="1" stop-color="#8b8f9c" stop-opacity=".06"/>
+          </linearGradient>
+          <radialGradient id="fx-halo" cx="50%" cy="46%" r="46%">
+            <stop offset="0" stop-color="#aeb4c6" stop-opacity=".22"/>
+            <stop offset="1" stop-color="#050506" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="900" fill="url(#fx-halo)"/>
+        <g fill="none" stroke="url(#fx-faint)" stroke-width="1">
+          <path d="M0 690H1200M0 730H1200M0 780H1200M0 840H1200"/>
+          <path d="M120 900 480 650M280 900 540 650M440 900 600 650M600 900 600 650M760 900 660 650M920 900 720 650M1080 900 780 650"/>
+          <path d="M96 700V470M1104 700V470"/>
+        </g>
+        <g fill="none" stroke="url(#fx-silver)" stroke-linejoin="round">
+          <path d="M600 150 372 590h128l100-232 82 150 44-70L600 150Z" stroke-width="2.2" opacity=".8"/>
+          <path d="M600 215 444 520h78l78-180 70 110 28-46L600 215Z" stroke-width="1.1" opacity=".45"/>
+          <path d="M300 610 900 480" stroke-width="3" opacity=".55"/>
+          <circle cx="600" cy="450" r="330" stroke-width=".8" opacity=".2" stroke-dasharray="2 10"/>
+        </g>
+      </svg>
+    </div>
+    <div class="world-vignette"></div>
+  </div>
+
+  <!-- CHAPTER 0 — intro / entry -->
+  <section class="intro" id="intro" aria-labelledby="intro-wordmark">
+    <div class="intro-top">
+      <p class="intro-kicker mono">ANDTRINX · VERIFICATION-FIRST ECOSYSTEM</p>
+      <h1 class="intro-wordmark chrome" id="intro-wordmark">ANDTRINX</h1>
+      <p class="intro-tagline" data-copy="close.tagline">SEE THE EVIDENCE.</p>
+    </div>
+
+    <!-- Open window on the fixed scene below -->
+    <div class="intro-stage" aria-hidden="true"></div>
+
+    <div class="intro-bottom">
+      <div class="countdown countdown--intro" data-countdown hidden>
+        <p class="countdown-label mono"><span class="countdown-dot" aria-hidden="true"></span><span data-countdown-label>PUBLIC REVEAL TARGET</span></p>
+        <div class="countdown-cells" role="timer" aria-live="off" aria-label="Countdown to the public reveal target">
+          <div class="countdown-cell"><span class="countdown-num" data-cd="d">00</span><span class="countdown-unit mono">DAYS</span></div>
+          <div class="countdown-cell"><span class="countdown-num" data-cd="h">00</span><span class="countdown-unit mono">HRS</span></div>
+          <div class="countdown-cell"><span class="countdown-num" data-cd="m">00</span><span class="countdown-unit mono">MIN</span></div>
+          <div class="countdown-cell"><span class="countdown-num" data-cd="s">00</span><span class="countdown-unit mono">SEC</span></div>
+        </div>
+        <p class="countdown-meta mono"><time data-countdown-date datetime="2027-01-02T00:00:00Z">2 JAN 2027 · 00:00 UTC</time><span class="countdown-note" data-countdown-note>A product reveal — not a token launch.</span></p>
+      </div>
+
+      <div class="intro-controls">
+        <div class="intro-meter">
+          <div class="intro-meter-track" aria-hidden="true"><span class="intro-meter-fill" id="intro-bar"></span></div>
+          <div class="intro-meter-row mono">
+            <span id="intro-status" role="status" aria-live="polite">INITIALISING STRUCTURE · 0%</span>
+            <span>CHAPTER 00 / 06</span>
+          </div>
+        </div>
+        <div class="intro-actions">
+          <button type="button" class="btn btn-primary" id="intro-enter">ENTER EXPERIENCE <span aria-hidden="true">→</span></button>
+          <button type="button" class="btn btn-quiet" id="intro-skip">Skip intro</button>
+        </div>
+      </div>
+
+      <p class="intro-hint mono" aria-hidden="true">PRESS ENTER ↵ TO BEGIN · ESC TO SKIP · SCROLL TO EXPLORE</p>
+    </div>
+  </section>
+
+  <!-- Minimal edge navigation -->
+  <header class="site-header" id="site-header">
+    <div class="header-row">
+      <a class="brand" href="#top" aria-label="ANDTRINX — back to top">
+        <img class="brand-mark" src="/site/brand/andtrinx-logo.png" alt="" width="46" height="33" decoding="async">
+        <span class="brand-word" aria-hidden="true">ANDTRINX</span>
+      </a>
+      <nav class="primary-nav" aria-label="Chapters">
+        <a href="#ecosystem" data-nav="2" data-nav-alias="2">ECOSYSTEM</a>
+        <a href="#tracer" data-nav="3">TRACER</a>
+        <a href="#method" data-nav="4">METHOD</a>
+        <a href="#roadmap" data-nav="5">ROADMAP</a>
+      </nav>
+      <div class="header-actions">
+        <a class="header-cta mono" data-link="tracerDemo" href="https://andtrinx-tracer.devolxxa1.workers.dev" target="_blank" rel="noopener noreferrer">TRACER DEMO <span aria-hidden="true">↗</span></a>
+        <button type="button" class="menu-btn mono" id="menu-open" aria-controls="menu-overlay" aria-expanded="false">MENU</button>
+      </div>
+    </div>
+    <div class="notice" id="notice" hidden>
+      <p class="notice-text" id="notice-text"></p>
+      <button type="button" class="notice-close" id="notice-close" aria-label="Dismiss notice">×</button>
+    </div>
+    <div class="scroll-progress" aria-hidden="true"><span class="scroll-progress-bar" id="scroll-progress-bar"></span></div>
+  </header>
+
+  <!-- Designed mobile menu overlay -->
+  <div class="menu-overlay" id="menu-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="menu-top">
+      <span class="mono menu-kicker" id="menu-title">ANDTRINX · MENU</span>
+      <button type="button" class="menu-close mono" id="menu-close">CLOSE</button>
+    </div>
+    <nav class="menu-nav" aria-label="Menu chapters">
+      <a href="#problem"><span class="menu-num mono">01</span><span class="menu-label">THE PROBLEM</span></a>
+      <a href="#ecosystem"><span class="menu-num mono">02</span><span class="menu-label">THE VISION</span></a>
+      <a href="#tracer"><span class="menu-num mono">03</span><span class="menu-label">TRACER</span></a>
+      <a href="#method"><span class="menu-num mono">04</span><span class="menu-label">THE METHOD</span></a>
+      <a href="#roadmap"><span class="menu-num mono">05</span><span class="menu-label">THE ECOSYSTEM</span></a>
+      <a href="#close"><span class="menu-num mono">06</span><span class="menu-label">SEE THE EVIDENCE</span></a>
+    </nav>
+    <div class="menu-foot mono">
+      <a data-link="tracerDemo" href="https://andtrinx-tracer.devolxxa1.workers.dev" target="_blank" rel="noopener noreferrer">OPEN THE TRACER DEMO <span aria-hidden="true">↗</span></a>
+      <a data-link="sentinelDemo" href="#" target="_blank" rel="noopener noreferrer" hidden>SENTINEL DEMO <span aria-hidden="true">↗</span></a>
+      <a data-link="repo" href="https://github.com/Devolxxa1/andtrinx-tracer" target="_blank" rel="noopener noreferrer">GITHUB REPOSITORY <span aria-hidden="true">↗</span></a>
+      <a data-link="docs" href="https://github.com/Devolxxa1/andtrinx-tracer/tree/main/docs" target="_blank" rel="noopener noreferrer">DOCUMENTATION <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="menu-brand" aria-hidden="true">ANDTRINX</div>
+  </div>
+
+  <!-- Chapter progress: right-edge rail (desktop) + bottom-left tag -->
+  <aside class="chapter-rail" aria-label="Chapter progress">
+    <a class="rail-item" href="#problem" data-rail="1"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label mono">01 · PROBLEM</span></a>
+    <a class="rail-item" href="#ecosystem" data-rail="2"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label mono">02 · VISION</span></a>
+    <a class="rail-item" href="#tracer" data-rail="3"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label mono">03 · TRACER</span></a>
+    <a class="rail-item" href="#method" data-rail="4"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label mono">04 · METHOD</span></a>
+    <a class="rail-item" href="#roadmap" data-rail="5"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label mono">05 · ECOSYSTEM</span></a>
+    <a class="rail-item" href="#close" data-rail="6"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label mono">06 · CLOSE</span></a>
+  </aside>
+  <div class="chapter-tag mono" aria-hidden="true"><span id="chapter-now">01</span><span class="chapter-tag-sep">/</span>06<span class="chapter-tag-sep">—</span><span id="chapter-name">THE PROBLEM</span></div>
+
+  <main id="top">
+    <!-- CHAPTER 1 — THE PROBLEM -->
+    <section class="chapter chapter--problem" id="problem" data-chapter="1" data-side="left" aria-labelledby="problem-title">
+      <div class="chapter-inner">
+        <div class="chapter-copy" data-reveal>
+          <p class="eyebrow mono"><span class="eyebrow-num">01</span>THE PROBLEM</p>
+          <h2 class="chapter-title chrome" id="problem-title" data-copy="problem.headline">CRYPTO IS FULL OF CLAIMS.</h2>
+          <p class="chapter-support" data-copy="problem.support">Trust should not depend on a convincing explanation. Important claims need evidence that can be examined.</p>
+          <p class="chapter-transition" data-copy="problem.transition">LESS GUESSING. MORE EVIDENCE.</p>
+        </div>
+      </div>
+      <p class="scroll-cue mono" aria-hidden="true"><span class="scroll-cue-line"></span>SCROLL TO FOLLOW THE EVIDENCE</p>
+    </section>
+
+    <!-- CHAPTER 2 — THE VISION -->
+    <section class="chapter chapter--vision" id="ecosystem" data-chapter="2" data-side="right" aria-labelledby="vision-title">
+      <div class="chapter-inner">
+        <div class="chapter-copy" data-reveal>
+          <p class="eyebrow mono"><span class="eyebrow-num">02</span>THE ANDTRINX VISION</p>
+          <h2 class="chapter-title chrome" id="vision-title" data-copy="vision.headline">A VERIFICATION-FIRST CRYPTO AI AGENT ECOSYSTEM.</h2>
+          <p class="chapter-support" data-copy="vision.support">Specialised agents designed to inspect crypto activity, examine claims and present evidence.</p>
+          <blockquote class="principle" data-reveal>
+            <p class="principle-label mono">THE PRINCIPLE</p>
+            <p class="principle-text" data-copy="vision.principle">IF AN AGENT MAKES A CLAIM, IT MUST BE ABLE TO SHOW EVIDENCE.</p>
+          </blockquote>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 3 — TRACER -->
+    <section class="chapter chapter--tracer" id="tracer" data-chapter="3" data-side="left" aria-labelledby="tracer-title">
+      <div class="chapter-inner">
+        <div class="chapter-copy" data-reveal>
+          <p class="eyebrow mono"><span class="eyebrow-num">03</span>THE FIRST AGENT</p>
+          <div class="tracer-head">
+            <div class="tracer-icon-plate" data-reveal>
+              <img src="/site/brand/tracer-icon.png" width="1024" height="1024" alt="Tracer icon — the first Andtrinx agent" loading="lazy" decoding="async">
+            </div>
+            <div class="tracer-headings">
+              <h2 class="chapter-title chrome" id="tracer-title" data-copy="tracer.headline">MEET TRACER.</h2>
+              <p class="chapter-sub mono" data-copy="tracer.subheadline">THE FIRST ANDTRINX AGENT.</p>
+            </div>
+          </div>
+          <p class="chapter-support" data-copy="tracer.support">Tracer inspects tokens and crypto-project claims, then organises the available on-chain evidence into a structured result.</p>
+          <ul class="cap-list" id="cap-list" aria-label="Tracer capabilities and their status" data-reveal>
+            <li class="cap" data-status="live">
+              <div class="cap-top"><span class="cap-label">Token inspection</span><span class="status status--live mono"><span class="status-glyph" aria-hidden="true">●</span>AVAILABLE</span></div>
+              <p class="cap-note">Contract, metadata, ownership, liquidity, LP-lock and top-10 holder checks — each with a status and evidence.</p>
+            </li>
+            <li class="cap" data-status="live">
+              <div class="cap-top"><span class="cap-label">Burn audit</span><span class="status status--live mono"><span class="status-glyph" aria-hidden="true">●</span>AVAILABLE</span></div>
+              <p class="cap-note">Burned supply reconstructed from full Transfer history and reconciled against live balanceOf().</p>
+            </li>
+            <li class="cap" data-status="live">
+              <div class="cap-top"><span class="cap-label">Holder distribution</span><span class="status status--live mono"><span class="status-glyph" aria-hidden="true">●</span>AVAILABLE</span></div>
+              <p class="cap-note">Top-10 concentration rebuilt from full Transfer history and reconciled.</p>
+            </li>
+            <li class="cap" data-status="live">
+              <div class="cap-top"><span class="cap-label">Payment verification</span><span class="status status--live mono"><span class="status-glyph" aria-hidden="true">●</span>AVAILABLE</span></div>
+              <p class="cap-note">Native ETH and ERC-20 payments or burns checked against the claimed transaction.</p>
+            </li>
+            <li class="cap" data-status="limited">
+              <div class="cap-top"><span class="cap-label">LP-lock checks</span><span class="status status--limited mono"><span class="status-glyph" aria-hidden="true">◐</span>LIMITED SCOPE</span></div>
+              <p class="cap-note">Pons graduation only.</p>
+            </li>
+            <li class="cap" data-status="limited">
+              <div class="cap-top"><span class="cap-label">Ownership check</span><span class="status status--limited mono"><span class="status-glyph" aria-hidden="true">◐</span>LIMITED SCOPE</span></div>
+              <p class="cap-note">owner() only — no roles, proxies or multisig.</p>
+            </li>
+            <li class="cap" data-status="limited">
+              <div class="cap-top"><span class="cap-label">Liquidity checks</span><span class="status status--limited mono"><span class="status-glyph" aria-hidden="true">◐</span>LIMITED SCOPE</span></div>
+              <p class="cap-note">Market-data-reported pools — not an on-chain reserve verification.</p>
+            </li>
+          </ul>
+          <div class="cta-row" data-reveal>
+            <a class="btn btn-primary" data-link="tracerDemo" href="https://andtrinx-tracer.devolxxa1.workers.dev" target="_blank" rel="noopener noreferrer">OPEN THE TRACER DEMO <span aria-hidden="true">↗</span></a>
+            <a class="btn btn-quiet" data-link="docs" href="https://github.com/Devolxxa1/andtrinx-tracer/tree/main/docs" target="_blank" rel="noopener noreferrer">READ THE DOCS</a>
+          </div>
+          <p class="tracer-meta mono">TRACER v0.1 · ROBINHOOD CHAIN 4663 · READ-ONLY · NO WALLET</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 4 — THE METHOD (scroll-driven stages) -->
+    <section class="chapter chapter--method" id="method" data-chapter="4" data-side="center" aria-labelledby="method-title">
+      <div class="method-pin" id="method-pin">
+        <div class="method-sticky">
+          <div class="method-inner">
+            <div class="method-head" data-reveal>
+              <p class="eyebrow mono"><span class="eyebrow-num">04</span>THE METHOD</p>
+              <h2 class="chapter-title chrome" id="method-title" data-copy="flow.headline">HOW A TRACE IS BUILT.</h2>
+              <p class="chapter-support" data-copy="flow.support">Four measured stages. Every result carries its evidence, its source and a status.</p>
+            </div>
+            <ol class="stages" id="flow-stages" aria-label="Verification stages">
+              <li class="stage" data-stage="0">
+                <span class="stage-num mono">01</span>
+                <h3 class="stage-title">INPUT</h3>
+                <p class="stage-text">Start with a token, contract or claim.</p>
+                <span class="stage-line" aria-hidden="true"></span>
+              </li>
+              <li class="stage" data-stage="1">
+                <span class="stage-num mono">02</span>
+                <h3 class="stage-title">INSPECT</h3>
+                <p class="stage-text">Examine relevant on-chain information.</p>
+                <span class="stage-line" aria-hidden="true"></span>
+              </li>
+              <li class="stage" data-stage="2">
+                <span class="stage-num mono">03</span>
+                <h3 class="stage-title">VERIFY</h3>
+                <p class="stage-text">Check available evidence and reconcile the findings.</p>
+                <span class="stage-line" aria-hidden="true"></span>
+              </li>
+              <li class="stage" data-stage="3">
+                <span class="stage-num mono">04</span>
+                <h3 class="stage-title">TRACE</h3>
+                <p class="stage-text">Present a structured result with supporting evidence.</p>
+                <span class="stage-line" aria-hidden="true"></span>
+              </li>
+            </ol>
+            <p class="stage-detail" id="flow-detail" aria-live="polite">Start with a token, contract or claim.</p>
+            <div class="method-readout mono" aria-hidden="true">
+              <div class="method-readout-track"><span class="method-readout-fill" id="flow-bar"></span></div>
+              <span id="flow-readout">STAGE 01 / 04</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="outcomes-wrap">
+        <div class="outcomes-inner">
+          <div class="outcomes-head" data-reveal>
+            <p class="eyebrow mono"><span class="eyebrow-num">04b</span>RESULT CATEGORIES</p>
+            <h3 class="outcomes-title">Three statuses. No invented verdicts.</h3>
+          </div>
+          <ul class="outcomes" id="flow-outcomes" data-reveal>
+            <li class="outcome" data-outcome="confirmed">
+              <span class="outcome-glyph" aria-hidden="true">✓</span>
+              <h3 class="outcome-title mono">CONFIRMED</h3>
+              <p class="outcome-text">Evidence supports the checked claim.</p>
+            </li>
+            <li class="outcome" data-outcome="failed">
+              <span class="outcome-glyph" aria-hidden="true">✕</span>
+              <h3 class="outcome-title mono">FAILED</h3>
+              <p class="outcome-text">The claim was checked and evidence contradicts it.</p>
+            </li>
+            <li class="outcome" data-outcome="unverifiable">
+              <span class="outcome-glyph" aria-hidden="true">?</span>
+              <h3 class="outcome-title mono">UNVERIFIABLE</h3>
+              <p class="outcome-text">Available information or infrastructure did not allow a reliable conclusion.</p>
+            </li>
+          </ul>
+          <p class="outcomes-note">A missing data source, rate limit or RPC failure is never reported as a failed claim — it stays <strong>unverifiable</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 5 — THE ECOSYSTEM / ROADMAP -->
+    <section class="chapter chapter--ecosystem" id="roadmap" data-chapter="5" data-side="right" aria-labelledby="ecosystem-title">
+      <div class="chapter-inner">
+        <div class="chapter-copy" data-reveal>
+          <p class="eyebrow mono"><span class="eyebrow-num">05</span>THE ECOSYSTEM</p>
+          <h2 class="chapter-title chrome" id="ecosystem-title" data-copy="ecosystem.headline">ONE EVIDENCE STANDARD. A GROWING ECOSYSTEM.</h2>
+          <p class="chapter-support" data-copy="ecosystem.support">Tracer is the first step. ANDTRINX is building toward a broader ecosystem of specialised verification agents.</p>
+          <ul class="legend mono" aria-label="Status legend">
+            <li><span class="status status--live"><span class="status-glyph" aria-hidden="true">●</span>LIVE</span><span class="legend-text">implemented, tested and approved</span></li>
+            <li><span class="status status--limited"><span class="status-glyph" aria-hidden="true">◐</span>LIMITED SCOPE</span><span class="legend-text">implemented only for the stated scope</span></li>
+            <li><span class="status status--in-development"><span class="status-glyph" aria-hidden="true">◌</span>IN DEVELOPMENT</span><span class="legend-text">being built and tested</span></li>
+            <li><span class="status status--planned"><span class="status-glyph" aria-hidden="true">○</span>PLANNED</span><span class="legend-text">a direction — not available yet</span></li>
+          </ul>
+          <ul class="roadmap" id="roadmap-list" aria-label="Ecosystem roadmap and status" data-reveal>
+            <li class="road" data-status="live">
+              <div class="road-top"><span class="road-name">Tracer v0.1</span><span class="status status--live mono"><span class="status-glyph" aria-hidden="true">●</span>LIVE</span></div>
+              <p class="road-note">Token diligence (inspect_token) and payment verification (verify_transfer).</p>
+            </li>
+            <li class="road" data-status="live">
+              <div class="road-top"><span class="road-name">Burn Tracer</span><span class="status status--live mono"><span class="status-glyph" aria-hidden="true">●</span>LIVE</span></div>
+              <p class="road-note">Burned-supply audit (audit_burns) — part of the Tracer product line.</p>
+            </li>
+            <li class="road" data-status="in-development">
+              <div class="road-top"><span class="road-name">Sentinel v0.1</span><span class="status status--in-development mono"><span class="status-glyph" aria-hidden="true">◌</span>IN DEVELOPMENT</span></div>
+              <p class="road-note">One-shot token security-surface and wallet approval checks. CLI + MCP built; its own standalone demo is built and awaiting deployment.</p>
+            </li>
+            <li class="road" data-status="planned">
+              <div class="road-top"><span class="road-name">Liquidity Guard</span><span class="status status--planned mono"><span class="status-glyph" aria-hidden="true">○</span>PLANNED</span></div>
+              <p class="road-note">Monitor token liquidity pools and changes over time.</p>
+            </li>
+            <li class="road" data-status="planned">
+              <div class="road-top"><span class="road-name">Holder Delta</span><span class="status status--planned mono"><span class="status-glyph" aria-hidden="true">○</span>PLANNED</span></div>
+              <p class="road-note">How token ownership changes over time.</p>
+            </li>
+            <li class="road" data-status="planned">
+              <div class="road-top"><span class="road-name">Deployer &amp; Funding Trace</span><span class="status status--planned mono"><span class="status-glyph" aria-hidden="true">○</span>PLANNED</span></div>
+              <p class="road-note">Deployers and wallet funding relationships.</p>
+            </li>
+            <li class="road" data-status="planned">
+              <div class="road-top"><span class="road-name">Claim Checker</span><span class="status status--planned mono"><span class="status-glyph" aria-hidden="true">○</span>PLANNED</span></div>
+              <p class="road-note">Check claims made by crypto projects against evidence.</p>
+            </li>
+            <li class="road" data-status="planned">
+              <div class="road-top"><span class="road-name">Watchtower</span><span class="status status--planned mono"><span class="status-glyph" aria-hidden="true">○</span>PLANNED</span></div>
+              <p class="road-note">Monitor selected wallets and important activity.</p>
+            </li>
+            <li class="road" data-status="planned">
+              <div class="road-top"><span class="road-name">ANDTRINX token</span><span class="status status--planned mono"><span class="status-glyph" aria-hidden="true">○</span>PLANNED</span></div>
+              <p class="road-note">Planned after Tracer, gated. No contract, no ticker, no date promised.</p>
+            </li>
+          </ul>
+          <p class="roadmap-foot mono">NO DELIVERY DATES ARE PROMISED · PLANNED IS NOT SHIPPED</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 6 — CLOSE / CTA -->
+    <section class="chapter chapter--close" id="close" data-chapter="6" data-side="center" aria-labelledby="close-title">
+      <div class="close-inner">
+        <img class="close-mark" src="/site/brand/andtrinx-logo.png" width="984" height="714" alt="Andtrinx emblem" loading="lazy" decoding="async">
+        <p class="eyebrow mono"><span class="eyebrow-num">06</span>THE STANDARD</p>
+        <h2 class="close-title chrome" id="close-title">ANDTRINX</h2>
+        <p class="close-tagline" data-copy="close.tagline">SEE THE EVIDENCE.</p>
+
+        <div class="countdown countdown--close" data-countdown hidden>
+          <p class="countdown-label mono"><span class="countdown-dot" aria-hidden="true"></span><span data-countdown-label>PUBLIC REVEAL TARGET</span></p>
+          <div class="countdown-cells" role="timer" aria-live="off" aria-label="Countdown to the public reveal target">
+            <div class="countdown-cell"><span class="countdown-num" data-cd="d">00</span><span class="countdown-unit mono">DAYS</span></div>
+            <div class="countdown-cell"><span class="countdown-num" data-cd="h">00</span><span class="countdown-unit mono">HRS</span></div>
+            <div class="countdown-cell"><span class="countdown-num" data-cd="m">00</span><span class="countdown-unit mono">MIN</span></div>
+            <div class="countdown-cell"><span class="countdown-num" data-cd="s">00</span><span class="countdown-unit mono">SEC</span></div>
+          </div>
+          <p class="countdown-meta mono"><time data-countdown-date datetime="2027-01-02T00:00:00Z">2 JAN 2027 · 00:00 UTC</time><span class="countdown-note" data-countdown-note>A product reveal — not a token launch.</span></p>
+        </div>
+
+        <div class="cta-row cta-row--center">
+          <a class="btn btn-primary" data-link="tracerDemo" href="https://andtrinx-tracer.devolxxa1.workers.dev" target="_blank" rel="noopener noreferrer">OPEN THE TRACER DEMO <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-quiet" data-link="sentinelDemo" href="#" target="_blank" rel="noopener noreferrer" hidden>SENTINEL DEMO <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-quiet" href="#ecosystem">EXPLORE THE ECOSYSTEM</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="/site/brand/andtrinx-logo.png" alt="" width="30" height="22" loading="lazy" decoding="async">
+        <span class="mono">© 2026 ANDTRINX · PROOF, NOT PROMISES.</span>
+      </div>
+      <nav class="footer-links mono" aria-label="Elsewhere">
+        <a data-link="tracerDemo" href="https://andtrinx-tracer.devolxxa1.workers.dev" target="_blank" rel="noopener noreferrer">TRACER DEMO ↗</a>
+        <a data-link="sentinelDemo" href="#" target="_blank" rel="noopener noreferrer" hidden>SENTINEL DEMO ↗</a>
+        <a data-link="repo" href="https://github.com/Devolxxa1/andtrinx-tracer" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+        <a data-link="docs" href="https://github.com/Devolxxa1/andtrinx-tracer/tree/main/docs" target="_blank" rel="noopener noreferrer">DOCS ↗</a>
+      </nav>
+      <p class="footer-note mono">READ-ONLY · NO WALLET · EVIDENCE FIRST</p>
+    </div>
+  </footer>
+</body>
+</html>

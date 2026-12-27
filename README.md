@@ -8,6 +8,8 @@ Andtrinx is a verification-first ecosystem: specialised agents investigating tok
 - **Burn Tracer** (agent #2, part of the Tracer product line) — burned-supply audit (`audit_burns`): full-history burn reconstruction, reconciled against live `balanceOf()`.
 - **Sentinel v0.1** (agent #3, built 26 Dec 2026; CLI + MCP + its own separate demo built 27 Dec 2026 UTC and **not deployed yet** — never merged into the Tracer web demo) — two one-shot, read-only, RPC-only security-surface checks: `sentinel_token_check` (bytecode, mints from `0x0`, `owner()` status, standard ownership and pause events) and `sentinel_wallet_approvals` (one wallet's ERC-20 approvals on one token: outstanding and unlimited allowances). **Not an audit, no safety verdict, no monitoring or alerts yet.**
 
+- **ANDTRINX main website + admin** (built and verified locally 27 Dec 2026 UTC; **not deployed yet** — no public site URL exists yet) — its own separate service (`src/site-server.mjs`, port 8790): an immersive single-page homepage plus a password-protected `/admin` area to edit the copy, links, statuses and the honest "PUBLIC REVEAL TARGET" countdown. It only links out to the Tracer demo; it is not the Tracer demo and not Sentinel's demo. Local guide, deploy steps and full test report: [`docs/06-site.md`](docs/06-site.md).
+
 Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. Sentinel reads no verified source or ABI (no free verified-ABI source worked from the dev PC on 26 Dec 2026). **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built, and Sentinel's monitoring/alert features are still planned** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md) and the Sentinel build record in [`docs/05-sentinel.md`](docs/05-sentinel.md).
 
 > **Live demo (26 Dec 2026):** **[andtrinx-tracer.devolxxa1.workers.dev](https://andtrinx-tracer.devolxxa1.workers.dev)** — free Cloudflare Worker front door to a free Render origin, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–90 s to wake. Use this link: direct `*.onrender.com` is blocked on some networks (including the owner's). The origin is [andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com); Worker code `deploy/cloudflare-worker.js`, steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option E.
@@ -35,10 +37,11 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three Tracer tools + six saved results, light + dark theme, no scan limits; Tracer only — Sentinel is never part of it) |
 | Sentinel demo (separate app) | **Built + verified locally — not deployed yet** | `npm run web:sentinel` → http://127.0.0.1:8791 (`web:sentinel:public` for public-mode limits): own server `src/sentinel-web-server.mjs`, own page `web/sentinel/index.html` (2 tools, 2 saved Sentinel results, "What Sentinel does not see"), own tests, own `render-sentinel.yaml` + `deploy/cloudflare-worker-sentinel.js`. No public URL yet — deploy steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §8 |
 | Public demo mode | **Live (Cloudflare Worker → Render origin)** | <https://andtrinx-tracer.devolxxa1.workers.dev> — `DEMO_MODE=public`: 3 live scans per visitor / 15 min, 20 payment checks per visitor / 15 min, one scan at a time (queue 6), 200 live scans per UTC day, 10-min cache, saved results unlimited. The free Cloudflare Worker (`deploy/cloudflare-worker.js`) fronts the free Render origin (<https://andtrinx-tracer-demo.onrender.com>); deploy files `render.yaml` + `Dockerfile`; guide in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) |
-| Offline tests | **Passing** | `npm test` — 117 tests, ~1.3s, no network |
+| Main website + admin (`web/site/`) | **Built + verified locally — not deployed yet** | Separate zero-dependency server `src/site-server.mjs` (port 8790; `npm run web:site`). Immersive homepage (intro + 6 chapters, hand-built canvas 3D, mobile layout, reduced-motion + no-JS fallbacks, zero external requests) and password-protected `/admin` (8 sections, honest UTC countdown, validation, export/import, disk save + optional GitHub sync). Own deploy files `render-site.yaml` + `deploy/cloudflare-worker-site.js`. No public URL yet — owner steps + test report in [`docs/06-site.md`](docs/06-site.md) |
+| Offline tests | **Passing** | `npm test` — 143 tests, ~5.7 s, no network (117 existing + 26 new site/admin tests) |
 | Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits; does not run Sentinel) |
 | MCP smoke test | **Passing** | `npm run mcp:smoke` (real stdio MCP client; lists all five tools and calls the three Tracer tools; same rate-limit retry) |
-| Public demo URL / website / domain | **Live** | <https://andtrinx-tracer.devolxxa1.workers.dev> (free Cloudflare Worker front door → free Render origin, which sleeps when idle — 30–90 s cold start; no custom domain yet). Go-live checks passed 26 Dec 2026; Worker verified 26 Dec 2026 (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §5–§6) |
+| Public demo URL (Tracer demo) | **Live** | <https://andtrinx-tracer.devolxxa1.workers.dev> (free Cloudflare Worker front door → free Render origin, which sleeps when idle — 30–90 s cold start; no custom domain yet). Go-live checks passed 26 Dec 2026; Worker verified 26 Dec 2026 (see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §5–§6). The main website and Sentinel's demo are separate services and are **not deployed yet** |
 | ERC-8004 on-chain identity | Not registered | Next step on Robinhood Chain testnet (46630) |
 | Future agents (Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) | **Planned — not built** | No code. Tracer v0.1 already has one-shot `liquidity_present`, `lp_locked_pons` (Pons only) and top-10 holder concentration claims. Sentinel's monitoring/alert features are also still planned. See [`docs/03-roadmap.md`](docs/03-roadmap.md) §3 |
 | `$ANDRX` token / contracts | **Not deployed** | Planned after Tracer, before the specialised agents; no date promise. No presale, no airdrop, no points |
@@ -52,7 +55,7 @@ Requirements: **Node.js 20+** (developed on Node 24). Everything uses Node's bui
 ```bash
 cd andtrinx
 npm install          # only two dependencies, for the MCP server
-npm test             # offline unit tests (~1.3s, 117 tests)
+npm test             # offline unit tests (~5.7s, 143 tests)
 npm run smoke        # live end-to-end test (network; ~2–4 min, 4 checks; retries the burn scan if the RPC rate-limits)
 npm run mcp:smoke    # live MCP client test over stdio (~2–4 min; lists 5 tools, calls the 3 Tracer tools)
 npm run trace        # inspect MEMORIA live
@@ -63,6 +66,7 @@ npm run web          # local Tracer demo at http://127.0.0.1:8787 (no scan limit
 npm run web:public   # limited Tracer public-demo mode at http://127.0.0.1:8787 (see docs/04-demo-hosting.md)
 npm run web:sentinel # Sentinel's own separate demo at http://127.0.0.1:8791 (no live-check limits)
 npm run web:sentinel:public  # Sentinel demo in limited public mode (separate app, separate limits)
+npm run web:site     # ANDTRINX main site + admin at http://127.0.0.1:8790 (set SITE_ADMIN_PASSWORD to enable /admin)
 ```
 
 ---
@@ -199,9 +203,43 @@ npm run web:sentinel:public   # public mode: 3 live checks per visitor / 15 min,
   `deploy/cloudflare-worker-sentinel.js`) and owner deploy steps in
   [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §8; build record + local verification in
   [`docs/05-sentinel.md`](docs/05-sentinel.md) §5.1–§5.2.
-- Verified locally with `npm test` (117 pass), real live wallet + token checks through the public-mode server,
-  a fresh live wallet check through the page, and headless Chrome (dark/light, 1440 px + 390 px, zero console
-  errors, zero external requests). There is **no Sentinel public URL yet**.
+- Verified locally with `npm test` (143 pass, incl. the site/admin tests),
+  real live wallet + token checks through the public-mode server, a fresh live wallet check through the
+  page, and headless Chrome (dark/light, 1440 px + 390 px, zero console errors, zero external requests).
+  There is **no Sentinel public URL yet**.
+
+### 5. ANDTRINX main website and admin (built locally — not deployed yet)
+
+The main site is its own separate service — not the Tracer demo, not Sentinel's demo (it only links out
+to the live Tracer demo):
+
+```bash
+npm run web:site          # http://127.0.0.1:8790      (set SITE_ADMIN_PASSWORD to enable /admin)
+npm run web:site:public   # public mode for the hosted service (bind 0.0.0.0, trust proxy headers)
+```
+
+- `src/site-server.mjs` (port 8790) + `web/site/` (`index.html`, `site.css`, `app.js`, `scene.js`,
+  `fonts.css`, `admin.html`, `admin.css`, `admin.js`, `brand/`).
+- **Homepage:** intro (loading progress, Enter, Skip) + six scroll chapters — Problem, Vision, Tracer
+  (real Tracer icon, capability tags), Method (INPUT / INSPECT / VERIFY / TRACE and CONFIRMED / FAILED /
+  UNVERIFIABLE), Ecosystem (roadmap with LIVE / IN DEVELOPMENT / PLANNED labels), Close. Hand-built
+  canvas 3D "Evidence Lattice"; no framework or 3D library; fonts embedded; zero external requests;
+  designed mobile layout; reduced-motion, slow-device and no-JS fallbacks.
+- **Brand assets:** `web/site/brand/andtrinx-logo.png` and `tracer-icon.png` are byte-identical copies of
+  the owner's `brand/assets/andtrinx-mark-transparent.png` and `tracer-avatar.png`.
+- **Admin (`/admin`):** password sign-in (turned off with a plain message unless `SITE_ADMIN_PASSWORD`,
+  10+ characters, is set), 8 editing sections (countdown in explicit UTC date + time, notice bar, links,
+  chapter text, method & results, Tracer capabilities, roadmap, backup/restore), validation with plain
+  errors, unsaved-changes dock, export/import JSON. Saves go to `site/content.json` (disk) and, when
+  `SITE_GITHUB_TOKEN` is set, are committed to GitHub so edits survive free-host restarts.
+- **Honest by default:** the countdown is "PUBLIC REVEAL TARGET" for 2 Jan 2027 UTC with the note "A
+  product reveal — not a token launch." Partial Tracer scopes are marked LIMITED SCOPE; Sentinel v0.1 is
+  IN DEVELOPMENT; planned agents and the token are PLANNED with no contract, ticker or date. No wallet
+  connect, buy button, fake dashboard or token date anywhere.
+- **Deploy files (drafted, not run yet):** `render-site.yaml` (free service `andtrinx-site`) and
+  `deploy/cloudflare-worker-site.js` (its own Worker front door, `ORIGIN https://andtrinx-site.onrender.com`).
+  Owner deploy steps, environment variables, API reference, security notes, test + build report and
+  remaining limitations: [`docs/06-site.md`](docs/06-site.md).
 
 ---
 
@@ -377,6 +415,7 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 | `TRUST_PROXY` | `1` = use the first `X-Forwarded-For` hop as the visitor IP (behind a host/proxy) |
 | `HEAVY_PER_IP`, `HEAVY_WINDOW_MIN`, `VERIFY_PER_IP`, `VERIFY_WINDOW_MIN`, `DAILY_SCAN_CAP`, `MAX_QUEUE`, `QUEUE_WAIT_SEC`, `CACHE_TTL_SEC`, `DEMO_ALLOWED_TOKENS` | Tracer public-demo limits — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §4 |
 | `SENTINEL_DEMO_MODE`, `SENTINEL_SCANS_PER_IP`, `SENTINEL_SCAN_WINDOW_MIN`, `SENTINEL_DAILY_SCAN_CAP`, `SENTINEL_MAX_QUEUE`, `SENTINEL_QUEUE_WAIT_SEC`, `SENTINEL_CACHE_TTL_SEC`, `SENTINEL_ALLOWED_TOKENS` | Sentinel's own separate demo limits (port 8791 locally) — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §8 |
+| `SITE_ADMIN_USER`, `SITE_ADMIN_PASSWORD` (10+ chars), `SITE_SESSION_HOURS`, `SITE_CONTENT_FILE`, `SITE_GITHUB_TOKEN`, `SITE_GITHUB_REPO`, `SITE_GITHUB_BRANCH`, `SITE_GITHUB_PATH` | Main site + admin (port 8790 locally) — see [`docs/06-site.md`](docs/06-site.md) §2 |
 
 ---
 
@@ -384,7 +423,7 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 
 The full roadmap — ecosystem vision, Tracer capability audit, shared proof engine, planned future agents, phase-by-phase plan, the honest list of what will be hard, and the token gate — lives in [`docs/03-roadmap.md`](docs/03-roadmap.md).
 
-**Done (24–27 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared full-history event-log scanner, Trace format, attestation, CLI, MCP server, web demo with saved results and a limited public-demo mode (live through the Cloudflare Worker front door since 26 Dec 2026), deploy files (`render.yaml`, `Dockerfile`, `deploy/cloudflare-worker.js`), **Sentinel v0.1** (`sentinel_token_check`, `sentinel_wallet_approvals`; built 26 Dec 2026), **Sentinel's own separate demo** (own server, page, 10 tests, `render-sentinel.yaml`, `deploy/cloudflare-worker-sentinel.js`; built and verified locally 27 Dec 2026 UTC, **not deployed yet**, never merged into the Tracer demo), 117 offline tests, live smoke tests, sample Traces (including two live Sentinel Traces).
+**Done (24–27 Dec 2026):** narrative, X launch copy, Tracer (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`), shared full-history event-log scanner, Trace format, attestation, CLI, MCP server, web demo with saved results and a limited public-demo mode (live through the Cloudflare Worker front door since 26 Dec 2026), deploy files (`render.yaml`, `Dockerfile`, `deploy/cloudflare-worker.js`), **Sentinel v0.1** (`sentinel_token_check`, `sentinel_wallet_approvals`; built 26 Dec 2026), **Sentinel's own separate demo** (own server, page, 10 tests, `render-sentinel.yaml`, `deploy/cloudflare-worker-sentinel.js`; built and verified locally 27 Dec 2026 UTC, **not deployed yet**, never merged into the Tracer demo), **ANDTRINX main website + admin** (own server `src/site-server.mjs`, own page `web/site/`, 26 new tests, `render-site.yaml`, `deploy/cloudflare-worker-site.js`; built and verified locally 27 Dec 2026 UTC, **not deployed yet**), 143 offline tests, live smoke tests, sample Traces (including two live Sentinel Traces).
 
 **Planned order (set 25 Dec 2026): Tracer → ANDTRINX token → specialised agents.** No token date is promised, and no ticker or contract address is published before a real contract is deployed.
 
@@ -410,6 +449,8 @@ andtrinx/
 │  ├─ mcp-server.mjs         MCP stdio server (inspect_token, verify_transfer, audit_burns, sentinel_token_check, sentinel_wallet_approvals)
 │  ├─ web-server.mjs         zero-dependency Tracer demo server (local + limited public-demo mode; Tracer tools only — Sentinel stays separate)
 │  ├─ sentinel-web-server.mjs  Sentinel's own separate demo server (port 8791; local + public mode; own SENTINEL_* limits, job queue, 2 saved results)
+│  ├─ site-server.mjs        ANDTRINX main site + admin server (port 8790; static allow-list, strict CSP, content API, password admin, GitHub sync)
+│  ├─ site-content.mjs       editable site content: defaults, limits, validation, lenient load, patch helpers
 │  └─ tracer/
 │     ├─ trace.mjs           Trace model + status rules + ecosystem PROOF_STATUS mapping + renderer
 │     ├─ attest.mjs          canonical JSON, SHA-256 digest, Ed25519 sign/verify
@@ -420,17 +461,20 @@ andtrinx/
 │     └─ sentinel.mjs        Sentinel v0.1 (agent #3) — checkTokenSecurity + checkWalletApprovals
 ├─ web/index.html            self-contained Tracer demo UI (landing layout: tool picker, saved results, how-it-works; embedded fonts + 3D emblem)
 ├─ web/sentinel/index.html   self-contained Sentinel demo UI (2 tools, 2 saved Sentinel results, scope section; never linked from the Tracer page)
+├─ web/site/                 ANDTRINX main website: index.html, site.css, scene.js (canvas 3D), app.js, fonts.css, admin.html/css/js, brand/ (owner's logo + Tracer icon, byte-identical)
 ├─ web/FONT-LICENSES.md      SIL OFL 1.1 notices for the embedded fonts (Inter, Space Grotesk, JetBrains Mono)
-├─ test/                     offline unit tests (incl. web-server.test.mjs + sentinel-web-server.test.mjs) + live smoke + MCP smoke
+├─ test/                     offline unit tests (incl. web-server.test.mjs + sentinel-web-server.test.mjs + site-server.test.mjs) + live smoke + MCP smoke
 ├─ scripts/keygen.mjs        generate a stable Ed25519 signing key
-├─ docs/                     narrative, Tracer architecture, roadmap, demo hosting, Sentinel design + build record, print HTML
+├─ docs/                     narrative, Tracer architecture, roadmap, demo hosting, Sentinel design + build record, main site guide + test report (`06-site.md`), print HTML
 ├─ brand/                    X copy, Tracer logo lockup + avatar, assets (see brand/README.md)
 ├─ traces/                   sample signed Traces from live runs (also served as saved results)
 ├─ render.yaml               Render Blueprint for the Tracer public demo
 ├─ render-sentinel.yaml      Render Blueprint for Sentinel's separate demo (`andtrinx-sentinel-demo`)
+├─ render-site.yaml          Render Blueprint for the ANDTRINX main site + admin (`andtrinx-site`) — not deployed yet
 ├─ Dockerfile                Tracer public demo container (any container host)
 ├─ deploy/cloudflare-worker.js  free Cloudflare Worker front door for networks that block *.onrender.com (Tracer only)
 ├─ deploy/cloudflare-worker-sentinel.js  Sentinel's own Worker front door → andtrinx-sentinel-demo.onrender.com
+├─ deploy/cloudflare-worker-site.js      ANDTRINX main site Worker front door → andtrinx-site.onrender.com (not deployed yet)
 ├─ .env.example              optional environment variables
 └─ README.md
 ```

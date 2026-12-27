@@ -2,3 +2,8 @@ node_modules/
 .env
 *.log
 .DS_Store
+
+# Main site admin runtime content (written by /admin on this machine; the hosted copy is
+# committed to GitHub through the admin save when SITE_GITHUB_TOKEN is set)
+site/content.json
+site/content.json.*.tmp
