@@ -374,7 +374,7 @@
     position: relative; border-radius: 27px; overflow: hidden;
     background: radial-gradient(900px 260px at 50% 0%, rgba(255, 255, 255, 0.06), transparent 70%), linear-gradient(180deg, #101017 0%, #0a0a10 100%);
   }
-  .tabs.tool-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 14px; }
+  .tabs.tool-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px; }
   .tab {
     position: relative; appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 11px; min-width: 0; overflow: hidden;
     padding: 15px 16px 15px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.075); background: rgba(255, 255, 255, 0.024);
@@ -408,7 +408,6 @@
   .tabbody[hidden] { display: none; }
   @keyframes paneIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   form { display: grid; gap: 19px; }
-  .tabbody form[hidden] { display: none; }
   .field { display: grid; gap: 9px; min-width: 0; }
   .field.narrow { max-width: 360px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -440,11 +439,6 @@
   button.ghost:focus-visible, a.ghost:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.85); outline-offset: 2px; }
   .hint { display: flex; align-items: flex-start; gap: 11px; margin: 0; padding: 13px 15px; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 14px; background: rgba(255, 255, 255, 0.022); color: #86869d; font-size: 12px; line-height: 1.68; }
   .hint::before { content: "i"; flex: 0 0 auto; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.04); font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: #b9b9cd; }
-  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 0 0 20px; padding: 4px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.085); background: rgba(0, 0, 0, 0.25); }
-  .seg-btn { appearance: none; border: 0; background: transparent; color: #8f8fa6; cursor: pointer; min-height: 36px; padding: 0 16px; border-radius: 999px; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.03em; transition: color 0.16s ease, background 0.16s ease; }
-  .seg-btn:hover { color: #fff; }
-  .seg-btn[aria-pressed="true"] { color: #0a0a0f; background: linear-gradient(180deg, #ffffff, #c4c4d2); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
-  .seg-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
   /* saved results */
   .saved { position: relative; margin-top: 68px; scroll-margin-top: 96px; }
@@ -470,7 +464,6 @@
   .kind-dot { width: 6px; height: 6px; border-radius: 50%; background: #cfcfdf; box-shadow: 0 0 10px rgba(207, 207, 223, 0.65); }
   .saved-kind.burns .kind-dot { background: var(--unk); box-shadow: 0 0 10px rgba(242, 207, 130, 0.65); }
   .saved-kind.verify .kind-dot { background: var(--ok); box-shadow: 0 0 10px rgba(126, 226, 168, 0.65); }
-  .saved-kind.sentinel .kind-dot { background: #b9a8ff; box-shadow: 0 0 10px rgba(185, 168, 255, 0.65); }
   .saved-date { font-family: var(--mono); font-size: 9px; font-weight: 500; letter-spacing: 0.08em; color: #67677f; white-space: nowrap; }
   .saved-title { display: block; margin-top: 3px; font-family: var(--display); font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: #f7f7fb; }
   .saved-desc { display: block; flex: 1; font-size: 12.5px; line-height: 1.58; color: #9191a9; }
@@ -615,7 +608,6 @@
     .orbit-two { width: 520px; height: 520px; margin: -260px 0 0 -260px; }
   }
   @media (max-width: 980px) {
-    .tabs.tool-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .saved-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .band { padding: 58px 26px 54px; }
   }
@@ -956,11 +948,6 @@
   [data-theme="light"] .kind-dot { background: #3c3c50; box-shadow: 0 0 6px rgba(60, 64, 100, 0.3); }
   [data-theme="light"] .saved-kind.burns .kind-dot { background: var(--unk); box-shadow: 0 0 6px rgba(141, 95, 0, 0.3); }
   [data-theme="light"] .saved-kind.verify .kind-dot { background: var(--ok); box-shadow: 0 0 6px rgba(18, 128, 76, 0.3); }
-  [data-theme="light"] .saved-kind.sentinel .kind-dot { background: #6b4ce6; box-shadow: 0 0 6px rgba(107, 76, 230, 0.3); }
-  [data-theme="light"] .seg { border-color: rgba(12, 14, 32, 0.1); background: rgba(12, 14, 32, 0.04); }
-  [data-theme="light"] .seg-btn { color: #55556b; }
-  [data-theme="light"] .seg-btn:hover { color: #000; }
-  [data-theme="light"] .seg-btn[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #1a1a26, #0b0b12); box-shadow: 0 2px 8px rgba(20, 24, 50, 0.24); }
   [data-theme="light"] .saved-date { color: #66667e; }
   [data-theme="light"] .saved-title { color: #0c0c14; }
   [data-theme="light"] .saved-desc { color: #55556b; }
@@ -1166,14 +1153,14 @@
   <section class="console-sec" id="console" aria-label="Run the Tracer">
     <div class="sec-head">
       <div>
-        <p class="eyebrow">Tracer + Sentinel · live on-chain</p>
+        <p class="eyebrow">Tracer tools · live on-chain</p>
         <h2 class="sec-title">Pick a tool. Get receipts.</h2>
       </div>
       <a class="pill-link" href="#saved">Saved results <i aria-hidden="true">→</i></a>
     </div>
     <div class="console">
       <div class="console-in">
-        <div class="tabs tool-picker" role="tablist" aria-label="Andtrinx tools">
+        <div class="tabs tool-picker" role="tablist" aria-label="Tracer tools">
           <button class="tab" id="tab-btn-inspect" role="tab" aria-selected="true" aria-controls="pane-inspect" type="button">
             <span class="tab-top"><span class="tab-no">01</span><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" opacity=".4"/><path d="M12 12l5.5-5.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span></span>
             <span class="tab-name"><span class="t-long">Inspect token</span><span class="t-short">Inspect</span></span>
@@ -1188,11 +1175,6 @@
             <span class="tab-top"><span class="tab-no">03</span><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 5 5.8v5.6c0 4.2 2.7 7.3 7 9.4 4.3-2.1 7-5.2 7-9.4V5.8l-7-2.6z"/><path d="m8.8 12 2.2 2.2 4.3-4.5"/></svg></span></span>
             <span class="tab-name"><span class="t-long">Verify payment / burn</span><span class="t-short">Verify</span></span>
             <span class="tab-desc">Check a transaction hash against a claim</span>
-          </button>
-          <button class="tab" id="tab-btn-sentinel" role="tab" aria-selected="false" aria-controls="pane-sentinel" type="button">
-            <span class="tab-top"><span class="tab-no">04</span><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 5 5.8v5.6c0 4.2 2.7 7.3 7 9.4 4.3-2.1 7-5.2 7-9.4V5.8l-7-2.6z" opacity=".45"/><path d="M12 7.4v4.8"/><circle cx="12" cy="15.6" r="1.05" fill="currentColor" stroke="none"/></svg></span></span>
-            <span class="tab-name"><span class="t-long">Sentinel check</span><span class="t-short">Sentinel</span></span>
-            <span class="tab-desc">Token security surface &amp; wallet approvals — not an audit</span>
           </button>
         </div>
 
@@ -1265,47 +1247,6 @@
               </div>
             </div>
             <p class="hint">Use the zero address (0x000…0000) or 0x000…dEaD as the recipient to check a burn claim. Tracer reads the transaction receipt and Transfer logs directly from the chain.</p>
-          </form>
-        </div>
-
-        <div class="tabbody" id="pane-sentinel" role="tabpanel" aria-labelledby="tab-btn-sentinel" hidden>
-          <div class="seg" role="group" aria-label="Sentinel check type">
-            <button class="seg-btn" id="sentinel-mode-token" type="button" aria-pressed="true">Token check</button>
-            <button class="seg-btn" id="sentinel-mode-wallet" type="button" aria-pressed="false">Wallet approvals</button>
-          </div>
-          <form id="sentinel-token-form" novalidate>
-            <div class="field">
-              <label class="field-label" for="sentinel-token-address"><span>Token contract address</span><span class="opt">Robinhood Chain · 4663</span></label>
-              <input id="sentinel-token-address" name="address" type="text" autocomplete="off" spellcheck="false" placeholder="0x…" value="0xc84b411cae3b86eec20e9699256be7c43b17bd35" required />
-            </div>
-            <div class="actions">
-              <button class="primary" id="sentinel-token-btn" type="submit"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 5 5.8v5.6c0 4.2 2.7 7.3 7 9.4 4.3-2.1 7-5.2 7-9.4V5.8l-7-2.6z" opacity=".45"/><path d="M12 7.4v4.8"/><circle cx="12" cy="15.6" r="1.05" fill="currentColor" stroke="none"/></svg></span><span>Run Sentinel token check</span><span class="btn-arrow" aria-hidden="true">→</span></button>
-              <div class="samples">
-                <span>Try</span>
-                <button class="ghost" type="button" data-fill-sentinel-token="0xc84b411cae3b86eec20e9699256be7c43b17bd35">MEMORIA</button>
-              </div>
-            </div>
-            <p class="hint">One-shot, read-only, RPC only. Answers 6 questions: does the contract have bytecode; was full history from block 0 scanned; were any tokens minted from the zero address (0x0); does owner() return an active owner; any standard ownership-transfer events; any standard pause/unpause events. It is NOT an audit and not a safety verdict: it reads no verified source code or ABI, so honeypots, transfer taxes, hidden mint logic and custom pause/blacklist switches are not covered. Four full-history scans on the free public RPC — usually about 2 minutes, longer when rate-limited. The page checks back automatically.</p>
-          </form>
-          <form id="sentinel-wallet-form" novalidate hidden>
-            <div class="grid2">
-              <div class="field">
-                <label class="field-label" for="sentinel-wallet-address"><span>Wallet address</span><span class="opt">the owner who gave approvals</span></label>
-                <input id="sentinel-wallet-address" name="wallet" type="text" autocomplete="off" spellcheck="false" placeholder="0x…" value="0xfbbb13b8b0c74078a9250fcde7d2f536434aac99" required />
-              </div>
-              <div class="field">
-                <label class="field-label" for="sentinel-wallet-token"><span>ERC-20 token address</span><span class="opt">one token per check</span></label>
-                <input id="sentinel-wallet-token" name="token" type="text" autocomplete="off" spellcheck="false" placeholder="0x…" value="0xc84b411cae3b86eec20e9699256be7c43b17bd35" required />
-              </div>
-            </div>
-            <div class="actions">
-              <button class="primary" id="sentinel-wallet-btn" type="submit"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 5 5.8v5.6c0 4.2 2.7 7.3 7 9.4 4.3-2.1 7-5.2 7-9.4V5.8l-7-2.6z" opacity=".45"/><path d="M12 7.4v4.8"/><circle cx="12" cy="15.6" r="1.05" fill="currentColor" stroke="none"/></svg></span><span>Check approvals</span><span class="btn-arrow" aria-hidden="true">→</span></button>
-              <div class="samples">
-                <span>Try</span>
-                <button class="ghost" type="button" data-fill-sentinel-wallet="0xfbbb13b8b0c74078a9250fcde7d2f536434aac99" data-fill-sentinel-wallet-token="0xc84b411cae3b86eec20e9699256be7c43b17bd35">MEMORIA sample wallet</button>
-              </div>
-            </div>
-            <p class="hint">Reads this wallet's full ERC-20 Approval history on the named token, then asks the chain for each spender's live allowance() right now. Covers only Approval events emitted by this token — no other tokens, NFT operator approvals, off-chain permits or native ETH, and allowances set without an Approval event are not found. "Unlimited" means an allowance of at least 2^255: a risk signal, not proof of loss or bad intent. Usually about 30 seconds, longer when rate-limited. The page checks back automatically.</p>
           </form>
         </div>
       </div>
@@ -1428,8 +1369,6 @@
     audit_burns: { cls: "burns", label: "Burn audit" },
     verify_native_transfer: { cls: "verify", label: "Verify" },
     verify_erc20_transfer: { cls: "verify", label: "Verify" },
-    token_security_check: { cls: "sentinel", label: "Sentinel" },
-    wallet_approvals: { cls: "sentinel", label: "Sentinel" },
   };
   const ARROW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
@@ -1582,7 +1521,7 @@
   }
 
   // ---- tabs (large tool picker cards, arrow-key navigable) ---------------
-  const TABS = ["inspect", "burns", "verify", "sentinel"];
+  const TABS = ["inspect", "burns", "verify"];
   function selectTab(name, focus = false) {
     for (const tab of TABS) {
       const selected = tab === name;
@@ -1641,42 +1580,14 @@
       ).join("");
       return '<div class="table-scroll"><table aria-label="Burn transfers by address"><thead><tr><th>Burn address</th><th>Address</th><th style="text-align:right">Transfers</th><th style="text-align:right">Total sent</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
     }
-    // Sentinel: mints from 0x0 (first / last observed)
-    if (claim.id === "mint_events_observed" && ev.mintCount > 0 && ev.firstMint) {
-      const mints = [ev.firstMint];
-      if (ev.lastMint && (ev.lastMint.txHash !== ev.firstMint.txHash || ev.lastMint.blockNumber !== ev.firstMint.blockNumber)) mints.push(ev.lastMint);
-      const rows = mints.map((m, i) =>
-        "<tr><td>" + (mints.length > 1 ? (i === 0 ? "First" : "Last") : "Mint") + '</td><td class="mono">' + txLink(m.txHash) + '</td><td class="num">' + esc(m.blockNumber) + '</td><td class="mono">' + addressLink(m.to) + '</td><td class="num">' + esc(m.amountFormatted ?? "n/a") + (m.amountFormatted != null ? " " + esc(m.symbol ?? "") : "") + "</td></tr>"
-      ).join("");
-      return '<div class="table-scroll"><table aria-label="Mint events observed"><thead><tr><th>Mint</th><th>Transaction</th><th style="text-align:right">Block</th><th>Recipient</th><th style="text-align:right">Amount</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
-    }
-    // Sentinel: wallet approvals still open (outstanding or unlimited)
-    const pairs = claim.id === "outstanding_approvals" ? ev.pairs : claim.id === "unlimited_approvals" ? ev.unlimited : null;
-    if (Array.isArray(pairs) && pairs.length) {
-      const sym = ev.tokenSymbol ? " " + esc(ev.tokenSymbol) : "";
-      const rows = pairs.map((p) => {
-        const allowance = p.readOk === false
-          ? "unreadable" + (p.error ? " (" + esc(p.error) + ")" : "")
-          : p.unlimited ? "Unlimited (≥ 2^255)" : esc(p.currentAllowanceFormatted ?? "n/a") + sym;
-        return "<tr><td class=\"mono\">" + addressLink(p.spender) + '</td><td class="num">' + allowance + '</td><td class="num">' + (p.unlimited ? "yes" : "no") + '</td><td class="num">' + esc(p.lastApprovalBlock ?? "n/a") + "</td></tr>";
-      }).join("");
-      return '<div class="table-scroll"><table aria-label="Approvals"><thead><tr><th>Spender</th><th style="text-align:right">Current allowance</th><th style="text-align:right">Unlimited</th><th style="text-align:right">Last approved block</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
-    }
     return "";
   }
 
   // ---- render ------------------------------------------------------------
-  const TRACE_TITLES = {
-    inspect_token: "Token Trace",
-    audit_burns: "Token Trace",
-    token_security_check: "Sentinel — token security-surface check",
-    wallet_approvals: "Sentinel — wallet approvals",
-  };
   function renderTrace(trace, { saved = false } = {}) {
     lastTrace = trace;
-    const isAddressSubject = trace.subjectType === "token" || trace.subjectType === "wallet" || isAddress(trace.subject);
-    const traceTitle = TRACE_TITLES[trace.task] || (isAddressSubject ? "Token Trace" : "Transaction Trace");
-    const subjectHtml = isAddressSubject
+    const isToken = trace.subjectType === "token";
+    const subjectHtml = isToken
       ? '<a href="' + EXPLORER + '/address/' + esc(trace.subject) + '" target="_blank" rel="noopener noreferrer">' + esc(trace.subject) + "</a>"
       : txLink(trace.subject);
 
@@ -1716,7 +1627,7 @@
       savedNote +
       '<div class="trace">' +
         '<div class="trace-head">' +
-          '<div class="trace-top"><h2 class="trace-title">' + esc(traceTitle) + '</h2><span class="chip">' + esc(trace.status) + "</span></div>" +
+          '<div class="trace-top"><h2 class="trace-title">' + (isToken ? "Token Trace" : "Transaction Trace") + '</h2><span class="chip">' + esc(trace.status) + "</span></div>" +
           '<div class="subject">' + esc(trace.task) + " · " + subjectHtml + "</div>" +
           '<div class="counts">' +
             '<span class="count confirmed"><b>' + esc(s.confirmed ?? 0) + "</b> confirmed</span>" +
@@ -1725,7 +1636,7 @@
             '<span class="count">' + esc(s.pending ?? 0) + " pending</span>" +
           "</div>" +
           attestation +
-          '<div class="source" style="margin-top:10px">trace ' + esc(trace.traceId) + " · " + esc(trace.agent?.name || "Andtrinx Tracer") + " v" + esc(trace.agent?.version || "0.1.0") + " · created " + esc(trace.createdAt) + " · " + (isAddressSubject ? '<a href="' + EXPLORER + "/address/" + esc(trace.subject) + '" target="_blank" rel="noopener noreferrer">view on explorer</a>' : '<a href="' + EXPLORER + "/tx/" + esc(trace.subject) + '" target="_blank" rel="noopener noreferrer">view on explorer</a>') + "</div>" +
+          '<div class="source" style="margin-top:10px">trace ' + esc(trace.traceId) + " · " + esc(trace.agent?.name || "Andtrinx Tracer") + " v" + esc(trace.agent?.version || "0.1.0") + " · created " + esc(trace.createdAt) + " · " + (isToken ? '<a href="' + EXPLORER + "/address/" + esc(trace.subject) + '" target="_blank" rel="noopener noreferrer">view on explorer</a>' : '<a href="' + EXPLORER + "/tx/" + esc(trace.subject) + '" target="_blank" rel="noopener noreferrer">view on explorer</a>') + "</div>" +
         "</div>" +
         '<div class="claims">' + claimsHtml + "</div>" +
         '<div class="trace-actions"><button class="ghost" type="button" id="copy-trace">Copy JSON Trace</button><button class="ghost" type="button" id="download-trace">Download JSON</button></div>' +
@@ -1901,97 +1812,6 @@
       refreshUsage();
     }
   });
-
-  // ---- Sentinel (token security-surface check + wallet approvals) --------
-  // Both checks run as server-side jobs the page polls, because the token check can take
-  // minutes (4 full-history scans) — longer than one HTTP request should stay open.
-  function selectSentinelMode(mode) {
-    const isWallet = mode === "wallet";
-    const tokenBtn = $("#sentinel-mode-token");
-    const walletBtn = $("#sentinel-mode-wallet");
-    if (tokenBtn) tokenBtn.setAttribute("aria-pressed", String(!isWallet));
-    if (walletBtn) walletBtn.setAttribute("aria-pressed", String(isWallet));
-    const tokenForm = $("#sentinel-token-form");
-    const walletForm = $("#sentinel-wallet-form");
-    if (tokenForm) tokenForm.hidden = isWallet;
-    if (walletForm) walletForm.hidden = !isWallet;
-  }
-  const sentinelTokenModeBtn = $("#sentinel-mode-token");
-  const sentinelWalletModeBtn = $("#sentinel-mode-wallet");
-  if (sentinelTokenModeBtn) sentinelTokenModeBtn.addEventListener("click", () => selectSentinelMode("token"));
-  if (sentinelWalletModeBtn) sentinelWalletModeBtn.addEventListener("click", () => selectSentinelMode("wallet"));
-  $$("[data-fill-sentinel-token]").forEach((b) => b.addEventListener("click", () => {
-    $("#sentinel-token-address").value = b.getAttribute("data-fill-sentinel-token");
-    $("#sentinel-token-address").focus();
-  }));
-  $$("[data-fill-sentinel-wallet]").forEach((b) => b.addEventListener("click", () => {
-    $("#sentinel-wallet-address").value = b.getAttribute("data-fill-sentinel-wallet");
-    $("#sentinel-wallet-token").value = b.getAttribute("data-fill-sentinel-wallet-token") || "";
-    $("#sentinel-wallet-address").focus();
-  }));
-
-  async function runSentinelJob(path, payload, loadingText, btn) {
-    btn.disabled = true;
-    showLoading(demoQueueNote(loadingText));
-    try {
-      const startRes = await fetch(path, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      let job = await startRes.json();
-      if (!startRes.ok) throw new Error(job.error || "request failed (" + startRes.status + ")");
-      const startedAt = Date.now();
-      while (job.status !== "done") {
-        if (job.status === "error") throw new Error(job.error || "scan failed");
-        if (Date.now() - startedAt > 20 * 60_000) {
-          throw new Error("The scan is still running after 20 minutes. Try again later or open a saved result.");
-        }
-        await new Promise((resolve) => setTimeout(resolve, 2500));
-        const res = await fetch("/api/sentinel/jobs/" + encodeURIComponent(job.id));
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "request failed (" + res.status + ")");
-        job = data;
-        if (job.status === "queued" || job.status === "running") {
-          const note = job.status === "queued" ? "Waiting in the queue — one live scan runs at a time. " : "";
-          resultEl.innerHTML = '<div class="loading"><span class="spinner" aria-hidden="true"></span><span>' + esc(note + loadingText) + "</span></div>";
-        }
-      }
-      showTrace(job.trace);
-    } catch (err) {
-      showError(err.message || String(err));
-    } finally {
-      btn.disabled = false;
-      refreshUsage();
-    }
-  }
-
-  $("#sentinel-token-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const address = $("#sentinel-token-address").value.trim();
-    if (!isAddress(address)) { showError("Enter a 0x-prefixed 40-hex-character token address."); return; }
-    await runSentinelJob(
-      "/api/sentinel/token",
-      { address },
-      "Sentinel is checking the token: bytecode, full-history mint / ownership / pause events, owner(). This does 4 full-history scans and usually takes about 2 minutes on the free public RPC — the page keeps checking back automatically…",
-      $("#sentinel-token-btn")
-    );
-  });
-
-  $("#sentinel-wallet-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const wallet = $("#sentinel-wallet-address").value.trim();
-    const token = $("#sentinel-wallet-token").value.trim();
-    if (!isAddress(wallet)) { showError("Enter a 0x-prefixed 40-hex-character wallet address."); return; }
-    if (!isAddress(token)) { showError("Enter a 0x-prefixed 40-hex-character token address."); return; }
-    await runSentinelJob(
-      "/api/sentinel/wallet",
-      { wallet, token },
-      "Sentinel is scanning this wallet's full Approval history on the token and reading each spender's live allowance(). Usually about 30 seconds on the free public RPC…",
-      $("#sentinel-wallet-btn")
-    );
-  });
-  selectSentinelMode("token");
 
   loadSavedSamples();
   refreshUsage();

@@ -8,9 +8,11 @@ Worker page himself. Public repo: <https://github.com/Devolxxa1/andtrinx-tracer>
 when idle, so the first load after a quiet period can take 30–90 s to wake.
 
 The demo is the same zero-dependency Node server (`src/web-server.mjs`) that powers `npm run web`, started in
-**public mode**. It serves the same single-page site (`web/index.html`: four tool tabs — Inspect, Burns,
-Verify, Sentinel check — eight saved results, light + dark theme, no external fonts, CDNs, wallets or
-trackers) and adds limits so one visitor cannot exhaust the free public RPC for everyone.
+**public mode**. It serves the same single-page site (`web/index.html`: three tools, saved results, light + dark
+theme, no external fonts, CDNs, wallets or trackers) and adds limits so one visitor cannot exhaust the free
+public RPC for everyone. **Tracer only:** Sentinel v0.1 is not part of this demo (owner direction, 27 Dec 2026
+UTC) — it stays CLI + MCP only until its own separate demo is built. Do not add Sentinel tabs, endpoints or
+saved Sentinel results to this Tracer demo/Worker.
 
 ---
 
@@ -20,12 +22,12 @@ Public mode is on with `npm run web:public`, `DEMO_MODE=public` or `--public`. D
 
 | Limit | Default | Why |
 |---|---|---|
-| Live scans per visitor (`inspect` + `burns` + Sentinel jobs) | **3 per 15 min**, per IP | Full-history scans cost ~15 `eth_getLogs` calls on a rate-limited free RPC (a Sentinel token check costs ~60) |
+| Live scans per visitor (`inspect` + `burns`) | **3 per 15 min**, per IP | Full-history scans cost ~15 `eth_getLogs` calls on a rate-limited free RPC |
 | Payment verifications per visitor | **20 per 15 min**, per IP | Cheap (1–4 RPC calls) but still limited |
-| Live scans running at once | **1** (queue holds **6**, waits up to **120 s**) | Concurrent scans trigger HTTP 429 on the public RPC; queued requests get `503` when the queue is full; a queued Sentinel job that cannot start reports `error` on the job instead (and refunds its quota) |
+| Live scans running at once | **1** (queue holds **6**, waits up to **120 s**) | Concurrent scans trigger HTTP 429 on the public RPC; queued requests get `503` when the queue is full |
 | Live scans across all visitors | **200 per UTC day** | Hard cap on daily RPC usage; resets at 00:00 UTC |
-| Trace cache | **10 min** (30 s locally) | Repeat requests for the same token / tx are instant and use **no quota**; in-flight scans are shared; finished Sentinel jobs are reused for the same TTL |
-| Saved results (`/api/samples/*`) | **unlimited** | Real signed Traces shipped in `traces/` (six Tracer + two Sentinel); static JSON, no RPC calls |
+| Trace cache | **10 min** (30 s locally) | Repeat requests for the same token / tx are instant and use **no quota**; in-flight scans are shared |
+| Saved results (`/api/samples/*`) | **unlimited** | Real signed Traces shipped in `traces/`; static JSON, no RPC calls |
 | Optional token allowlist (`DEMO_ALLOWED_TOKENS`) | off (any valid address) | Set it to restrict live scans to named tokens if the RPC struggles |
 
 Fairness rules implemented in the server:
@@ -33,13 +35,7 @@ Fairness rules implemented in the server:
 - **Cache hits and joined in-flight requests never use quota** — so popular tokens (MEMORIA, NOMAD) are served
   from cache after the first scan.
 - **A request that never ran gets its quota back** — if the queue is full or the wait times out, both the
-  visitor ticket and the daily unit are refunded (same for a Sentinel job that never starts).
-- **Sentinel checks are polled jobs, not long requests** — `POST /api/sentinel/token` and
-  `POST /api/sentinel/wallet` take their quota unit immediately (after validation and allow-list) and return
-  `202` with a job id; the page polls `GET /api/sentinel/jobs/:id` every 2.5 s, so a multi-minute token check
-  never holds one HTTP request open through the Worker or Render. An identical request while the job is
-  queued/running joins it (same id, no extra quota); a finished job is reused for the cache TTL with no
-  quota; jobs are in memory and kept 15 min after finishing (a Render restart loses them → `404`).
+  visitor ticket and the daily unit are refunded.
 - **A missing/blocked source is `unverifiable`**, never `failed` — the demo does not change Tracer's status
   semantics; it only gates how often live scans can run.
 - **Saved results are labelled** — the UI prepends "Saved Trace — captured YYYY-MM-DD. Loaded unchanged from
@@ -67,11 +63,8 @@ counters to a shared store first.
 | GET | `/api/inspect?address=0x…` | Tracer v0.1 `inspect_token` (live scan, limited) |
 | GET | `/api/burns?address=0x…&minBurnedPct=…` | Burn Tracer `audit_burns` (live scan, limited; threshold optional) |
 | POST | `/api/verify` | `verify_transfer` with `{ txHash, recipient?, token?, minAmount? }` (limited, cached) |
-| POST | `/api/sentinel/token` | Sentinel v0.1 `token_security_check` with `{ address }` → `202` job `{ id, task, status: "queued", createdAt }` + `Location: /api/sentinel/jobs/:id` (limited, shares queue/cache; poll the job) |
-| POST | `/api/sentinel/wallet` | Sentinel v0.1 `wallet_approvals` with `{ wallet, token }` → `202` job (same rules; poll the job) |
-| GET | `/api/sentinel/jobs/:id` | `200` `{ id, task, status: queued \| running \| done \| error, createdAt, startedAt?, finishedAt?, trace?, error?, retryAfterSeconds? }`; `404` for unknown/expired |
-| GET | `/api/samples` | Metadata list of the eight saved Traces in `traces/` |
-| GET | `/api/samples/:id` | One saved Trace, unchanged: `memoria-inspect`, `memoria-burns`, `nomad-inspect`, `nomad-burns`, `native-verify`, `erc20-verify`, `memoria-sentinel-token`, `memoria-sentinel-approvals` |
+| GET | `/api/samples` | Metadata list of the six saved Traces in `traces/` |
+| GET | `/api/samples/:id` | One saved Trace, unchanged: `memoria-inspect`, `memoria-burns`, `nomad-inspect`, `nomad-burns`, `native-verify`, `erc20-verify` |
 
 Inputs are validated server-side; request bodies are capped at 16 KB; there is no path surface beyond the
 fixed sample ids.
@@ -227,22 +220,9 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
 
 ---
 
-## 5. What was verified (25 Dec 2026; Sentinel web surface added 27 Dec 2026 UTC)
+## 5. What was verified (25 Dec 2026)
 
-- **Sentinel web surface (built 26 Dec 2026 Pacific, deployed 27 Dec 2026 ~01:48 UTC):** commit `2a36413`.
-  `npm test`: **111 offline tests pass** (88 original + 18 Sentinel + 1 scan + 4 new Sentinel web-demo tests;
-  `test/web-server.test.mjs` now has 15 tests, incl. Sentinel page surface, validation, local job wiring +
-  cached reuse, scan error + retry, public quota/cache/allow-list/in-flight join, queue wait-timeout error
-  job + quota refund, and 8 saved samples with valid attestations). Headless Chrome (local server, page bytes
-  identical to the deployed 374,616-byte page): 13/13 — 4 tabs, Sentinel tab opens on Token check, Wallet
-  approvals toggle, both saved Sentinel Traces render with evidence tables and `/address/` links, light
-  theme, 390 px mobile with no horizontal overflow, one live wallet-approvals run completes through the
-  page's polling flow, no console/page errors. Through the public Worker: page has Sentinel tab + 8 samples;
-  `POST /api/sentinel/wallet` → `202` → polled `done` in ~4 s (4 confirmed, attestation valid);
-  `POST /api/sentinel/token` → `202` → polled 5× → `done` in ~19 s (3 confirmed / 2 failed / 1
-  unverifiable, attestation valid — warm RPC run; expect ~2 min or more when slow); cached wallet repeat
-  → `200` same job id; bad address → `400`; unknown job → `404`; usage 3 → 1 visitor scans, daily 200 → 198.
-- `npm test` before the Sentinel web surface: **107 offline tests** (88 at the 25 Dec check; 18 Sentinel tests + 1 scan test added on 26 Dec), including `test/web-server.test.mjs` (11 tests then): config parsing,
+- `npm test`: **107 offline tests pass** (88 at the 25 Dec check; 18 Sentinel tests + 1 scan test were added on 26 Dec, web-server tests unchanged), including `test/web-server.test.mjs` (11 tests): config parsing,
   page/health/validation/caching in local mode, per-visitor limit + `Retry-After` + quota on cache hits,
   shared in-flight scans, serial queue + full-queue `503` with refund, queue-wait timeout refund, daily cap
   across visitors with `X-Forwarded-For` and UTC-midnight reset, per-visitor buckets via the front-proxy
@@ -354,10 +334,6 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
    public demo", "free instance may take 30–90 s to wake", no ticker, no contract, no token date.
 7. **Optional, not done:** custom domain (Cloudflare Worker → Custom Domains); `DEMO_ALLOWED_TOKENS` if the
    RPC struggles; stable `ANDRINX_TRACE_PRIVATE_KEY` so live Traces share one signer fingerprint.
-8. **Done (27 Dec 2026 UTC):** Sentinel tab + 8 saved results deployed (commit `2a36413`); live wallet and
-   token jobs verified through the Worker with valid attestations, cache repeat, validation and quota
-   accounting (details in §5). Public post about Sentinel not written/posted yet — keep "one-shot checks,
-   not an audit, no monitoring" wording.
 
 **Never claim:** "audited", "live users", "SLA", "unlimited", or "always instant". The demo is read-only, free
 and limited — say so plainly.

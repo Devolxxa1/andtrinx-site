@@ -19,7 +19,7 @@ through a shared proof engine. The product prioritises accuracy, transparency an
 the number of features or agents. We build one reliable capability at a time.
 
 Today the ecosystem is one product line, **Tracer**, plus the first built agent outside it, **Sentinel v0.1**
-(26 Dec 2026; CLI, MCP and the limited web demo since 27 Dec UTC). Three Trace-issuing identities share the proof layer in `src/tracer/`:
+(26 Dec 2026, CLI + MCP only). Three Trace-issuing identities share the proof layer in `src/tracer/`:
 Tracer v0.1 (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`, agent #2) and Sentinel
 (`sentinel_token_check`, `sentinel_wallet_approvals`, agent #3). Everything else in this document is a plan,
 not a shipped product.
@@ -71,8 +71,8 @@ Notes:
 | Sentinel v0.1 (agent #3) — `sentinel_token_check` | 6 claims, RPC only: bytecode, full history scanned, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` and `Paused`/`Unpaused` events; not an audit and no verified ABI/source is read; live Trace in `traces/` (MEMORIA: 3 confirmed · 2 failed · 1 unverifiable) |
 | Sentinel v0.1 (agent #3) — `sentinel_wallet_approvals` | 4 claims, RPC only, one wallet + one token: full `Approval` history scanned, approvals found, current `allowance()` per spender, outstanding and unlimited (≥ 2^255) approvals; live Trace in `traces/` (4 confirmed) |
 | Trace format + attestation | `planned / attempted / confirmed / failed / unverifiable`; Ed25519 signature over SHA-256 of canonical JSON; `verify-trace` detects tampering; canonical ecosystem status mapping in `PROOF_STATUS` (`src/tracer/trace.mjs`) |
-| Interfaces | CLI (`inspect`, `burns`, `verify`, `sentinel`, `verify-trace`), MCP server (5 tools: `inspect_token`, `verify_transfer`, `audit_burns`, `sentinel_token_check`, `sentinel_wallet_approvals`), web demo (four tabs — three Tracer tools + **Sentinel check** with polled scan jobs — and eight saved results incl. two Sentinel Traces; light + dark theme, zero dependencies): local mode and a limited public-demo mode (`npm run web:public`) with deploy files `render.yaml` + `Dockerfile` — **live at <https://andtrinx-tracer.devolxxa1.workers.dev>** (free Cloudflare Worker front door → free Render origin); the Sentinel tab deployed and was live-verified through the Worker on 27 Dec 2026 UTC |
-| Tests | 111 offline unit tests (`npm test`: 88 original + 18 `test/sentinel.test.mjs` + 1 scan + 4 Sentinel web-demo tests in `test/web-server.test.mjs`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`), headless-browser UI checks (incl. 13/13 for the Sentinel tab + a live wallet job through the page) |
+| Interfaces | CLI (`inspect`, `burns`, `verify`, `sentinel`, `verify-trace`), MCP server (5 tools: `inspect_token`, `verify_transfer`, `audit_burns`, `sentinel_token_check`, `sentinel_wallet_approvals`), web demo (three Tracer tools + saved results; **Sentinel is not in the web demo yet**, light + dark theme, zero dependencies): local mode and a limited public-demo mode (`npm run web:public`) with deploy files `render.yaml` + `Dockerfile` — **live at <https://andtrinx-tracer.devolxxa1.workers.dev>** (free Cloudflare Worker front door → free Render origin) since 26 Dec 2026 |
+| Tests | 107 offline unit tests (`npm test`, including `test/web-server.test.mjs` and the new `test/sentinel.test.mjs`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`), headless-browser UI check |
 | Shared scanner | `src/tracer/scan.mjs` — full-history `eth_getLogs` walk with single-value topic filters (Transfer, mints from `0x0`, Approval by owner, ownership/pause events), adaptive splitting, caps, capped exponential retry/backoff, no splitting on rate-limit errors |
 
 ### 2.3 Not built (do not claim as existing)
@@ -80,7 +80,7 @@ Notes:
 - **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower** — no code.
 - **Sentinel monitoring features** — persistent watch lists, scheduled re-runs, alert delivery, blocklist
   checks, verified-ABI/source claims, multi-token wallet approvals: no code. Only Sentinel v0.1's two
-  one-shot RPC checks exist (CLI, MCP and the web demo's polled Sentinel tab).
+  one-shot RPC checks exist (CLI + MCP; not in the web demo).
 - Scheduled re-runs, notification/alert delivery, historical snapshot storage.
 - LLM research assistant, user-created agents, task/bounty network, marketplace, paid tier (x402/USDG),
   hosted API, SLA.
@@ -98,8 +98,7 @@ Notes:
 ## 3. Future specialised agents (Sentinel v0.1 built; the rest planned)
 
 > These are planned capabilities, not completed products, with one exception: **Sentinel v0.1** shipped on
-> 26 Dec 2026 as a deliberately small set of one-shot checks in the CLI, MCP and limited web demo (Sentinel
-> tab deployed 27 Dec UTC; each check is a single polled job, nothing runs continuously).
+> 26 Dec 2026 as a deliberately small set of one-shot checks in the CLI + MCP (not in the web demo).
 > Sentinel's monitoring/alert capabilities and every other agent in this section are still plans. Some may
 > eventually become modules inside Tracer rather than standalone agents. Actual user demand and architecture
 > decide.
@@ -117,7 +116,7 @@ Notes:
 | **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
 | **Claim Checker** | Check claims made by crypto projects against evidence | **Planned** as an agent; some checks already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
 | **Watchtower** | Monitor selected wallets and important activity | **Planned** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
-| **Sentinel** | Security-surface checks and (planned) threat monitoring for tokens, contracts and wallets | **v0.1 built (26 Dec 2026)** — one-shot checks in CLI, MCP and the limited web demo (polled jobs, live through the Worker 27 Dec UTC); monitoring/alerts planned | Remaining: persistent watch lists, scheduled polling or indexer/webhook feed, alert delivery shared with Watchtower, verified-ABI reads, multi-token wallet approvals |
+| **Sentinel** | Security-surface checks and (planned) threat monitoring for tokens, contracts and wallets | **v0.1 built (26 Dec 2026)** — one-shot CLI + MCP; own separate demo and monitoring/alerts planned (not merged into the Tracer web demo) | Remaining: standalone Sentinel demo, persistent watch lists, scheduled polling or indexer/webhook feed, alert delivery shared with Watchtower, verified-ABI reads, multi-token wallet approvals |
 
 ### A. Liquidity Guard
 
@@ -183,7 +182,7 @@ testable rules before it can become a claim.
 **Purpose:** security and threat monitoring — watch tokens, contracts and wallets for security-relevant
 changes and warning signs.
 
-**Built in v0.1 (26 Dec 2026; CLI, MCP and the limited web demo's Sentinel tab since 27 Dec UTC — one-shot checks, async jobs the page polls):**
+**Built in v0.1 (26 Dec 2026, CLI + MCP only; not in the Tracer web demo — Sentinel gets its own separate demo later, owner direction 27 Dec 2026 UTC):**
 
 - `token_security_check` (`sentinel_token_check`) — 6 RPC-only claims: contract bytecode, full-history event
   scan, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` events, standard
@@ -397,7 +396,7 @@ paid APIs, free infrastructure preserved, limitations documented.
 
 | Date | Work | Needs |
 |---|---|---|
-| 26 Dec | Capability audit, roadmap and docs synced with code; public-demo mode + deploy files built and tested locally; Worker front door live; Sentinel v0.1 built early at the owner's request (CLI + MCP, two live signed Traces, 107 offline tests then); Sentinel tab added to the web demo as polled jobs + two saved Sentinel results, deployed via Render and live-verified through the Worker (27 Dec ~01:49 UTC; now 111 offline tests, headless-browser check 13/13); live smoke, MCP smoke and browser demo check green; commit everything | assistant |
+| 26 Dec | Capability audit, roadmap and docs synced with code; public-demo mode + deploy files built and tested locally; Worker front door live; Sentinel v0.1 built early at the owner's request (CLI + MCP only, two live signed Traces, 107 offline tests now); live smoke, MCP smoke and browser demo check green; commit everything | assistant |
 | 27 Dec | Publish repo on GitHub (clean history, MIT licence, README); deploy the web demo on a free host (Render Blueprint `render.yaml` or `Dockerfile`) and confirm it works from another network | user accounts (GitHub, host); assistant supports deploy |
 | 28 Dec | Generate a stable signing key; register it / the agent on ERC-8004 testnet (46630); record the real identity or state clearly that it is not registered | user wallet + a little testnet ETH |
 | 29 Dec | Run Tracer + Burn Tracer on 3–5 real Robinhood Chain tokens (include at least one `failed` and one `unverifiable` example); save Traces; draft short "how to verify a Trace" post | assistant runs, user posts |
@@ -411,7 +410,7 @@ documented; no new agent or feature merged after 31 Dec.
 ### Phase 2 — Publish repository and deploy public demo (27 Dec 2026 → live at 2 Jan reveal)
 
 - Public GitHub repo with real commit history, MIT licence and README.
-- Free-hosted web demo (four tabs — Inspect, Burns, Verify, Sentinel check — + eight saved results) in public-demo mode: per-visitor live-scan limits,
+- Free-hosted web demo (three tabs + saved results) in public-demo mode: per-visitor live-scan limits,
   one scan at a time with a bounded queue, daily scan cap (see `docs/04-demo-hosting.md`). Before it is
   promoted widely, a limited demo should already be reachable so people can try it and leave feedback.
 - Publish the pinned launch thread on **2 Jan 2027** with links to the live site, repo and real Traces.
@@ -459,8 +458,8 @@ documented; no new agent or feature merged after 31 Dec.
 
 After the token launch and the Phase 4 evidence. Candidate capabilities (order set by feedback, not by this
 list). **Exception already shipped early at the owner's request (26 Dec 2026):** Sentinel v0.1 — two
-one-shot RPC-only checks (token security surface, wallet approvals for one token) in the CLI, MCP and the
-limited web demo (Sentinel tab, polled jobs, live 27 Dec UTC); its monitoring and alert features below remain in Phase 6.
+one-shot RPC-only checks (token security surface, wallet approvals for one token) in the CLI + MCP; its
+monitoring and alert features below remain in Phase 6.
 
 1. **Liquidity Guard** — pool/locker balances, withdrawals and liquidity changes over time.
 2. **Holder Delta** — top-holder and concentration changes between blocks/snapshots.
@@ -470,7 +469,7 @@ limited web demo (Sentinel tab, polled jobs, live 27 Dec UTC); its monitoring an
    claims stay `unverifiable`.
 5. **Watchtower** — configurable wallet/token activity monitoring and alerts.
 6. **Sentinel** — v0.1 one-shot checks shipped 26 Dec 2026 (token security surface, wallet approvals for one
-   token; CLI, MCP and the limited web demo via polled jobs). Remaining: monitoring for ownership/admin-role changes over time, large approvals
+   token; CLI + MCP). Remaining: monitoring for ownership/admin-role changes over time, large approvals
    across tokens, supply and pause/blacklist events, balance drains, alerts with evidence for every alert,
    sharing alert plumbing with Watchtower.
 
