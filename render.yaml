@@ -18,20 +18,22 @@ services:
         value: 0.0.0.0
       - key: TRUST_PROXY
         value: "1"
+      # 0 = no cap. Public reveal config: no per-visitor or daily scan caps.
+      # The server still runs one live scan at a time; extra visitors wait in the queue.
       - key: HEAVY_PER_IP
-        value: "3"
+        value: "0"
       - key: HEAVY_WINDOW_MIN
         value: "15"
       - key: VERIFY_PER_IP
-        value: "20"
+        value: "0"
       - key: VERIFY_WINDOW_MIN
         value: "15"
       - key: DAILY_SCAN_CAP
-        value: "200"
+        value: "0"
       - key: MAX_QUEUE
-        value: "6"
+        value: "30"
       - key: QUEUE_WAIT_SEC
-        value: "120"
+        value: "180"
       - key: CACHE_TTL_SEC
         value: "600"
       # Optional: restrict live scans to specific tokens (comma-separated addresses).
