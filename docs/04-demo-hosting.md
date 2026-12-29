@@ -9,8 +9,8 @@ when idle, so the first load after a quiet period can take 30–90 s to wake.
 
 The demo is the same zero-dependency Node server (`src/web-server.mjs`) that powers `npm run web`, started in
 **public mode**. It serves the same single-page site (`web/index.html`: three tools, saved results, light + dark
-theme, no external fonts, CDNs, wallets or trackers) and adds limits so one visitor cannot exhaust the free
-public RPC for everyone. **Tracer only:** Sentinel v0.1 is not part of this demo (owner direction, 27 Dec 2026
+theme, no external fonts, CDNs, wallets or trackers) and supports per-visitor / daily limits so one visitor
+cannot exhaust the free public RPC for everyone. **Tracer only:** Sentinel v0.1 is not part of this demo (owner direction, 27 Dec 2026
 UTC). It has its own separate demo — own server, page, tests, Render blueprint and Worker, built 27 Dec 2026
 UTC and **not deployed yet** (see §8). Do not add Sentinel tabs, endpoints or saved Sentinel results to this
 Tracer demo/Worker.
@@ -19,7 +19,8 @@ Tracer demo/Worker.
 
 ## 1. What "limited" means
 
-Public mode is on with `npm run web:public`, `DEMO_MODE=public` or `--public`. Defaults:
+Public mode is on with `npm run web:public`, `DEMO_MODE=public` or `--public`. **Built-in defaults** (used
+when the env vars below are unset):
 
 | Limit | Default | Why |
 |---|---|---|
@@ -30,6 +31,15 @@ Public mode is on with `npm run web:public`, `DEMO_MODE=public` or `--public`. D
 | Trace cache | **10 min** (30 s locally) | Repeat requests for the same token / tx are instant and use **no quota**; in-flight scans are shared |
 | Saved results (`/api/samples/*`) | **unlimited** | Real signed Traces shipped in `traces/`; static JSON, no RPC calls |
 | Optional token allowlist (`DEMO_ALLOWED_TOKENS`) | off (any valid address) | Set it to restrict live scans to named tokens if the RPC struggles |
+
+**Live demo now — reveal config (29 Dec 2026, committed in `render.yaml`):** `HEAVY_PER_IP=0`,
+`VERIFY_PER_IP=0`, `DAILY_SCAN_CAP=0` (no per-visitor, verification or daily scan caps — `0` disables a cap
+in the server), `MAX_QUEUE=30`, `QUEUE_WAIT_SEC=180`, `CACHE_TTL_SEC=600`. What still applies: **one live
+scan runs at a time** (extra requests wait in the queue — 30 deep, up to 180 s), scans are cached for 10
+minutes, saved results are unlimited, and queue-full / wait-timeout refusals are still `503` +
+`Retry-After`. Checked live on 29 Dec 2026 through the Worker: `GET /api/usage` → `liveScansPerVisitor: 0`,
+`verificationsPerVisitor: 0`, `dailyScanCap: 0`, `queueLength: 30`, `oneScanAtATime: true`. To put caps back,
+edit the Render service env (or `render.yaml`) and redeploy — no code change needed.
 
 Fairness rules implemented in the server:
 
@@ -42,11 +52,14 @@ Fairness rules implemented in the server:
 - **Saved results are labelled** — the UI prepends "Saved Trace — captured YYYY-MM-DD. Loaded unchanged from
   `traces/`; live state may have changed since." The JSON is served unchanged, so its Ed25519 attestation still
   verifies.
-- **Refusals explain themselves** — `429` with `Retry-After` (visitor limit) or a message pointing at
-  `00:00 UTC` (daily cap); `503` with `Retry-After: 60` when the queue is full or waited too long.
+- **Refusals explain themselves** — `429` with `Retry-After` (visitor limit, when enabled) or a message
+  pointing at `00:00 UTC` (daily cap, when enabled); `503` with `Retry-After: 60` (or the full wait time)
+  when the queue is full or waited too long.
 
-The page shows a **"Public demo — limited live scans"** banner with the visitor's remaining quota (from
-`GET /api/usage`) and refreshes it after every request.
+The page shows a **"Public demo"** banner with the visitor's remaining quota from `GET /api/usage` and
+refreshes it after every request. The heading is computed from the live values: "Public demo — limited live
+scans" when any cap is on, "Public demo — live now · no scan caps · one scan at a time" when every cap is `0`,
+with the quota line reading "live scans unlimited".
 
 Limits are deliberately boring and in-memory (one process, no database): restarting the server or a host
 sleep resets counters. That is fine for a free single-instance demo; if traffic ever justifies it, move the
@@ -61,9 +74,9 @@ counters to a shared store first.
 | GET | `/` | Single-page demo site |
 | GET | `/api/health` | `{ ok, service, version, mode: "public" \| "local", time }` |
 | GET | `/api/usage` | Mode, limit settings, remaining quota for the calling IP, queue state |
-| GET | `/api/inspect?address=0x…` | Tracer v0.1 `inspect_token` (live scan, limited) |
-| GET | `/api/burns?address=0x…&minBurnedPct=…` | Burn Tracer `audit_burns` (live scan, limited; threshold optional) |
-| POST | `/api/verify` | `verify_transfer` with `{ txHash, recipient?, token?, minAmount? }` (limited, cached) |
+| GET | `/api/inspect?address=0x…` | Tracer v0.1 `inspect_token` (live scan; queued, capped only if env caps are set) |
+| GET | `/api/burns?address=0x…&minBurnedPct=…` | Burn Tracer `audit_burns` (live scan; threshold optional) |
+| POST | `/api/verify` | `verify_transfer` with `{ txHash, recipient?, token?, minAmount? }` (queued, cached) |
 | GET | `/api/samples` | Metadata list of the six saved Traces in `traces/` |
 | GET | `/api/samples/:id` | One saved Trace, unchanged: `memoria-inspect`, `memoria-burns`, `nomad-inspect`, `nomad-burns`, `native-verify`, `erc20-verify` |
 
@@ -76,8 +89,9 @@ fixed sample ids.
 
 ### Option A — Render Blueprint (recommended free route)
 
-`render.yaml` in the repo root defines a free web service with public mode and the default limits. **Done:
-deployed 26 Dec 2026 as `andtrinx-tracer-demo` → <https://andtrinx-tracer-demo.onrender.com>.**
+`render.yaml` in the repo root defines a free web service with public mode and the reveal config (no caps,
+queue 30, wait 180 s). **Done: deployed 26 Dec 2026 as `andtrinx-tracer-demo` →
+<https://andtrinx-tracer-demo.onrender.com>.**
 
 1. Source is public at <https://github.com/Devolxxa1/andtrinx-tracer>; `main` tracks `origin/main` and `git status`
    is clean. (For a fresh copy: create an empty public repo, `git remote add origin <url>`, `git push -u origin main`.
@@ -185,10 +199,13 @@ Steps as done:
    "Read forwarded visitor IP in front-proxy mode" is live on Render; verified 26 Dec 2026 with a
    fresh visitor bucket through the Worker (3 live scans, then a `429` on the 4th — §5). If Render was
    ever redeployed from older code, click **Manual Deploy** in Render.
-6. Limits are unchanged: 3 live scans / visitor / 15 min, 20 verifications / visitor / 15 min, 200
-   live scans / UTC day, one scan at a time (queue 6). Without the header the server falls back to the
-   first `X-Forwarded-For` hop. A direct visitor to the Render URL can send the header too, so the
-   per-visitor cap is best-effort; the daily cap is global.
+6. Limits: the live demo runs the reveal config from `render.yaml` — no per-visitor, verification or daily
+   caps, one scan at a time, queue 30, wait up to 180 s, 10-min cache (checked live 29 Dec 2026). The old
+   3 / 20 / 200 / queue 6 / 120 s values remain the server's built-in defaults when those env vars are unset.
+   The Worker still forwards the visitor's real IP in `X-Andtrinx-Visitor-IP`, so per-visitor buckets work
+   again automatically if caps are turned back on. Without the header the server falls back to the first
+   `X-Forwarded-For` hop. A direct visitor to the Render URL can send the header too, so per-visitor caps
+   are best-effort; the daily cap (when enabled) is global.
 7. The Render origin still sleeps when idle: the first load after a quiet period can take 30–90 s
    (Render shows "Application loading"; reload; one cold live scan through the Worker took ~88 s).
    The Worker itself has no cold start.
@@ -200,18 +217,21 @@ Steps as done:
 
 ## 4. Environment variables
 
+Built-in defaults are shown; values in parentheses are what the live Render service sets in `render.yaml`
+(the current reveal config).
+
 | Variable | Default (public mode) | Meaning |
 |---|---|---|
 | `DEMO_MODE` | `local` (or `public` in the Docker image) | `public` enables the limits below; `--public` does the same |
 | `HOST` / `PORT` | `0.0.0.0` / `8787` in public mode; `127.0.0.1` / `8787` locally | Bind address (hosts usually set `PORT`) |
 | `TRUST_PROXY` | off | `1` = trust proxy headers for the visitor IP: a valid `X-Andtrinx-Visitor-IP` (sent by the Cloudflare Worker front door) wins, then the first `X-Forwarded-For` hop |
-| `HEAVY_PER_IP` | `3` | Live scans per visitor per window; `0` disables this cap |
+| `HEAVY_PER_IP` | `3` (live: `0`) | Live scans per visitor per window; `0` disables this cap |
 | `HEAVY_WINDOW_MIN` | `15` | Window length in minutes |
-| `VERIFY_PER_IP` | `20` | Payment verifications per visitor per window; `0` disables this cap |
+| `VERIFY_PER_IP` | `20` (live: `0`) | Payment verifications per visitor per window; `0` disables this cap |
 | `VERIFY_WINDOW_MIN` | `15` | Window length in minutes |
-| `DAILY_SCAN_CAP` | `200` | Live scans per UTC day across everyone; `0` disables the cap |
-| `MAX_QUEUE` | `6` | Requests allowed to wait behind the running scan; `0` = reject immediately when busy |
-| `QUEUE_WAIT_SEC` | `120` | Give up waiting after this many seconds |
+| `DAILY_SCAN_CAP` | `200` (live: `0`) | Live scans per UTC day across everyone; `0` disables the cap |
+| `MAX_QUEUE` | `6` (live: `30`) | Requests allowed to wait behind the running scan; `0` = reject immediately when busy |
+| `QUEUE_WAIT_SEC` | `120` (live: `180`) | Give up waiting after this many seconds |
 | `CACHE_TTL_SEC` | `600` (public) / `30` (local) | How long completed scans/verifications are reused |
 | `DEMO_ALLOWED_TOKENS` | empty | Comma-separated addresses allowed for live `inspect`/`burns` (verification is not restricted) |
 | `ANDRINX_TRACE_PRIVATE_KEY` | unset (ephemeral per scan) | Optional stable Ed25519 key so live Traces share one signer. Still self-signed until ERC-8004 identity is registered. Keep it secret |
@@ -331,13 +351,15 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
 5. **Done through the Worker:** the 4th live scan in 15 minutes returned HTTP 429 with the friendly limit
    message and `Retry-After`, not a crash or an error page.
 6. **Cleared, not posted yet:** the with-link X post (`brand/x-feedback-post.md` §1b) now uses
-   <https://andtrinx-tracer.devolxxa1.workers.dev> once the owner has opened the page himself. Keep "limited
-   public demo", "free instance may take 30–90 s to wake", no ticker, no contract, no token date.
+   <https://andtrinx-tracer.devolxxa1.workers.dev> once the owner has opened the page himself. Current wording
+   (29 Dec 2026): "live now as a Tracer v0.1 preview", "one live scan at a time — the free instance may take
+   30–90 s to wake", "public reveal targeted 2 Jan 2027 — a product reveal, not a token launch", no ticker,
+   no contract, no token date.
 7. **Optional, not done:** custom domain (Cloudflare Worker → Custom Domains); `DEMO_ALLOWED_TOKENS` if the
    RPC struggles; stable `ANDRINX_TRACE_PRIVATE_KEY` so live Traces share one signer fingerprint.
 
-**Never claim:** "audited", "live users", "SLA", "unlimited", or "always instant". The demo is read-only, free
-and limited — say so plainly.
+**Never claim:** "audited", "live users", "SLA", "unlimited", or "always instant". The demo is read-only,
+free, one scan at a time over a shared queue — say so plainly.
 
 ---
 

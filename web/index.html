@@ -2044,6 +2044,12 @@
       const L = usage.limits;
       const Y = usage.you;
       banner.hidden = false;
+      const title = banner.querySelector(".demo-top strong");
+      if (title) {
+        title.textContent = (L.liveScansPerVisitor > 0 || L.dailyScanCap > 0 || L.verificationsPerVisitor > 0)
+          ? "Public demo — limited live scans"
+          : "Public demo — live now · no scan caps · one scan at a time";
+      }
       const parts = [];
       let pct = 100;
       if (L.liveScansPerVisitor > 0) {

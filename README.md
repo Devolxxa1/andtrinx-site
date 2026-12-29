@@ -12,7 +12,7 @@ Andtrinx is a verification-first ecosystem: specialised agents investigating tok
 
 Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10 snapshot) are **implemented at v0.1 scope**. **LP-lock verification (Pons graduation only), contract ownership (`owner()` only) and liquidity checks (market-data-reported pools) are partial** and state their limits. Sentinel reads no verified source or ABI (no free verified-ABI source worked from the dev PC on 26 Dec 2026). **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker and Watchtower are planned and not built, and Sentinel's monitoring/alert features are still planned** — see the capability audit and roadmap in [`docs/03-roadmap.md`](docs/03-roadmap.md) and the Sentinel build record in [`docs/05-sentinel.md`](docs/05-sentinel.md).
 
-> **Live demo (26 Dec 2026):** **[andtrinx-tracer.devolxxa1.workers.dev](https://andtrinx-tracer.devolxxa1.workers.dev)** — free Cloudflare Worker front door to a free Render origin, read-only, no wallet, limited live scans; the first load after a quiet period can take 30–90 s to wake. Use this link: direct `*.onrender.com` is blocked on some networks (including the owner's). The origin is [andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com); Worker code `deploy/cloudflare-worker.js`, steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option E.
+> **Live demo (26 Dec 2026; reveal config since 29 Dec 2026):** **[andtrinx-tracer.devolxxa1.workers.dev](https://andtrinx-tracer.devolxxa1.workers.dev)** — free Cloudflare Worker front door to a free Render origin, read-only, no wallet, live now as a Tracer v0.1 preview (no per-visitor scan caps in the current `render.yaml`; one live scan runs at a time with a shared queue of 30, max wait 180 s); the first load after a quiet period can take 30–90 s to wake. Use this link: direct `*.onrender.com` is blocked on some networks (including the owner's). The origin is [andtrinx-tracer-demo.onrender.com](https://andtrinx-tracer-demo.onrender.com); Worker code `deploy/cloudflare-worker.js`, steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §3 Option E.
 > **Source code:** public at **[github.com/Devolxxa1/andtrinx-tracer](https://github.com/Devolxxa1/andtrinx-tracer)** (pushed 25 Dec 2026). Deploy notes and the completed go-live checks: [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md).
 
 > **Status: 27 December 2026 — working code, not a token launch.**
@@ -36,7 +36,7 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | MCP server | **Working** | `npm run mcp` — gives any MCP-capable agent all five read-only tools (`inspect_token`, `verify_transfer`, `audit_burns`, `sentinel_token_check`, `sentinel_wallet_approvals`) |
 | Web demo (local) | **Working** | `npm run web` → http://127.0.0.1:8787 (three Tracer tools + six saved results, light + dark theme, no scan limits; Tracer only — Sentinel is never part of it) |
 | Sentinel demo (separate app) | **Built + verified locally — not deployed yet** | `npm run web:sentinel` → http://127.0.0.1:8791 (`web:sentinel:public` for public-mode limits): own server `src/sentinel-web-server.mjs`, own page `web/sentinel/index.html` (2 tools, 2 saved Sentinel results, "What Sentinel does not see"), own tests, own `render-sentinel.yaml` + `deploy/cloudflare-worker-sentinel.js`. No public URL yet — deploy steps in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §8 |
-| Public demo mode | **Live (Cloudflare Worker → Render origin)** | <https://andtrinx-tracer.devolxxa1.workers.dev> — `DEMO_MODE=public`: 3 live scans per visitor / 15 min, 20 payment checks per visitor / 15 min, one scan at a time (queue 6), 200 live scans per UTC day, 10-min cache, saved results unlimited. The free Cloudflare Worker (`deploy/cloudflare-worker.js`) fronts the free Render origin (<https://andtrinx-tracer-demo.onrender.com>); deploy files `render.yaml` + `Dockerfile`; guide in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) |
+| Public demo mode | **Live (Cloudflare Worker → Render origin)** | <https://andtrinx-tracer.devolxxa1.workers.dev> — `DEMO_MODE=public` with the reveal config in `render.yaml`: no per-visitor, verification or daily scan caps (`0` = uncapped), one live scan at a time (queue 30, wait 180 s), 10-min cache, saved results unlimited. The server's built-in public defaults (when those env vars are unset) are 3 live scans per visitor / 15 min, 20 payment checks per visitor / 15 min, queue 6, 200 live scans per UTC day. The free Cloudflare Worker (`deploy/cloudflare-worker.js`) fronts the free Render origin (<https://andtrinx-tracer-demo.onrender.com>); deploy files `render.yaml` + `Dockerfile`; guide in [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) |
 | Main website + admin (`web/site/`) | **Built + verified locally — not deployed yet** | Separate zero-dependency server `src/site-server.mjs` (port 8790; `npm run web:site`). Immersive homepage (intro + 6 chapters, hand-built canvas 3D, mobile layout, reduced-motion + no-JS fallbacks, zero external requests) and password-protected `/admin` (8 sections, honest UTC countdown, validation, export/import, disk save + optional GitHub sync). Own deploy files `render-site.yaml` + `deploy/cloudflare-worker-site.js`. No public URL yet — owner steps + test report in [`docs/06-site.md`](docs/06-site.md) |
 | Offline tests | **Passing** | `npm test` — 143 tests, ~5.7 s, no network (117 existing + 26 new site/admin tests) |
 | Live smoke test | **Passing** | `npm run smoke` (real RPC + market APIs, 4 checks; pauses and retries the burn scan if the public RPC rate-limits; does not run Sentinel) |
@@ -141,7 +141,7 @@ No wallet, no private key, no API key. Set `ANDRINX_DISABLE_SIGNING=1` to disabl
 
 ```bash
 npm run web          # local: http://127.0.0.1:8787, no scan limits
-npm run web:public   # public-demo mode: limited live scans, shared queue, saved results
+npm run web:public   # public-demo mode: shared queue + optional caps (live render.yaml runs uncapped), saved results
 ```
 
 The page calls the same Tracer code through read-only endpoints:
@@ -153,11 +153,15 @@ The page calls the same Tracer code through read-only endpoints:
 - `GET /api/usage` — demo mode, limits and this visitor's remaining quota (shown in the page banner)
 - `GET /api/health`
 
-**Public-demo mode** (`npm run web:public`, `DEMO_MODE=public` or `--public`) is what a hosted demo runs: live
-scans are limited to **3 per visitor every 15 minutes**, payment verification to **20 per visitor every 15
-minutes**, **one live scan runs at a time** (queue of 6, max wait 120 s), **200 live scans per UTC day** across
-everyone, and completed scans are cached for 10 minutes. Cache hits and joined in-flight scans use no quota;
-a request that never ran (queue full or wait timeout) gets its quota back. Refusals are `429`/`503` with a
+**Public-demo mode** (`npm run web:public`, `DEMO_MODE=public` or `--public`) is what a hosted demo runs.
+Built-in defaults (no env overrides): live scans **3 per visitor every 15 minutes**, payment verification
+**20 per visitor every 15 minutes**, **one live scan runs at a time** (queue of 6, max wait 120 s), **200 live
+scans per UTC day** across everyone, and completed scans are cached for 10 minutes. **The live demo currently
+runs the reveal config committed in `render.yaml`:** `HEAVY_PER_IP=0`, `VERIFY_PER_IP=0`, `DAILY_SCAN_CAP=0`
+(no visitor or daily caps), `MAX_QUEUE=30`, `QUEUE_WAIT_SEC=180` — it still runs **one live scan at a time**
+and caches scans for 10 minutes (checked live 29 Dec 2026: `/api/usage` → `liveScansPerVisitor: 0`,
+`dailyScanCap: 0`, `queueLength: 30`). Cache hits and joined in-flight scans use no quota; a request that never
+ran (queue full or wait timeout) gets its quota back when caps are on. Refusals are `429`/`503` with a
 readable message and `Retry-After`. `DEMO_ALLOWED_TOKENS` optionally restricts live scans to named tokens;
 `TRUST_PROXY=1` uses `X-Forwarded-For` behind a host/proxy. Deploy files: `render.yaml` (Render Blueprint) and
 `Dockerfile` (any container host). Full limits, variables, deploy steps and go-live checklist:
@@ -413,7 +417,7 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 | `PORT` / `HOST` | Web demo bind address (default `127.0.0.1:8787` locally, `0.0.0.0:8787` in public mode) |
 | `DEMO_MODE` | `public` enables the public-demo limits (same as `--public` / `npm run web:public`) |
 | `TRUST_PROXY` | `1` = use the first `X-Forwarded-For` hop as the visitor IP (behind a host/proxy) |
-| `HEAVY_PER_IP`, `HEAVY_WINDOW_MIN`, `VERIFY_PER_IP`, `VERIFY_WINDOW_MIN`, `DAILY_SCAN_CAP`, `MAX_QUEUE`, `QUEUE_WAIT_SEC`, `CACHE_TTL_SEC`, `DEMO_ALLOWED_TOKENS` | Tracer public-demo limits — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §4 |
+| `HEAVY_PER_IP`, `HEAVY_WINDOW_MIN`, `VERIFY_PER_IP`, `VERIFY_WINDOW_MIN`, `DAILY_SCAN_CAP`, `MAX_QUEUE`, `QUEUE_WAIT_SEC`, `CACHE_TTL_SEC`, `DEMO_ALLOWED_TOKENS` | Tracer public-demo limits (built-in defaults 3 / 15 / 20 / 15 / 200 / 6 / 120 / 600; the live `render.yaml` sets 0 / 15 / 0 / 15 / 0 / 30 / 180 / 600 — no caps) — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §4 |
 | `SENTINEL_DEMO_MODE`, `SENTINEL_SCANS_PER_IP`, `SENTINEL_SCAN_WINDOW_MIN`, `SENTINEL_DAILY_SCAN_CAP`, `SENTINEL_MAX_QUEUE`, `SENTINEL_QUEUE_WAIT_SEC`, `SENTINEL_CACHE_TTL_SEC`, `SENTINEL_ALLOWED_TOKENS` | Sentinel's own separate demo limits (port 8791 locally) — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §8 |
 | `SITE_ADMIN_USER`, `SITE_ADMIN_PASSWORD` (10+ chars), `SITE_SESSION_HOURS`, `SITE_CONTENT_FILE`, `SITE_GITHUB_TOKEN`, `SITE_GITHUB_REPO`, `SITE_GITHUB_BRANCH`, `SITE_GITHUB_PATH` | Main site + admin (port 8790 locally) — see [`docs/06-site.md`](docs/06-site.md) §2 |
 
@@ -429,7 +433,7 @@ The full roadmap — ecosystem vision, Tracer capability audit, shared proof eng
 
 **Phase 1 — stabilise Tracer and Burn Tracer (now → freeze 31 Dec 2026):** bug fixes, tests and docs only; publish repo + commit history; deploy the web demo on a free host/domain; stable signing key and ERC-8004 testnet identity (46630); run and publish several real Traces including failed/unverifiable examples; collect feedback from Robinhood Chain traders; tighten copy and docs. No new agents or features after the freeze.
 
-**Phases 2–3 — publish and prove (27 Dec 2026 → ongoing):** pinned launch thread with live links on 2 Jan 2027 (a product reveal, not a token launch); free hosted demo with rate limits; stable signing key; real audit cases with signed Traces.
+**Phases 2–3 — publish and prove (27 Dec 2026 → ongoing):** pinned launch thread with live links on 2 Jan 2027 (a product reveal, not a token launch); free hosted demo (now uncapped per visitor via `render.yaml`, one scan at a time with a shared queue); stable signing key; real audit cases with signed Traces.
 
 **Phase 4 — feedback and token preparation (3 Jan 2027 onward; gated, no date):** publish aggregate verifiable activity only; measure cost per report and willingness to pay; gather actual user feedback; prepare the token against the §8 gate (utility spec, supply/treasury, legal review, contract + audit if it holds funds, liquidity, security/ops, squatter check). No token launch date is promised in advance.
 
