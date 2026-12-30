@@ -579,12 +579,154 @@ html[data-theme="light"] .footer-word { opacity: .16; }
   .saved-btn:hover { translate: 0 0; }
 }
 
+
+/* ================= v2 — calmer, simpler layout. Same tokens, same skins. ================= */
+html { scroll-padding-top: 88px; }
+
+/* ---- top bar: brand + Run Tracer + Menu only ---- */
+.top { top: 12px; padding: 0 16px; }
+.topbar { position: relative; z-index: 2; min-height: 54px; padding: 6px 7px 6px 14px; gap: 10px; }
+.top.is-scrolled .topbar { min-height: 48px; }
+.brand { gap: 9px; }
+.brand-mark { width: 34px; height: 34px; }
+.top.is-scrolled .brand-mark { width: 30px; height: 30px; }
+.brand-wordmark { width: 92px; height: 20px; }
+.top.is-scrolled .brand-wordmark { width: 84px; height: 18px; }
+.top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.topbar .top-actions > .primary { display: inline-flex; }
+.menu-btn { display: inline-flex; align-items: center; gap: 9px; width: auto; height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; font: 600 10.5px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; transition: border-color .2s, background .2s; }
+.menu-btn:hover { border-color: rgba(var(--accent-rgb), .55); background: var(--surface-2); }
+.menu-btn > span.menu-txt:nth-child(1) { position: static; left: auto; right: auto; top: auto; height: auto; border-radius: 0; background: none; transition: none; transform: none; }
+.menu-btn > span.menu-ico:nth-child(2) { position: relative; left: auto; right: auto; top: 0; height: 10px; border-radius: 0; background: none; transition: none; opacity: 1; transform: none; }
+.top.menu-open .menu-btn > span.menu-txt:nth-child(1) { top: auto; transform: none; }
+.top.menu-open .menu-btn > span.menu-ico:nth-child(2) { top: 0; transform: none; opacity: 1; }
+.menu-txt { line-height: 1; }
+.top.menu-open .menu-txt { font-size: 0; }
+.top.menu-open .menu-txt::after { content: "Close"; font-size: 10.5px; }
+.menu-ico { position: relative; display: inline-block; width: 15px; height: 10px; flex: none; }
+.menu-ico i { position: absolute; left: 0; right: 0; height: 1.6px; border-radius: 2px; background: currentColor; transition: top .25s var(--ease), transform .25s var(--ease); }
+.menu-ico i:first-child { top: 1px; }
+.menu-ico i:last-child { top: 7px; }
+.top.menu-open .menu-ico i:first-child { top: 4px; transform: rotate(45deg); }
+.top.menu-open .menu-ico i:last-child { top: 4px; transform: rotate(-45deg); }
+
+/* ---- menu sheet (same on desktop and mobile) ---- */
+.menu-scrim { display: none; position: fixed; inset: 0; z-index: 1; background: rgba(4, 3, 10, .55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+html[data-theme="light"] .menu-scrim { background: rgba(20, 16, 31, .28); }
+.top.menu-open .menu-scrim { display: block; }
+.mobile-panel { z-index: 3; left: auto; right: 0; top: calc(100% + 10px); transform: none; width: min(calc(100vw - 32px), 380px); max-height: calc(100vh - 96px); overflow-y: auto; padding: 14px; gap: 10px; border-radius: 22px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 4px 6px; }
+.panel-head span { color: var(--dim); font: 600 10.5px var(--font-mono); letter-spacing: .16em; text-transform: uppercase; }
+.panel-close { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; font: 500 18px/1 var(--font-body); display: grid; place-items: center; }
+.panel-close:hover { border-color: rgba(var(--accent-rgb), .55); }
+.panel-nav { display: flex; flex-direction: column; gap: 6px; }
+.mobile-panel .m-link { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 14px 14px; border-radius: 13px; background: var(--surface); font: 700 13px var(--font-mono); letter-spacing: .08em; }
+.mobile-panel .m-link .m-no { color: var(--dim); font-weight: 600; font-size: 10px; letter-spacing: .1em; }
+.mobile-panel .m-link .m-arrow { margin-left: auto; color: var(--gold-strong); transition: transform .2s var(--ease); }
+.mobile-panel .m-link:hover .m-arrow { transform: translateX(3px); }
+.m-skins { border-radius: 13px; padding: 8px 10px 8px 14px; }
+.m-skins .skin-dot { width: 26px; height: 26px; }
+.m-skins .skin-dot::before { width: 12px; height: 12px; }
+.theme-btn { width: 100%; height: 46px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--text); cursor: pointer; font: 600 10.5px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; transition: border-color .2s, background .2s; }
+.theme-btn:hover { border-color: var(--line-2); background: var(--surface-2); }
+.theme-btn .theme-l { display: inline-flex; align-items: center; gap: 8px; }
+.theme-btn .theme-v { color: var(--muted); }
+html[data-theme="dark"] .theme-btn .v-light, html[data-theme="light"] .theme-btn .v-dark { display: none; }
+.theme-btn .theme-ico { position: relative; width: 18px; height: 18px; flex: none; }
+.theme-btn .theme-ico svg { position: absolute; inset: 0; width: 18px; height: 18px; transition: opacity .25s, transform .35s var(--ease); }
+.panel-reveal { display: flex; flex-direction: column; gap: 5px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg-elev); }
+.panel-k { color: var(--dim); font: 600 9.5px var(--font-mono); letter-spacing: .14em; text-transform: uppercase; }
+.panel-reveal > b { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.05; letter-spacing: -.01em; }
+.panel-clock { display: inline-flex; gap: 10px; margin-top: 2px; }
+.panel-clock span { display: inline-flex; align-items: baseline; gap: 3px; color: var(--dim); font: 500 9.5px var(--font-mono); letter-spacing: .08em; }
+.panel-clock b { color: var(--gold-strong); font: 700 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+.panel-note { color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+.mobile-panel > .primary { width: 100%; }
+
+/* ---- hero: stage, headline, one line, one button ---- */
+.hero { padding: 46px 0 54px; }
+.hero-stage { margin-bottom: 14px; }
+.hero h1 { margin-top: 2px; }
+.lede { margin-top: 22px; }
+.hero-cta { margin-top: 30px; }
+.hero-cta .primary { min-height: 52px; padding: 0 30px; font-size: 12.5px; }
+.hero-meta { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 0; color: var(--dim); font: 500 10.5px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.hero-meta .hm-sep { opacity: .5; }
+.live-pip { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(74, 222, 128, .16); animation: pulse 2.4s ease-in-out infinite; flex: none; }
+
+/* ---- calmer rhythm ---- */
+.sec, .how, .notes { padding-top: 68px; }
+.result { padding-top: 28px; }
+.sec-head { margin-bottom: 22px; }
+.sec-title, .how-title { font-size: clamp(30px, 3.8vw, 50px); }
+footer { margin-top: 52px; }
+
+/* ---- live status line inside the tool panel ---- */
+.livebar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 14px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-elev); font: 500 10.5px/1.5 var(--font-mono); letter-spacing: .04em; color: var(--muted); }
+.livebar strong { color: var(--text); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.livebar #demo-quota { color: var(--gold-strong); }
+.livebar .demo-meter { display: none; }
+.livebar #demo-limits { flex: 1 1 100%; margin: 0; font-size: 10.5px; color: var(--dim); }
+
+/* ---- tools: one segmented tab bar ---- */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 18px; padding: 4px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-elev); }
+.tab { flex: 1 1 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 11px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent; text-align: center; }
+.tab .tab-top { width: auto; }
+.tab .tab-ico, .tab .tab-desc { display: none; }
+.tab .tab-no { font-size: 9.5px; color: var(--dim); }
+.tab .tab-name { font-size: 16px; line-height: 1; letter-spacing: 0; }
+.tab[aria-selected="true"] { border-color: rgba(var(--accent-rgb), .5); background: linear-gradient(180deg, rgba(var(--accent-rgb), .18), rgba(var(--accent-rgb), .06)); box-shadow: 0 10px 24px -18px rgba(var(--accent-rgb), .8); }
+.tab:hover { border-color: var(--line-2); }
+.tab[aria-selected="true"]:hover { border-color: rgba(var(--accent-rgb), .6); }
+
+/* ---- how: fold the agent block away ---- */
+.how-lead { max-width: 600px; }
+.how-more { margin-top: 30px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.how-more > summary { display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer; list-style: none; color: var(--text); font: 600 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.how-more > summary::-webkit-details-marker { display: none; }
+.how-more > summary .hm-sub { margin-left: auto; color: var(--dim); font-weight: 500; letter-spacing: .02em; text-transform: none; }
+.how-more > summary::after { content: "+"; color: var(--gold-strong); font-size: 16px; line-height: 1; }
+.how-more[open] > summary::after { content: "–"; }
+.how-more .how-agent { margin-top: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 18px 18px; background: transparent; }
+.how-note { max-width: 980px; }
+
+/* ---- notes: quieter ---- */
+.notes { padding-top: 56px; }
+.notes-inner { padding-top: 34px; }
+.notes h2 { font-size: clamp(26px, 3vw, 38px); }
+
+/* ---- v2 responsive ---- */
+@media (max-width: 720px) {
+  .top { top: 8px; padding: 0 12px; }
+  .topbar { min-height: 50px; padding: 5px 6px 5px 11px; gap: 6px; }
+  .brand { gap: 7px; }
+  .brand-mark { width: 30px; height: 30px; }
+  .brand-wordmark { width: 74px; height: 17px; }
+  .primary.sm { min-height: 34px; padding: 0 12px; font-size: 10.5px; }
+  .menu-btn { height: 34px; padding: 0 11px; gap: 7px; font-size: 10px; }
+  .mobile-panel { right: 0; width: min(calc(100vw - 24px), 380px); }
+  .hero { padding: 28px 0 40px; }
+  .hero-cta { margin-top: 26px; }
+  .hero-cta .primary { min-height: 48px; }
+  .sec, .how, .notes { padding-top: 48px; }
+  .tabs { border-radius: 14px; gap: 2px; padding: 3px; }
+  .tab { padding: 10px 6px; gap: 5px; border-radius: 11px; }
+  .tab .tab-no { display: none; }
+  .tab .t-long { display: none; }
+  .tab .t-short { display: inline; }
+  .tab .tab-name { font-size: 15px; }
+  .how-more > summary { padding: 14px 16px; }
+  .how-more > summary .hm-sub { display: none; }
+  .how-more .how-agent { padding: 16px; }
+  .livebar { padding: 8px 11px; }
+}
+
 /* ---- reduced motion: static layout, no canvas / rings / scan / tilt / halo ---- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   .fx { display: none !important; }
-  .orbit, .scan-line, .logo-float, .logo-mark, .stage-glow, .live-dot, .spinner, .marquee-track, .console::before { animation: none !important; }
+  .orbit, .scan-line, .logo-float, .logo-mark, .stage-glow, .live-dot, .live-pip, .spinner, .marquee-track, .console::before { animation: none !important; }
   .scan-line { opacity: 0 !important; }
   .marquee-track { transform: none !important; }
   .hero-stage, .plaque-tilt, .tab, .saved-btn { transform: none !important; }
@@ -593,55 +735,26 @@ html[data-theme="light"] .footer-word { opacity: .16; }
 </style>
 </head>
 <body>
-<div class="announce" role="note" aria-label="Live preview and public reveal target">
-  <div class="announce-in">
-    <span class="a-live"><i class="live-dot" aria-hidden="true"></i>Live now · Tracer v0.1 preview</span>
-    <span class="a-sep" aria-hidden="true">·</span>
-    <span class="a-chain">Robinhood Chain 4663</span>
-    <span class="a-target">Public reveal target<b>2 Jan 2027</b><span class="rt-long"> · a product reveal, not a token launch</span></span>
-    <span class="a-clock" aria-label="Time until the public reveal target">
-      <span><b id="cd-d">00</b>D</span>
-      <span><b id="cd-h">00</b>H</span>
-      <span><b id="cd-m">00</b>M</span>
-      <span><b id="cd-s">00</b>S</span>
-    </span>
-  </div>
-</div>
-
 <header class="top" id="site-head">
+  <div class="menu-scrim" id="menu-scrim" aria-hidden="true"></div>
   <div class="topbar">
     <a class="brand" href="#top" aria-label="Andtrinx Tracer home">
       <span class="brand-mark" aria-hidden="true"></span>
-      <span class="brand-text">
-        <span class="brand-and">ANDTRINX</span>
-        <span class="brand-wordmark" role="img" aria-label="TRACER"></span>
-      </span>
+      <span class="brand-wordmark" role="img" aria-label="TRACER"></span>
     </a>
-    <nav class="nav" aria-label="Page sections">
-      <a href="#console">Tools</a>
-      <a href="#how">How to use</a>
-      <a href="#saved">Saved results</a>
-    </nav>
     <div class="top-actions">
-      <div class="skin-dots" role="group" aria-label="Accent colour">
-        <button class="skin-dot" type="button" data-skin-set="violet" aria-label="Violet accent" aria-pressed="true"></button>
-        <button class="skin-dot" type="button" data-skin-set="ember" aria-label="Ember accent" aria-pressed="false"></button>
-        <button class="skin-dot" type="button" data-skin-set="volt" aria-label="Volt accent" aria-pressed="false"></button>
-        <button class="skin-dot" type="button" data-skin-set="ice" aria-label="Ice accent" aria-pressed="false"></button>
-      </div>
-      <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch to light mode" aria-pressed="false">
-        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.3M12 19.1v2.3M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.6 12h2.3M19.1 12h2.3M4.4 19.6 6 18M18 6l1.6-1.6"/></svg>
-        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.2A8.2 8.2 0 0 1 9.8 3.8a8.4 8.4 0 1 0 10.4 10.4z"/></svg>
-      </button>
       <a class="primary sm" href="#console" data-run-cta><span>Run Tracer</span><span class="btn-arrow" aria-hidden="true">→</span></a>
-      <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-panel"><span></span><span></span><span></span></button>
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-panel"><span class="menu-txt">Menu</span><span class="menu-ico" aria-hidden="true"><i></i><i></i></span></button>
     </div>
   </div>
-  <div class="mobile-panel" id="mobile-panel">
-    <a class="m-link" href="#console">Tools <span aria-hidden="true">→</span></a>
-    <a class="m-link" href="#how">How to use <span aria-hidden="true">→</span></a>
-    <a class="m-link" href="#saved">Saved results <span aria-hidden="true">→</span></a>
-    <a class="m-link" href="#notes">How it works <span aria-hidden="true">→</span></a>
+  <div class="mobile-panel" id="mobile-panel" role="dialog" aria-label="Site menu">
+    <div class="panel-head"><span>Menu</span><button class="panel-close" id="panel-close" type="button" aria-label="Close menu">×</button></div>
+    <nav class="panel-nav" aria-label="Pages">
+      <a class="m-link" href="#console"><span class="m-no">01</span><span>Run Tracer</span><span class="m-arrow" aria-hidden="true">→</span></a>
+      <a class="m-link" href="#saved"><span class="m-no">02</span><span>Saved results</span><span class="m-arrow" aria-hidden="true">→</span></a>
+      <a class="m-link" href="#how"><span class="m-no">03</span><span>How to use</span><span class="m-arrow" aria-hidden="true">→</span></a>
+      <a class="m-link" href="#notes"><span class="m-no">04</span><span>How it works</span><span class="m-arrow" aria-hidden="true">→</span></a>
+    </nav>
     <div class="m-skins"><span>Accent</span>
       <div class="skin-dots" role="group" aria-label="Accent colour">
         <button class="skin-dot" type="button" data-skin-set="violet" aria-label="Violet accent" aria-pressed="true"></button>
@@ -649,6 +762,19 @@ html[data-theme="light"] .footer-word { opacity: .16; }
         <button class="skin-dot" type="button" data-skin-set="volt" aria-label="Volt accent" aria-pressed="false"></button>
         <button class="skin-dot" type="button" data-skin-set="ice" aria-label="Ice accent" aria-pressed="false"></button>
       </div>
+    </div>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch to light mode" aria-pressed="false">
+      <span class="theme-l">Theme <span class="theme-v"><span class="v-dark">Dark</span><span class="v-light">Light</span></span></span>
+      <span class="theme-ico" aria-hidden="true">
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.3M12 19.1v2.3M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.6 12h2.3M19.1 12h2.3M4.4 19.6 6 18M18 6l1.6-1.6"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.2A8.2 8.2 0 0 1 9.8 3.8a8.4 8.4 0 1 0 10.4 10.4z"/></svg>
+      </span>
+    </button>
+    <div class="panel-reveal">
+      <span class="panel-k">Public reveal target</span>
+      <b>2 Jan 2027</b>
+      <span class="panel-clock" aria-label="Time until the public reveal target"><span><b id="cd-d">00</b>D</span><span><b id="cd-h">00</b>H</span><span><b id="cd-m">00</b>M</span><span><b id="cd-s">00</b>S</span></span>
+      <span class="panel-note">A product reveal — not a token launch.</span>
     </div>
     <a class="primary" href="#console" data-run-cta><span>Run Tracer</span><span class="btn-arrow" aria-hidden="true">→</span></a>
   </div>
@@ -665,50 +791,16 @@ html[data-theme="light"] .footer-word { opacity: .16; }
         <span class="orbit o2"></span>
         <span class="logo-float"><span class="logo-mark"></span><span class="scan-line"></span></span>
       </div>
-      <p class="kicker">ANDTRINX TRACER · VERIFIABLE WORK LAYER FOR AI AGENTS</p>
       <h1><span class="h1-top">Proof, not</span> <span class="h1-accent">promises.</span></h1>
       <p class="lede">Andtrinx Tracer does real on-chain work and shows its receipts. Every claim ships with a status, an answer, evidence and a source — <span class="t-ok">confirmed</span>, <span class="t-bad">failed</span>, or <span class="t-unk">unverifiable</span>.</p>
       <div class="hero-cta">
         <a class="primary" href="#console" data-run-cta><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" opacity=".4"/><path d="M12 12l5.5-5.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span><span>Run Tracer</span><span class="btn-arrow" aria-hidden="true">→</span></a>
-        <a class="outline" href="#saved"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5z" opacity=".55"/><path d="M14 3.5V8h4"/><path d="M9.5 12.5h5M9.5 16h5"/></svg></span><span>Open a saved trace</span></a>
-        <a class="textlink" href="#how">How to use it <i aria-hidden="true">→</i></a>
       </div>
-      <div class="demo" id="demo-banner" hidden>
-        <div class="demo-top"><strong>Public demo — live now · no scan caps · one scan at a time</strong><span id="demo-quota"></span></div>
-        <div class="demo-meter" aria-hidden="true"><span id="demo-meter-fill"></span></div>
-        <p id="demo-limits"></p>
-      </div>
-      <div class="rail" aria-label="Tracer properties">
-        <div class="rail-cell"><span class="rail-k">No wallet</span><span class="rail-v">Read-only checks. No wallet connect, no signature, no token.</span></div>
-        <div class="rail-cell"><span class="rail-k">Keyless</span><span class="rail-v">Robinhood Chain RPC and public market data. No API key.</span></div>
-        <div class="rail-cell"><span class="rail-k">Ed25519</span><span class="rail-v">Each trace is hashed and signed. Signature and signer key included.</span></div>
-        <div class="rail-cell"><span class="rail-k">Live 4663</span><span class="rail-v">Robinhood Chain only. Tracer v0.1 is live now as a preview.</span></div>
-      </div>
+      <p class="hero-meta"><span class="live-pip" aria-hidden="true"></span>Live now · Robinhood Chain 4663<span class="hm-sep">·</span>read-only · no wallet</p>
     </div>
   </section>
 
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <div class="marquee-group">
-        <span><b class="st-ok">✓</b> confirmed — evidence supports the claim</span><i>·</i>
-        <span><b class="st-bad">✗</b> failed — evidence contradicts the claim</span><i>·</i>
-        <span><b class="st-unk">?</b> unverifiable — the check could not settle it</span><i>·</i>
-        <span>status · evidence · source</span><i>·</i>
-        <span>Robinhood Chain 4663</span><i>·</i>
-        <span>read-only · no wallet</span><i>·</i>
-      </div>
-      <div class="marquee-group">
-        <span><b class="st-ok">✓</b> confirmed — evidence supports the claim</span><i>·</i>
-        <span><b class="st-bad">✗</b> failed — evidence contradicts the claim</span><i>·</i>
-        <span><b class="st-unk">?</b> unverifiable — the check could not settle it</span><i>·</i>
-        <span>status · evidence · source</span><i>·</i>
-        <span>Robinhood Chain 4663</span><i>·</i>
-        <span>read-only · no wallet</span><i>·</i>
-      </div>
-    </div>
-  </div>
-
-  <section class="sec" id="console" aria-label="Run the Tracer">
+    <section class="sec" id="console" aria-label="Run the Tracer">
     <div class="sec-head rv">
       <div>
         <p class="eyebrow"><span class="num">01</span> Tracer tools · live on-chain</p>
@@ -719,6 +811,13 @@ html[data-theme="light"] .footer-word { opacity: .16; }
     <div class="console-wrap rv">
       <div class="console">
         <div class="console-in">
+        <div class="livebar" id="demo-banner" hidden>
+          <span class="live-pip" aria-hidden="true"></span>
+          <strong>Live now · Robinhood Chain 4663</strong>
+          <span id="demo-quota"></span>
+          <div class="demo-meter" aria-hidden="true"><span id="demo-meter-fill"></span></div>
+          <p id="demo-limits"></p>
+        </div>
           <div class="tabs tool-picker" role="tablist" aria-label="Tracer tools">
             <button class="tab" id="tab-btn-inspect" role="tab" aria-selected="true" aria-controls="pane-inspect" type="button">
               <span class="tab-top"><span class="tab-no">01</span><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" opacity=".4"/><path d="M12 12l5.5-5.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span></span>
@@ -813,6 +912,8 @@ html[data-theme="light"] .footer-word { opacity: .16; }
     </div>
   </section>
 
+  <section id="result" class="result" aria-live="polite"></section>
+
   <section class="sec saved" id="saved" aria-label="Saved real results" hidden>
     <div class="sec-head">
       <div>
@@ -825,13 +926,11 @@ html[data-theme="light"] .footer-word { opacity: .16; }
     <div class="saved-grid" id="saved-grid"></div>
   </section>
 
-  <section id="result" class="result" aria-live="polite"></section>
-
   <section class="how" id="how" aria-label="How to use Tracer">
     <div class="how-head rv">
       <p class="eyebrow"><span class="num">03</span> How to use it</p>
-      <h2 class="how-title">Live now as a preview. <span class="gold-text">Three steps</span> to a real receipt.</h2>
-      <p class="how-lead">Tracer v0.1 is running today as a public preview on Robinhood Chain. Everything below works in this page right now — the full public reveal is targeted for 2 Jan 2027.</p>
+      <h2 class="how-title">Three steps to <span class="gold-text">a real receipt.</span></h2>
+      <p class="how-lead">Tracer v0.1 runs live on Robinhood Chain. Everything below works on this page right now — no wallet, no sign-up, no token. Public reveal target: 2 Jan 2027.</p>
     </div>
     <div class="how-main rv">
       <ol class="how-steps">
@@ -839,7 +938,7 @@ html[data-theme="light"] .footer-word { opacity: .16; }
           <span class="how-num" aria-hidden="true">01</span>
           <div>
             <h3>Open the console</h3>
-            <p>Press <b>Run Tracer</b> anywhere on this page, or scroll to <b>Pick a tool</b>. No wallet, no sign-up, no token needed — Tracer only reads public chain data.</p>
+            <p>Press <b>Run Tracer</b> on this page, or open <b>Run Tracer</b> from the menu. No wallet, no sign-up, no token needed — Tracer only reads public chain data.</p>
           </div>
         </li>
         <li class="how-step">
@@ -863,7 +962,7 @@ html[data-theme="light"] .footer-word { opacity: .16; }
             <div class="plaque-face">
               <span class="plaque-logo" aria-hidden="true"></span>
               <span class="plaque-gloss" aria-hidden="true"></span>
-              <span class="plaque-chip a" aria-hidden="true">v0.1 · Preview</span>
+              <span class="plaque-chip a" aria-hidden="true">v0.1 · Live</span>
               <span class="plaque-chip b" aria-hidden="true">Robinhood Chain · 4663</span>
             </div>
           </div>
@@ -871,14 +970,9 @@ html[data-theme="light"] .footer-word { opacity: .16; }
         <p class="how-hint">Drag to turn · arrow keys work too</p>
       </div>
     </div>
-    <div class="how-actions rv" aria-label="Key actions">
-      <a class="primary" href="#console" data-run-cta><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" opacity=".4"/><path d="M12 12l5.5-5.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span><span>Run Tracer</span><span class="btn-arrow" aria-hidden="true">→</span></a>
-      <button class="outline" type="button" data-copy="https://andtrinx-tracer.devolxxa1.workers.dev"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 13.8a4 4 0 0 0 5.2 0l2.6-2.6a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M13.8 10.2a4 4 0 0 0-5.2 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg></span><span data-copy-label>Copy preview link</span></button>
-      <a class="outline" href="https://github.com/Devolxxa1/andtrinx-tracer/tree/main/docs" target="_blank" rel="noopener"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h8l3.5 3.5V20a.5.5 0 0 1-.5.5H6.5A.5.5 0 0 1 6 20V4a.5.5 0 0 1 .5-.5z" opacity=".55"/><path d="M14.5 3.5V7H18"/><path d="M9 12h6M9 15.5h4"/></svg></span><span>Read the docs</span></a>
-      <a class="textlink" href="#saved">Open a saved trace <i aria-hidden="true">→</i></a>
-      <span class="copy-note" id="copy-live" role="status" aria-live="polite"></span>
-    </div>
-    <div class="how-agent rv">
+    <details class="how-more rv">
+      <summary><span>For agents &amp; local runs</span><span class="hm-sub">MIT · read-only · npm run web / mcp</span></summary>
+      <div class="how-agent">
       <div>
         <p class="eyebrow">For agents &amp; local runs</p>
         <h3>Same receipts, your machine.</h3>
@@ -893,8 +987,9 @@ html[data-theme="light"] .footer-word { opacity: .16; }
 <span class="term-p">$</span> npm run web   <span class="term-c"># local console · http://127.0.0.1:8787</span>
 <span class="term-p">$</span> npm run mcp   <span class="term-c"># 5 read-only tools for agents</span></code></pre>
       </div>
-    </div>
-    <p class="how-note">Live now: public preview · v0.1 · Robinhood Chain only · evidence, not a security audit · Public reveal target 2 Jan 2027 — a product reveal, not a token launch · ANDTRINX token: no contract, no ticker, no date.</p>
+      </div>
+    </details>
+    <p class="how-note">Live now · v0.1 · Robinhood Chain only · evidence, not a security audit · Public reveal target 2 Jan 2027 — a product reveal, not a token launch · ANDTRINX token: no contract, no ticker, no date.</p>
   </section>
 
   <section class="notes" id="notes" aria-label="How it works">
@@ -931,13 +1026,14 @@ html[data-theme="light"] .footer-word { opacity: .16; }
     <div class="footer-row">
       <div class="footer-left">
         <span class="footer-brand"><span class="footer-mark" aria-hidden="true"></span><span>ANDTRINX TRACER</span></span>
-        <span class="footer-note">Live preview now. No token deployed. No promises. Public reveal target 02.01.2027 — a product reveal, not a token launch.</span>
+        <span class="footer-note">Live now. No token deployed. No promises. Public reveal target 02.01.2027 — a product reveal, not a token launch.</span>
       </div>
       <nav class="footer-nav" aria-label="Footer">
         <a href="#console">Tools</a>
         <a href="#how">How to use</a>
         <a href="#saved">Saved results</a>
         <a href="#notes">How it works</a>
+        <a href="https://github.com/Devolxxa1/andtrinx-tracer/tree/main/docs" target="_blank" rel="noopener">Docs ↗</a>
       </nav>
       <span class="footer-meta">v0.1 · schema andtrinx.trace/v0.1<br />Robinhood Chain 4663</span>
     </div>
@@ -1018,7 +1114,7 @@ html[data-theme="light"] .footer-word { opacity: .16; }
   }
   function demoQueueNote(text) {
     return demoUsage && demoUsage.mode === "public"
-      ? text + " Public demo: one scan runs at a time, so this may wait in a short queue."
+      ? text + " Live scans run one at a time, so this may wait in a short queue."
       : text;
   }
   async function refreshUsage() {
@@ -1028,43 +1124,38 @@ html[data-theme="light"] .footer-word { opacity: .16; }
       const usage = await res.json();
       demoUsage = usage;
       const banner = $("#demo-banner");
+      if (!banner) return;
       if (usage.mode !== "public" || !usage.limits) { banner.hidden = true; return; }
       const L = usage.limits;
       const Y = usage.you;
       banner.hidden = false;
-      const title = banner.querySelector(".demo-top strong");
-      if (title) {
-        title.textContent = (L.liveScansPerVisitor > 0 || L.dailyScanCap > 0 || L.verificationsPerVisitor > 0)
-          ? "Public demo — limited live scans"
-          : "Public demo — live now · no scan caps · one scan at a time";
-      }
+      const limited = L.liveScansPerVisitor > 0 || L.dailyScanCap > 0 || L.verificationsPerVisitor > 0;
+      const title = banner.querySelector("strong");
+      if (title) title.textContent = limited ? "Live now · limited scans" : "Live now · no scan caps";
+      const quota = $("#demo-quota");
       const parts = [];
       let pct = 100;
       if (L.liveScansPerVisitor > 0) {
-        $("#demo-quota").textContent =
-          Y.liveScansRemaining + " of " + L.liveScansPerVisitor + " live scans left for you" +
+        if (quota) quota.textContent = Y.liveScansRemaining + " of " + L.liveScansPerVisitor + " live scans left" +
           (Y.liveScansResetAt ? " · resets " + utcTime(Y.liveScansResetAt) : "");
         parts.push(L.liveScansPerVisitor + " live scans per visitor every " + L.liveScanWindowMinutes + " min");
         pct = Math.max(0, Math.min(100, Math.round((Y.liveScansRemaining / L.liveScansPerVisitor) * 100)));
-      } else {
-        $("#demo-quota").textContent = "live scans unlimited";
+      } else if (quota) {
+        quota.textContent = "one scan at a time";
       }
       const fill = $("#demo-meter-fill");
-      if (fill) {
-        fill.style.width = pct + "%";
-        fill.style.opacity = pct > 0 ? "1" : "0.35";
-      }
+      if (fill) { fill.style.width = pct + "%"; fill.style.opacity = pct > 0 ? "1" : "0.35"; }
       if (L.dailyScanCap > 0) parts.push(L.dailyScansRemaining + " of " + L.dailyScanCap + " live scans left today");
-      parts.push("one scan runs at a time (queue of " + L.queueLength + ")");
+      parts.push("queue of " + L.queueLength);
       if (L.verificationsPerVisitor > 0) parts.push(L.verificationsPerVisitor + " payment checks per visitor every " + L.verificationWindowMinutes + " min");
-      parts.push("saved results below are free and unlimited");
       let text = parts.join(" · ") + ". Read-only: no wallet, no API key.";
       if (L.allowedTokens && L.allowedTokens.length) {
         text += " Live scans are currently enabled only for: " + L.allowedTokens.map(short).join(", ") + ".";
       }
-      $("#demo-limits").textContent = text;
+      const lim = $("#demo-limits");
+      if (lim) lim.textContent = text;
     } catch {
-      /* banner stays hidden */
+      /* live bar stays hidden */
     }
   }
   async function openSample(id) {
@@ -1589,8 +1680,11 @@ html[data-theme="light"] .footer-word { opacity: .16; }
   }
   if (menuBtn) menuBtn.addEventListener("click", function () { setMenu(!head.classList.contains("menu-open")); });
   if (panel) panel.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
+  var panelClose = document.getElementById("panel-close");
+  var menuScrim = document.getElementById("menu-scrim");
+  if (panelClose) panelClose.addEventListener("click", function () { setMenu(false); if (menuBtn) menuBtn.focus(); });
+  if (menuScrim) menuScrim.addEventListener("click", function () { setMenu(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
-  window.addEventListener("resize", function () { if (window.innerWidth > 720) setMenu(false); }, { passive: true });
   var ticking = false;
   function onScroll() {
     if (ticking) return;
