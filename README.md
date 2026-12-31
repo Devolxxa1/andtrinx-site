@@ -214,8 +214,8 @@ npm run web:sentinel:public   # public mode: 3 live checks per visitor / 15 min,
 
 ### 5. ANDTRINX main website and admin (built locally — not deployed yet)
 
-The main site is its own separate service — not the Tracer demo, not Sentinel's demo (it only links out
-to the live Tracer demo):
+The main site is its own separate service — not the Tracer app, not Sentinel's app. No agent link is
+shown until the owner pastes its URL in /admin (Run Tracer, then Run Sentinel, as each one goes live):
 
 ```bash
 npm run web:site          # http://127.0.0.1:8790      (set SITE_ADMIN_PASSWORD to enable /admin)
@@ -232,12 +232,13 @@ npm run web:site:public   # public mode for the hosted service (bind 0.0.0.0; ad
 - **Brand assets:** `web/site/brand/andtrinx-logo.png` and `tracer-icon.png` are byte-identical copies of
   the owner's `brand/assets/andtrinx-mark-transparent.png` and `tracer-avatar.png`.
 - **Admin (`/admin`):** password sign-in (turned off with a plain message unless `SITE_ADMIN_PASSWORD`,
-  10+ characters, is set), 8 editing sections (countdown in explicit UTC date + time, notice bar, links,
+  10+ characters, is set), 8 editing sections (countdown in Canada Eastern Time date + time, notice bar, links,
   chapter text, method & results, Tracer capabilities, roadmap, backup/restore), validation with plain
   errors, unsaved-changes dock, export/import JSON. Saves go to `site/content.json` (disk) and, when
   `SITE_GITHUB_TOKEN` is set, are committed to GitHub so edits survive free-host restarts.
-- **Honest by default:** the countdown is "PUBLIC REVEAL TARGET" for 2 Jan 2027 UTC with the note "A
-  product reveal — not a token launch." Partial Tracer scopes are marked LIMITED SCOPE; Sentinel v0.1 is
+- **Honest by default:** the countdown is "PUBLIC REVEAL TARGET" for 2 Jan 2027, 00:00 Canada Eastern Time,
+  with the note "A product reveal — not a token launch." Tracer and Sentinel link fields start empty, so
+  no Run Tracer / Open Sentinel button appears until the owner adds the URL in /admin. Partial Tracer scopes are marked LIMITED SCOPE; Sentinel v0.1 is
   IN DEVELOPMENT; planned agents and the token are PLANNED with no contract, ticker or date. No wallet
   connect, buy button, fake dashboard or token date anywhere.
 - **Deploy files (drafted, not run yet):** `render-site.yaml` (free service `andtrinx-site`) and
