@@ -188,7 +188,7 @@ const DEFAULT_CONTENT = Object.freeze({
       note: "Check claims made by crypto projects against evidence.",
     }),
     Object.freeze({
-      name: "Watchtower",
+      name: "Pulse",
       status: "planned",
       note: "Monitor selected wallets and important activity.",
     }),

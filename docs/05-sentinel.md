@@ -27,7 +27,7 @@ Sentinel is the **security and threat monitoring** agent: watch tokens, contract
 Robinhood Chain for security-relevant changes and warning signs, and report each finding as a Trace claim
 with evidence and a status — never as a verdict.
 
-It is the security-focused sibling of **Watchtower** (planned): Watchtower watches the wallets and activity
+It is the security-focused sibling of **Pulse** (planned): Pulse watches the wallets and activity
 you choose; Sentinel watches for changes that are security-relevant on tokens, contracts and wallets.
 
 **What shipped in v0.1 (26 Dec 2026):** two one-shot, read-only checks over RPC only —
@@ -281,7 +281,7 @@ trusts it.
   Render + Cloudflare Worker route and optionally attaching a domain are owner steps
   (`docs/04-demo-hosting.md` §8). It stays separate from the Tracer demo.
 - **Monitoring / alerts:** persistent watch lists, scheduled runs, dedupe and alert delivery (this is where
-  Sentinel and Watchtower share plumbing). Needs a free scheduler/storage decision and a hosting budget
+  Sentinel and Pulse share plumbing). Needs a free scheduler/storage decision and a hosting budget
   review; not part of the one-shot v0.1.
 - **Verified source / ABI reads:** only if a free, reliable source works from the deployment environment —
   would enable privileged-function/ABI claims and non-standard pause/blacklist events. Blocked on the dev PC

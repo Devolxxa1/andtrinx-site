@@ -78,7 +78,7 @@ Notes:
 
 ### 2.3 Not built (do not claim as existing)
 
-- **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower** — no code.
+- **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Pulse** — no code.
 - **Sentinel monitoring features** — persistent watch lists, scheduled re-runs, alert delivery, blocklist
   checks, verified-ABI/source claims, multi-token wallet approvals: no code. Only Sentinel v0.1's two
   one-shot RPC checks exist (CLI + MCP + its own separate locally-verified demo, not deployed yet; not in
@@ -111,6 +111,11 @@ Notes:
 > Sentinel v0.1 shipped the same day (`docs/05-sentinel.md`); its monitoring and alert features below are
 > still planned. Liquidity Guard and the other agents are planned names only — no code exists for them.
 > Burn Tracer remains agent #2 (built) and Sentinel is agent #3.
+>
+> **Pulse (31 Dec 2026):** the wallet/activity monitoring agent previously called "Watchtower"
+> is now named **Pulse** (owner, 31 Dec 2026). It is still planned - no code exists for it yet.
+> The total stays the same: **8 agents** - Tracer, Burn Tracer and Sentinel v0.1 built; Liquidity
+> Guard, Holder Delta, Deployer & Funding Trace, Claim Checker and Pulse planned.
 
 | Agent | Purpose | Status | Main building blocks needed |
 |---|---|---|---|
@@ -118,8 +123,8 @@ Notes:
 | **Holder Delta** | Understand how token ownership changes over time | **Planned** — no code | Balance reconstruction at two blocks or snapshot storage; diff logic; thresholds tested on real tokens |
 | **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
 | **Claim Checker** | Check claims made by crypto projects against evidence | **Planned** as an agent; some checks already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
-| **Watchtower** | Monitor selected wallets and important activity | **Planned** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
-| **Sentinel** | Security-surface checks and (planned) threat monitoring for tokens, contracts and wallets | **v0.1 built (26 Dec 2026)** — one-shot CLI + MCP; own separate demo built + verified locally 27 Dec 2026 UTC (not deployed yet; never merged into the Tracer web demo); monitoring/alerts planned | Remaining: deploy the standalone Sentinel demo, persistent watch lists, scheduled polling or indexer/webhook feed, alert delivery shared with Watchtower, verified-ABI reads, multi-token wallet approvals |
+| **Pulse** | Monitor selected wallets and important activity | **Planned** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
+| **Sentinel** | Security-surface checks and (planned) threat monitoring for tokens, contracts and wallets | **v0.1 built (26 Dec 2026)** — one-shot CLI + MCP; own separate demo built + verified locally 27 Dec 2026 UTC (not deployed yet; never merged into the Tracer web demo); monitoring/alerts planned | Remaining: deploy the standalone Sentinel demo, persistent watch lists, scheduled polling or indexer/webhook feed, alert delivery shared with Pulse, verified-ABI reads, multi-token wallet approvals |
 
 ### A. Liquidity Guard
 
@@ -169,7 +174,7 @@ today — `audit_burns` (burn claim, with optional claimed minimum share), `veri
 can actually test it; anything else (marketing statements, roadmap promises, off-chain claims) stays
 `unverifiable` rather than being called false.
 
-### E. Watchtower
+### E. Pulse
 
 **Purpose:** monitor selected blockchain wallets and important activity.
 
@@ -202,7 +207,7 @@ are **not** claimed. Sentinel is not an audit and gives no safety verdict or thr
 **Still planned (not built):** persistent scheduled monitoring; ownership / admin-role changes over time;
 large or unusual approvals across many tokens; sudden balance drains from monitored wallets; interactions
 with addresses on a clearly labelled public blocklist (never an unlabelled "scam" claim); alert history with
-evidence for every alert. Sentinel is the security-focused sibling of Watchtower: Watchtower watches selected
+evidence for every alert. Sentinel is the security-focused sibling of Pulse: Pulse watches selected
 wallets and activity you choose; Sentinel watches for changes that are security-relevant on tokens,
 contracts and wallets. Both need the same plumbing (persistent watch lists, scheduled polling or an
 indexer/webhook feed, deduplication, alert delivery, hosting budget). Every rule must be deterministic and
@@ -215,7 +220,7 @@ scheduled build was cancelled), and v0.1 shipped the same day.
 Each future agent or capability, when it is actually built, must ship with: offline tests, a live sample
 Trace, documented limitations, and a public statement of what it cannot see. Only Sentinel v0.1 and Burn
 Tracer have shipped alongside Tracer; Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker,
-Watchtower and Sentinel's monitoring features have no code today.
+Pulse and Sentinel's monitoring features have no code today.
 
 ---
 
@@ -269,7 +274,7 @@ Current failure-classification rules that implement this:
   rule that it is never treated as `failed`.
 - Stable public signing key and ERC-8004 identity binding, so a Trace proves who signed it.
 - Snapshot/history storage for time-based agents (Liquidity Guard, Holder Delta, Sentinel).
-- Scheduled execution, deduplication and alert delivery (Watchtower, Sentinel, scheduled audits).
+- Scheduled execution, deduplication and alert delivery (Pulse, Sentinel, scheduled audits).
 - A shared, bounded wallet/funding traversal module (Deployer & Funding Trace).
 - A per-agent release checklist: offline tests, live sample Trace, documented limitations, no regression
   in existing tools.
@@ -471,12 +476,12 @@ remain in Phase 6.
    on-chain evidence and without assuming common ownership.
 4. **Claim Checker** — maps specific project claims to checks that can actually test them; unresolvable
    claims stay `unverifiable`.
-5. **Watchtower** — configurable wallet/token activity monitoring and alerts.
+5. **Pulse** — configurable wallet/token activity monitoring and alerts.
 6. **Sentinel** — v0.1 one-shot checks shipped 26 Dec 2026 (token security surface, wallet approvals for one
    token; CLI + MCP + own separate demo built and verified locally 27 Dec 2026 UTC, not deployed yet). Remaining:
    deploying the separate demo, monitoring for ownership/admin-role changes over time, large approvals
    across tokens, supply and pause/blacklist events, balance drains, alerts with evidence for every alert,
-   sharing alert plumbing with Watchtower.
+   sharing alert plumbing with Pulse.
 
 Rules for every new agent: modular and independently testable; own offline tests, live sample Trace, docs and
 limitations; no regression in Tracer or Burn Tracer; free infrastructure where practical; no mandatory paid
@@ -535,7 +540,7 @@ contract address is published, before the box "Contract actually deployed, verif
   date override product readiness.
 - Ship a claim without a source, timestamp and status.
 - Describe a planned Sentinel capability (monitoring, alerts, multi-token approvals) or a future agent
-  (Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Watchtower) as built or available
+  (Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Pulse) as built or available
   when it has no code; or describe Sentinel v0.1 as an audit, a safety verdict, a threat score or a
   honeypot/rug detector.
 - Treat a missing data source as proof that a claim is false.
