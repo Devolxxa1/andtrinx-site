@@ -22,12 +22,12 @@
     countdown: {
       enabled: true,
       label: "PUBLIC REVEAL TARGET",
-      date: "2027-01-02T00:00:00Z",
+      date: "2027-01-02T00:00:00-05:00",
       note: "A product reveal — not a token launch.",
     },
     notice: { enabled: false, text: "" },
     links: {
-      tracerDemo: "https://andtrinx-tracer.devolxxa1.workers.dev",
+      tracerDemo: "",
       sentinelDemo: "",
       repo: "https://github.com/Devolxxa1/andtrinx-tracer",
       docs: "https://github.com/Devolxxa1/andtrinx-tracer/tree/main/docs",
@@ -181,14 +181,48 @@
   let countdownTimer = 0;
   let countdownKey = "";
 
+  // The target is shown in Canada Eastern Time (Toronto / Ottawa), whatever timezone the visitor is in.
+  const SITE_TIME_ZONE = "America/Toronto";
+  const MONTHS_SHORT = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
   function formatTarget(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return null;
-    const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-    const hh = String(d.getUTCHours()).padStart(2, "0");
-    const mm = String(d.getUTCMinutes()).padStart(2, "0");
+    let day, mon, year, hh, mm, zone;
+    try {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: SITE_TIME_ZONE,
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZoneName: "short",
+      }).formatToParts(d);
+      const part = (type) => {
+        const found = parts.find((p) => p.type === type);
+        return found ? found.value : "";
+      };
+      day = String(parseInt(part("day"), 10));
+      mon = part("month").toUpperCase();
+      year = part("year");
+      hh = part("hour");
+      mm = part("minute");
+      zone = part("timeZoneName");
+      if (!zone || /^GMT/.test(zone)) zone = "ET";
+    } catch (err) {
+      // Older engines without Intl time zones: Canada Eastern Time is UTC-5 in January.
+      const e = new Date(d.getTime() - 5 * 3600000);
+      day = String(e.getUTCDate());
+      mon = MONTHS_SHORT[e.getUTCMonth()];
+      year = String(e.getUTCFullYear());
+      hh = String(e.getUTCHours()).padStart(2, "0");
+      mm = String(e.getUTCMinutes()).padStart(2, "0");
+      zone = "ET";
+    }
     return {
-      text: d.getUTCDate() + " " + months[d.getUTCMonth()] + " " + d.getUTCFullYear() + " · " + hh + ":" + mm + " UTC",
+      text: day + " " + mon + " " + year + " \u00b7 " + hh + ":" + mm + " " + zone,
       iso: d.toISOString(),
     };
   }

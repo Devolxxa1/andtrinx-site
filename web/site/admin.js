@@ -165,48 +165,89 @@
     });
   }
 
-  // ---- date helpers (everything in the editor is UTC, matching the public site) ----
+  // ---- date helpers (the countdown is edited in Canada Eastern Time, matching the public site) ----
 
-  /** Splits an ISO timestamp into the UTC date (YYYY-MM-DD) and time (HH:MM) entered in the form. */
-  function isoToParts(iso) {
-    var d = new Date(String(iso || ""));
-    if (!iso || isNaN(d.getTime())) return { date: "", time: "" };
+  var SITE_TIME_ZONE = "America/Toronto";
+  var SITE_TIME_ZONE_LABEL = "Canada Eastern Time";
+
+  /** Wall-clock parts (year, month, day, hour, minute) of `d` as seen in Canada Eastern Time. */
+  function siteZoneParts(d) {
+    var raw = {};
+    try {
+      var parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: SITE_TIME_ZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(d);
+      parts.forEach(function (p) {
+        raw[p.type] = p.value;
+      });
+    } catch (err) {
+      // Older engines without Intl time zones: Canada Eastern Time is UTC-5 in winter.
+      var e = new Date(d.getTime() - 5 * 3600000);
+      raw = {
+        year: String(e.getUTCFullYear()),
+        month: pad2(e.getUTCMonth() + 1),
+        day: pad2(e.getUTCDate()),
+        hour: pad2(e.getUTCHours()),
+        minute: pad2(e.getUTCMinutes()),
+      };
+    }
     return {
-      date: d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate()),
-      time: pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()),
+      year: Number(raw.year),
+      month: Number(raw.month),
+      day: Number(raw.day),
+      hour: Number(raw.hour) % 24,
+      minute: Number(raw.minute),
     };
   }
 
-  /** Joins the UTC date + time fields into an ISO timestamp. Incomplete input is passed through so the server reports it. */
+  /** Splits an ISO timestamp into the Canada Eastern Time date (YYYY-MM-DD) and time (HH:MM) entered in the form. */
+  function isoToParts(iso) {
+    var d = new Date(String(iso || ""));
+    if (!iso || isNaN(d.getTime())) return { date: "", time: "" };
+    var p = siteZoneParts(d);
+    return {
+      date: p.year + "-" + pad2(p.month) + "-" + pad2(p.day),
+      time: pad2(p.hour) + ":" + pad2(p.minute),
+    };
+  }
+
+  /** Joins Canada Eastern Time date + time fields into an ISO timestamp. Incomplete input is passed through so the server reports it. */
   function partsToIso(dateValue, timeValue) {
     var d = String(dateValue || "").trim();
     var t = String(timeValue || "").trim();
     if (!d) return "";
     if (!t) return d;
-    return d + "T" + t + ":00Z";
+    var hm = t.slice(0, 5);
+    var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+    if (!match || !/^\d{2}:\d{2}$/.test(hm)) return d + "T" + hm + ":00Z";
+    var wall = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(hm.slice(0, 2)), Number(hm.slice(3, 5)), 0);
+    if (isNaN(wall)) return d + "T" + hm + ":00Z";
+    // Offset of the zone at this instant, then one correction so the entered wall time is the one kept.
+    var zone = siteZoneParts(new Date(wall));
+    var asUtc = Date.UTC(zone.year, zone.month - 1, zone.day, zone.hour, zone.minute, 0);
+    var utc = wall - (asUtc - wall);
+    return new Date(utc).toISOString();
   }
 
   function describeParts(dateValue, timeValue) {
     var d = String(dateValue || "").trim();
     var t = String(timeValue || "").trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}/.test(t)) {
-      return { ok: false, text: "Pick a date and a time (UTC) to see the preview." };
+      return { ok: false, text: "Pick a date and a time (" + SITE_TIME_ZONE_LABEL + ") to see the preview." };
     }
-    var parsed = new Date(d + "T" + t.slice(0, 5) + ":00Z");
+    var parsed = new Date(partsToIso(d, t.slice(0, 5)));
     if (isNaN(parsed.getTime())) return { ok: false, text: "That date and time is not valid. Pick them again." };
+    var p = siteZoneParts(parsed);
     return {
       ok: true,
-      text:
-        parsed.getUTCDate() +
-        " " +
-        MONTHS[parsed.getUTCMonth()] +
-        " " +
-        parsed.getUTCFullYear() +
-        " · " +
-        pad2(parsed.getUTCHours()) +
-        ":" +
-        pad2(parsed.getUTCMinutes()) +
-        " UTC",
+      text: p.day + " " + MONTHS[p.month - 1] + " " + p.year + " \u00b7 " + pad2(p.hour) + ":" + pad2(p.minute) + " ET",
     };
   }
 
@@ -521,7 +562,7 @@
         id: nextId("f"),
         type: "date",
         "data-field": "countdown.dateDate",
-        "aria-label": "Reveal date in UTC",
+        "aria-label": "Reveal date in Canada Eastern Time",
       });
       dateInput.value = dateParts.date;
       var timeInput = h("input", {
@@ -530,7 +571,7 @@
         type: "time",
         step: "60",
         "data-field": "countdown.time",
-        "aria-label": "Reveal time in UTC (24-hour)",
+        "aria-label": "Reveal time in Canada Eastern Time (24-hour)",
       });
       timeInput.value = dateParts.time;
       var datePreview = h("p", { class: "field-preview", "aria-live": "polite" });
@@ -548,17 +589,17 @@
         h(
           "div",
           { class: "field-grid" },
-          h("div", { class: "field" }, h("label", { class: "field-label", for: dateInput.id, text: "Reveal date (UTC)" }), dateInput),
+          h("div", { class: "field" }, h("label", { class: "field-label", for: dateInput.id, text: "Reveal date (Canada Eastern Time)" }), dateInput),
           h(
             "div",
             { class: "field" },
-            h("label", { class: "field-label", for: timeInput.id, text: "Time (UTC, 24-hour)" }),
+            h("label", { class: "field-label", for: timeInput.id, text: "Time (Canada Eastern Time, 24-hour)" }),
             timeInput
           )
         ),
         h(
           "p",
-          { class: "field-help", text: "Enter the date and time exactly as you want visitors to see them, in UTC. Example: 2 January 2027 at 00:00 UTC is date 2027-01-02 and time 00:00." }
+          { class: "field-help", text: "Enter the date and time in Canada Eastern Time (Toronto / Ottawa). Visitors everywhere see the same countdown to that exact moment. Example: 2 January 2027 at 00:00 Eastern Time is date 2027-01-02 and time 00:00." }
         ),
         datePreview
       );
@@ -637,7 +678,7 @@
           h(
             "div",
             { class: "field-grid" },
-            linkField("Tracer URL", "tracerDemo", "Used by every “Run Tracer” button. Leave empty to hide them."),
+            linkField("Tracer URL", "tracerDemo", "Used by every Run Tracer button (header, menu, Tracer chapter, close screen, footer). It is empty now, so every Run Tracer link is hidden. Paste the live URL when Tracer is ready and the buttons come back."),
             linkField("Sentinel URL", "sentinelDemo", "Leave empty until Sentinel is deployed and live. Its buttons stay hidden while this is empty.")
           ),
           h(

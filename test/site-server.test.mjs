@@ -133,7 +133,8 @@ test("default content validates, carries honest statuses and contains no token d
   const c = result.content;
   assert.equal(c.countdown.enabled, true);
   assert.equal(c.countdown.label, "PUBLIC REVEAL TARGET");
-  assert.equal(c.countdown.date, "2027-01-02T00:00:00.000Z");
+  assert.equal(c.countdown.date, "2027-01-02T05:00:00.000Z");
+  assert.equal(c.links.tracerDemo, "", "Tracer stays unlinked until the owner sets its URL in admin");
   assert.match(c.countdown.note, /not a token launch/i);
   assert.equal(c.notice.enabled, false);
 
@@ -274,7 +275,7 @@ test("loadContentLenient merges partial files and falls back safely", () => {
   assert.deepEqual(partial.errors, []);
   assert.equal(partial.content.countdown.note, "Custom note only.");
   assert.equal(partial.content.countdown.label, "PUBLIC REVEAL TARGET");
-  assert.equal(partial.content.countdown.date, "2027-01-02T00:00:00.000Z");
+  assert.equal(partial.content.countdown.date, "2027-01-02T05:00:00.000Z");
   assert.equal(partial.content.capabilities.length, 7);
 
   const chaptersOnly = loadContentLenient({ chapters: { close: { tagline: "EVIDENCE FIRST." } } });
@@ -565,8 +566,9 @@ test("health and public content endpoints respond with truthful defaults", async
     assert.equal(content.body.schema, CONTENT_SCHEMA);
     assert.equal(content.body.updatedAt, null);
     assert.equal(content.body.content.countdown.label, "PUBLIC REVEAL TARGET");
-    assert.equal(content.body.content.countdown.date, "2027-01-02T00:00:00Z");
-    assert.equal(new Date(content.body.content.countdown.date).toISOString(), "2027-01-02T00:00:00.000Z");
+    assert.equal(content.body.content.countdown.date, "2027-01-02T00:00:00-05:00");
+    assert.equal(new Date(content.body.content.countdown.date).toISOString(), "2027-01-02T05:00:00.000Z");
+    assert.equal(content.body.content.links.tracerDemo, "", "no Run Tracer link until the owner sets one");
     assert.equal(content.body.content.links.sentinelDemo, "");
     assert.equal(content.body.storage, undefined, "public endpoint must not expose admin internals");
 

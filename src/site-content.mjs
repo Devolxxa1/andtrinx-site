@@ -5,7 +5,8 @@
 // what the site ships with; `site/content.json` (written by the admin) overrides them.
 //
 // Truth rules baked into the defaults (docs/03-roadmap.md, docs/05-sentinel.md):
-//  - The countdown is for the public reveal target (2 Jan 2027 UTC), clearly "not a token launch".
+//  - The countdown is for the public reveal target (2 Jan 2027, 00:00 Canada Eastern Time), clearly "not a token launch".
+//  - No agent link is shown by default. Tracer stays unlinked until the owner pastes its URL in /admin.
 //  - Tracer capabilities are only marked `live` when implemented and tested; partial scopes are
 //    `limited` with the scope stated; planned things are `planned`.
 //  - No token ticker, contract address, price, user counts or launch date is present.
@@ -57,12 +58,12 @@ const DEFAULT_CONTENT = Object.freeze({
   countdown: Object.freeze({
     enabled: true,
     label: "PUBLIC REVEAL TARGET",
-    date: "2027-01-02T00:00:00Z",
+    date: "2027-01-02T00:00:00-05:00",
     note: "A product reveal — not a token launch.",
   }),
   notice: Object.freeze({ enabled: false, text: "" }),
   links: Object.freeze({
-    tracerDemo: "https://andtrinx-tracer.devolxxa1.workers.dev",
+    tracerDemo: "",
     sentinelDemo: "",
     repo: "https://github.com/Devolxxa1/andtrinx-tracer",
     docs: "https://github.com/Devolxxa1/andtrinx-tracer/tree/main/docs",
@@ -274,7 +275,7 @@ export function validateContent(input) {
     const parsed = Date.parse(dateRaw);
     const year = Number.isNaN(parsed) ? NaN : new Date(parsed).getUTCFullYear();
     if (Number.isNaN(parsed) || year < 2020 || year > 2100) {
-      errors.push("countdown.date must be an ISO date such as 2027-01-02T00:00:00Z.");
+      errors.push("countdown.date must be an ISO date such as 2027-01-02T00:00:00-05:00.");
     }
     countdown = {
       enabled: takeBool(countdownIn.enabled, "countdown.enabled"),
