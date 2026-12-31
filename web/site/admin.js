@@ -36,8 +36,8 @@
     "countdown.note": "Countdown note",
     "notice.enabled": "Show notice bar",
     "notice.text": "Notice text",
-    "links.tracerDemo": "Tracer demo link",
-    "links.sentinelDemo": "Sentinel demo link",
+    "links.tracerDemo": "Tracer link",
+    "links.sentinelDemo": "Sentinel link",
     "links.repo": "Repository link",
     "links.docs": "Docs link",
     "chapters.problem.headline": "Problem headline",
@@ -601,7 +601,7 @@
         multiline: true,
         rows: 2,
         placeholder: "Short, factual message",
-        help: "Keep it short and true — for example an update about the demo. Leave it off if there is nothing to say.",
+        help: "Keep it short and true — for example an update about Tracer. Leave it off if there is nothing to say.",
       });
       card({
         id: "notice",
@@ -637,8 +637,8 @@
           h(
             "div",
             { class: "field-grid" },
-            linkField("Tracer demo URL", "tracerDemo", "Used by every “Open the Tracer demo” button. Leave empty to hide them."),
-            linkField("Sentinel demo URL", "sentinelDemo", "Leave empty until the Sentinel demo is deployed and live. Its buttons stay hidden while this is empty.")
+            linkField("Tracer URL", "tracerDemo", "Used by every “Run Tracer” button. Leave empty to hide them."),
+            linkField("Sentinel URL", "sentinelDemo", "Leave empty until Sentinel is deployed and live. Its buttons stay hidden while this is empty.")
           ),
           h(
             "div",
