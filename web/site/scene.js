@@ -175,7 +175,9 @@
       s: [0.63, 0.72, 0.8, 0.92, 0.82, 0.8, 0.82, 0.8],
     },
     mobile: {
-      x: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+      // Same left/right alternation as desktop: the emblem slides to the right for
+      // even chapters and to the left for odd ones, so phones get the same motion.
+      x: [0.5, 0.7, 0.3, 0.7, 0.5, 0.3, 0.5, 0.5],
       y: [0.405, 0.24, 0.2, 0.2, 0.2, 0.2, 0.19, 0.2],
       s: [0.58, 0.64, 0.74, 0.7, 0.72, 0.7, 0.72, 0.72],
     },
