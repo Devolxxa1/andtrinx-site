@@ -134,7 +134,7 @@ to the replies.
 - **"Where can I try it?"**
   - Live: "It's here (read-only, no wallet): https://andtrinx-tracer.devolxxa1.workers.dev — free instance,
     so the first load may take 30–90 s to wake. Live scans are limited per visitor, one at a time; saved
-    results load instantly. Code: https://github.com/Devolxxa1/andtrinx-tracer"
+    results load instantly. Code: https://github.com/Devolxxa1/andtrinx-site"
   - Never paste the old temporary tunnel URL; never claim a host or domain that isn't live.
 - **"When token?"** → "Order: Tracer first, then the ANDTRINX token, then more agents. No date, no ticker,
   no contract until contracts, legal, liquidity and security are ready. We'll only announce with a real

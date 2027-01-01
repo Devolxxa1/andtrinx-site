@@ -4,7 +4,7 @@ Status: **live as of 26 Dec 2026 — public link <https://andtrinx-tracer.devolx
 Cloudflare Worker front door (`deploy/cloudflare-worker.js`) in front of the free Render origin
 <https://andtrinx-tracer-demo.onrender.com> (direct `*.onrender.com` is blocked on the owner's network).
 Go-live checklist §6 passed (evidence in §5); the with-link X post is cleared once the owner has opened the
-Worker page himself. Public repo: <https://github.com/Devolxxa1/andtrinx-tracer>. The free origin sleeps
+Worker page himself. Public repo: <https://github.com/Devolxxa1/andtrinx-site>. The free origin sleeps
 when idle, so the first load after a quiet period can take 30–90 s to wake.
 
 The demo is the same zero-dependency Node server (`src/web-server.mjs`) that powers `npm run web`, started in
@@ -93,11 +93,11 @@ fixed sample ids.
 queue 30, wait 180 s). **Done: deployed 26 Dec 2026 as `andtrinx-tracer-demo` →
 <https://andtrinx-tracer-demo.onrender.com>.**
 
-1. Source is public at <https://github.com/Devolxxa1/andtrinx-tracer>; `main` tracks `origin/main` and `git status`
+1. Source is public at <https://github.com/Devolxxa1/andtrinx-site>; `main` tracks `origin/main` and `git status`
    is clean. (For a fresh copy: create an empty public repo, `git remote add origin <url>`, `git push -u origin main`.
    No `.env` or key file is tracked.)
-2. On [Render](https://render.com): **New → Blueprint**, pick `Devolxxa1/andtrinx-tracer`, apply (or open
-   <https://render.com/deploy?repo=https://github.com/Devolxxa1/andtrinx-tracer> while signed in). Render runs
+2. On [Render](https://render.com): **New → Blueprint**, pick `Devolxxa1/andtrinx-site`, apply (or open
+   <https://render.com/deploy?repo=https://github.com/Devolxxa1/andtrinx-site> while signed in). Render runs
    `node src/web-server.mjs` with `DEMO_MODE=public`, `TRUST_PROXY=1`, and its own `PORT`; the blueprint name is
    `andtrinx-tracer-demo`. Re-applying the blueprint after repo changes redeploys automatically on push to `main`.
 3. Health check: <https://andtrinx-tracer-demo.onrender.com/api/health> → `"ok": true, "mode": "public"`.
@@ -262,7 +262,7 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
   (below 1280 px the header hides the status pill first; below 1120 px it hides the centre nav). Contrast of
   the light theme's small labels was checked against white/paper backgrounds (saved dates, footer meta, dim
   text ≥ 4.5:1); automated 5/5 theme checks, header 11/11 widths, narrow-mobile 8/8 checks.
-- GitHub push done (25 Dec 2026, 16:50 UTC): public repo `Devolxxa1/andtrinx-tracer`, branch `main`, 68
+- GitHub push done (25 Dec 2026, 16:50 UTC): public repo `Devolxxa1/andtrinx-site`, branch `main`, 68
   tracked files; verified via GitHub API and `git ls-remote` (`main...origin/main`).
 - **Production deploy (26 Dec 2026):** Render Blueprint `andtrinx-tracer-demo` is live at
   <https://andtrinx-tracer-demo.onrender.com>. The first external hit returned Render's `503`
@@ -339,7 +339,7 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
 
 ## 6. Go-live checklist — passed 26 Dec 2026
 
-1. **Done (25 Dec 2026):** repo is public at <https://github.com/Devolxxa1/andtrinx-tracer>; no `.env` or key
+1. **Done (25 Dec 2026):** repo is public at <https://github.com/Devolxxa1/andtrinx-site>; no `.env` or key
    file is tracked.
 2. **Done (26 Dec 2026):** deployed with `render.yaml` as `andtrinx-tracer-demo` on the free Render plan, and
    the free Cloudflare Worker front door (`deploy/cloudflare-worker.js`) as `andtrinx-tracer` →
@@ -417,7 +417,7 @@ free and unlimited. Verified locally: `npm test` 117 pass; live public-mode wall
 
 ### Deploy steps (owner — do these only when you want Sentinel's demo live)
 
-1. **Render (origin):** Render dashboard → **New → Web Service** → pick `Devolxxa1/andtrinx-tracer` → name
+1. **Render (origin):** Render dashboard → **New → Web Service** → pick `Devolxxa1/andtrinx-site` → name
    `andtrinx-sentinel-demo` → Runtime **Node** → Build Command `echo "no build step needed"` → Start Command
    `node src/sentinel-web-server.mjs` → Health Check Path `/api/health` → plan **Free** → add the environment
    variables from `render-sentinel.yaml` (`NODE_VERSION=22`, `SENTINEL_DEMO_MODE=public`, `HOST=0.0.0.0`,

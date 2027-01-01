@@ -133,7 +133,7 @@ export function loadSiteConfig(env = process.env, argv = []) {
   let github = null;
   const token = String(env.SITE_GITHUB_TOKEN || "").trim();
   if (token) {
-    const repo = String(env.SITE_GITHUB_REPO || "Devolxxa1/andtrinx-tracer").trim();
+    const repo = String(env.SITE_GITHUB_REPO || "Devolxxa1/andtrinx-site").trim();
     const branch = String(env.SITE_GITHUB_BRANCH || "main").trim();
     const path = String(env.SITE_GITHUB_PATH || "site/content.json").trim().replace(/^\/+/, "");
     if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {

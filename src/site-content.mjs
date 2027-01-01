@@ -65,8 +65,8 @@ const DEFAULT_CONTENT = Object.freeze({
   links: Object.freeze({
     tracerDemo: "",
     sentinelDemo: "",
-    repo: "https://github.com/Devolxxa1/andtrinx-tracer",
-    docs: "https://github.com/Devolxxa1/andtrinx-tracer/tree/main/docs",
+    repo: "https://github.com/Devolxxa1/andtrinx-site",
+    docs: "https://github.com/Devolxxa1/andtrinx-site/tree/main/docs",
   }),
   chapters: Object.freeze({
     problem: Object.freeze({

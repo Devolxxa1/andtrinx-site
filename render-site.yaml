@@ -60,7 +60,7 @@ services:
       - key: SITE_GITHUB_TOKEN
         sync: false
       - key: SITE_GITHUB_REPO
-        value: Devolxxa1/andtrinx-tracer
+        value: Devolxxa1/andtrinx-site
       - key: SITE_GITHUB_BRANCH
         value: main
       - key: SITE_GITHUB_PATH

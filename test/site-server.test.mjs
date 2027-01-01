@@ -171,7 +171,7 @@ test("validateContent normalises text, trims values, ignores unknown keys and ca
   input.countdown.date = "2027-02-03T04:05:00+02:00";
   input.countdown.label = "  PUBLIC REVEAL TARGET  ";
   input.notice = { enabled: true, text: "  Tracer demo is live.  ", extra: "ignored" };
-  input.links.repo = "  https://github.com/Devolxxa1/andtrinx-tracer  ";
+  input.links.repo = "  https://github.com/Devolxxa1/andtrinx-site  ";
   input.evil = { nested: true };
   input.countdown.extra = "ignored";
   const result = validateContent(input);
@@ -179,7 +179,7 @@ test("validateContent normalises text, trims values, ignores unknown keys and ca
   assert.equal(result.content.countdown.date, "2027-02-03T02:05:00.000Z");
   assert.equal(result.content.countdown.label, "PUBLIC REVEAL TARGET");
   assert.equal(result.content.notice.text, "Tracer demo is live.");
-  assert.equal(result.content.links.repo, "https://github.com/Devolxxa1/andtrinx-tracer");
+  assert.equal(result.content.links.repo, "https://github.com/Devolxxa1/andtrinx-site");
   assert.equal(result.content.evil, undefined);
   assert.equal(result.content.notice.extra, undefined);
   assert.equal(result.content.countdown.extra, undefined);
@@ -285,7 +285,7 @@ test("loadContentLenient merges partial files and falls back safely", () => {
 
   const badLink = loadContentLenient({ links: { repo: "javascript:alert(1)" } });
   assert.ok(badLink.errors.some((e) => /links\.repo/.test(e)));
-  assert.equal(badLink.content.links.repo, "https://github.com/Devolxxa1/andtrinx-tracer", "invalid files fall back to defaults");
+  assert.equal(badLink.content.links.repo, "https://github.com/Devolxxa1/andtrinx-site", "invalid files fall back to defaults");
 
   for (const raw of [null, "text", 42, [], undefined]) {
     const fallback = loadContentLenient(raw);
@@ -377,7 +377,7 @@ test("loadSiteConfig reads flags and env with safe defaults", () => {
   const gh = loadSiteConfig({ SITE_GITHUB_TOKEN: "ghp_example", SITE_GITHUB_PATH: "/site/content.json" }, []);
   assert.deepEqual(gh.github, {
     token: "ghp_example",
-    repo: "Devolxxa1/andtrinx-tracer",
+    repo: "Devolxxa1/andtrinx-site",
     branch: "main",
     path: "site/content.json",
   });
@@ -415,7 +415,7 @@ test("homepage, admin page and assets are served from a fixed allow-list with a 
     assert.doesNotMatch(html, /(?:src|href)="\/\//i);
     const externalHrefs = [...html.matchAll(/\bhref="(https?:\/\/[^"]+)"/gi)].map((m) => m[1]);
     const allowedExternal = (u) =>
-      u === "https://andtrinx-tracer.devolxxa1.workers.dev" || u.startsWith("https://github.com/Devolxxa1/andtrinx-tracer");
+      u === "https://andtrinx-tracer.devolxxa1.workers.dev" || u.startsWith("https://github.com/Devolxxa1/andtrinx-site");
     assert.deepEqual(externalHrefs.filter((u) => !allowedExternal(u)), [], "only documented external CTAs are linked");
     assert.ok(externalHrefs.length >= 1);
     assert.equal((html.match(/<h1\b/gi) || []).length >= 1, true);
@@ -822,7 +822,7 @@ test("PATCH merges partial updates and keeps the rest of the content", async () 
     });
     assert.equal(patch1.res.status, 200);
     assert.equal(patch1.body.content.links.docs, "https://example.com/docs");
-    assert.equal(patch1.body.content.links.repo, "https://github.com/Devolxxa1/andtrinx-tracer");
+    assert.equal(patch1.body.content.links.repo, "https://github.com/Devolxxa1/andtrinx-site");
     assert.equal(patch1.body.content.countdown.label, "PUBLIC REVEAL TARGET");
 
     const patch2 = await getJson(`${base}/api/admin/content`, {
@@ -963,12 +963,12 @@ function githubFetcher(options = {}) {
 
 test("GitHub sync commits the content file and reports durable storage", async () => {
   const gh = githubFetcher();
-  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-tracer", branch: "main", path: "site/content.json" };
+  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-site", branch: "main", path: "site/content.json" };
   await withSite({ adminPassword: PASSWORD, github, fetchImpl: gh.fetchImpl }, async ({ base, contentFile }) => {
     const { cookie, body: loginBody } = await login(base);
     assert.equal(loginBody.storage.mode, "github");
     assert.equal(loginBody.storage.durable, true);
-    assert.deepEqual(loginBody.storage.github, { repo: "Devolxxa1/andtrinx-tracer", branch: "main", path: "site/content.json" });
+    assert.deepEqual(loginBody.storage.github, { repo: "Devolxxa1/andtrinx-site", branch: "main", path: "site/content.json" });
 
     const edited = editedContent((c) => {
       c.countdown.note = "A product reveal — not a token launch. GitHub sync test.";
@@ -985,14 +985,14 @@ test("GitHub sync commits the content file and reports durable storage", async (
     assert.equal(gh.calls.length, 3);
     const [hydrateCall, getCall, putCall] = gh.calls;
     assert.equal(hydrateCall.method, "GET");
-    assert.equal(hydrateCall.url, "https://api.github.com/repos/Devolxxa1/andtrinx-tracer/contents/site/content.json?ref=main");
+    assert.equal(hydrateCall.url, "https://api.github.com/repos/Devolxxa1/andtrinx-site/contents/site/content.json?ref=main");
     assert.equal(getCall.method, "GET");
-    assert.equal(getCall.url, "https://api.github.com/repos/Devolxxa1/andtrinx-tracer/contents/site/content.json?ref=main");
+    assert.equal(getCall.url, "https://api.github.com/repos/Devolxxa1/andtrinx-site/contents/site/content.json?ref=main");
     assert.equal(getCall.headers.authorization, "Bearer ghp_test_token");
     assert.equal(getCall.headers.accept, "application/vnd.github+json");
 
     assert.equal(putCall.method, "PUT");
-    assert.equal(putCall.url, "https://api.github.com/repos/Devolxxa1/andtrinx-tracer/contents/site/content.json");
+    assert.equal(putCall.url, "https://api.github.com/repos/Devolxxa1/andtrinx-site/contents/site/content.json");
     assert.equal(putCall.headers.authorization, "Bearer ghp_test_token");
     const payload = JSON.parse(putCall.body);
     assert.equal(payload.message, "Site admin: update site content");
@@ -1008,7 +1008,7 @@ test("GitHub sync commits the content file and reports durable storage", async (
 
 test("GitHub sync failure keeps the local save and reports the problem", async () => {
   const gh = githubFetcher({ getStatus: 404, putStatus: 422, putBody: { message: "sha mismatch" } });
-  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-tracer", branch: "main", path: "site/content.json" };
+  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-site", branch: "main", path: "site/content.json" };
   await withSite({ adminPassword: PASSWORD, github, fetchImpl: gh.fetchImpl }, async ({ base, contentFile }) => {
     const { cookie } = await login(base);
     const edited = editedContent((c) => {
@@ -1032,7 +1032,7 @@ test("GitHub sync failure keeps the local save and reports the problem", async (
 
 test("a failed disk write and a failed GitHub sync return 500 and publish nothing", async () => {
   const gh = githubFetcher({ getStatus: 404, putStatus: 500, putBody: { message: "boom" } });
-  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-tracer", branch: "main", path: "site/content.json" };
+  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-site", branch: "main", path: "site/content.json" };
   await withSite({ adminPassword: PASSWORD, github, fetchImpl: gh.fetchImpl }, async ({ base, contentFile, dir }) => {
     // Make the content path an existing directory so the atomic rename cannot replace it.
     const brokenContentFile = join(dir, "content-as-directory");
@@ -1069,7 +1069,7 @@ test("a failed disk write and a failed GitHub sync return 500 and publish nothin
 
 test("GitHub success still publishes when the local disk write fails, and the admin is warned", async () => {
   const gh = githubFetcher();
-  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-tracer", branch: "main", path: "site/content.json" };
+  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-site", branch: "main", path: "site/content.json" };
   await withSite({ adminPassword: PASSWORD }, async ({ base: _unused, dir }) => {
     const brokenContentFile = join(dir, "content-as-directory");
     await mkdir(brokenContentFile);
@@ -1108,7 +1108,7 @@ test("a second save while one is in progress is rejected with 409", async () => 
       await putGate.promise;
     },
   });
-  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-tracer", branch: "main", path: "site/content.json" };
+  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-site", branch: "main", path: "site/content.json" };
   await withSite({ adminPassword: PASSWORD, github, fetchImpl: gh.fetchImpl }, async ({ base }) => {
     const { cookie } = await login(base);
     const firstBody = editedContent((c) => {
@@ -1135,7 +1135,7 @@ test("a second save while one is in progress is rejected with 409", async () => 
 });
 
 test("on start, the latest committed content is read back from GitHub (durable across restarts)", async () => {
-  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-tracer", branch: "main", path: "site/content.json" };
+  const github = { token: "ghp_test_token", repo: "Devolxxa1/andtrinx-site", branch: "main", path: "site/content.json" };
   const committed = editedContent((c) => {
     c.countdown.note = "Restored from GitHub after restart.";
     c.notice = { enabled: true, text: "Restored notice." };
@@ -1176,7 +1176,7 @@ test("on start, the latest committed content is read back from GitHub (durable a
       assert.equal(pub.body.updatedAt, "2027-01-01T10:00:00.000Z");
       assert.equal(calls.length, 1);
       assert.equal(calls[0].method, "GET");
-      assert.equal(calls[0].url, "https://api.github.com/repos/Devolxxa1/andtrinx-tracer/contents/site/content.json?ref=main");
+      assert.equal(calls[0].url, "https://api.github.com/repos/Devolxxa1/andtrinx-site/contents/site/content.json?ref=main");
       assert.equal(calls[0].headers.authorization, "Bearer ghp_test_token");
 
       const { cookie } = await login(base);
@@ -1205,7 +1205,7 @@ test("on start, the latest committed content is read back from GitHub (durable a
     async ({ base }) => {
       const pub = await getJson(`${base}/api/content`);
       assert.equal(pub.body.content.countdown.note, "Good local note.");
-      assert.equal(pub.body.content.links.repo, "https://github.com/Devolxxa1/andtrinx-tracer");
+      assert.equal(pub.body.content.links.repo, "https://github.com/Devolxxa1/andtrinx-site");
     },
   );
 
@@ -1279,7 +1279,7 @@ test("stored content problems fall back to defaults, and valid partial files are
     },
     async ({ base }) => {
       const pub = await getJson(`${base}/api/content`);
-      assert.equal(pub.body.content.links.repo, "https://github.com/Devolxxa1/andtrinx-tracer");
+      assert.equal(pub.body.content.links.repo, "https://github.com/Devolxxa1/andtrinx-site");
       assert.equal(pub.body.updatedAt, "2026-12-27T00:00:00.000Z");
     },
   );

@@ -109,7 +109,7 @@ npm run web:site
 | `TRUST_PROXY` | off | `1` = trust `X-Andtrinx-Visitor-IP` (valid IP only), then the first `X-Forwarded-For` hop, and `X-Forwarded-Proto: https` for the cookie `Secure` flag |
 | Sign-in limit (built in) | `6` failed attempts per visitor per `15` minutes | Not configurable by environment variable; enforced per visitor IP (via the proxy headers when `TRUST_PROXY=1`), returns `429` + `Retry-After` until the window passes |
 | `SITE_GITHUB_TOKEN` | unset | Optional fine-grained GitHub token (this one repo, Contents: read and write). Turns on durable saves |
-| `SITE_GITHUB_REPO` | `Devolxxa1/andtrinx-tracer` | Repository (`owner/name`) the admin commits to |
+| `SITE_GITHUB_REPO` | `Devolxxa1/andtrinx-site` | Repository (`owner/name`) the admin commits to |
 | `SITE_GITHUB_BRANCH` | `main` | Branch the admin commits to / reads back from |
 | `SITE_GITHUB_PATH` | `site/content.json` | File path inside the repository |
 
@@ -249,7 +249,7 @@ handler), `scripts/build-vercel-site.mjs` (copies `web/site/` into `public/`), `
 
 **Dashboard deploy:**
 
-1. <https://vercel.com> → **Add New → Project** → import `Devolxxa1/andtrinx-tracer`. Framework preset:
+1. <https://vercel.com> → **Add New → Project** → import `Devolxxa1/andtrinx-site`. Framework preset:
    Other. Root directory: repo root. Build command `node scripts/build-vercel-site.mjs`; output directory
    `public`; install command skipped (`vercel.json` already sets all three).
 2. Environment variables (Production and Preview):
@@ -289,12 +289,12 @@ The original setup, kept for reference:
 
 #### Step 1 — Render (origin)
 
-**Option A: Blueprint.** Render dashboard → **New → Blueprint** → pick `Devolxxa1/andtrinx-tracer` →
+**Option A: Blueprint.** Render dashboard → **New → Blueprint** → pick `Devolxxa1/andtrinx-site` →
 Render reads the default `render.yaml` (Tracer demo), so do **not** use the default file. Create the
 service manually with Option B, matching `render-site.yaml`.
 
 **Option B: manual (do this one).** Render dashboard → **New → Web Service** → pick
-`Devolxxa1/andtrinx-tracer` and connect it:
+`Devolxxa1/andtrinx-site` and connect it:
 
 | Setting | Value |
 |---|---|
@@ -317,7 +317,7 @@ Environment variables:
 | `SITE_ADMIN_PASSWORD` | **your own long unique passphrase** (10+ characters) |
 | `SITE_SESSION_HOURS` | `12` |
 | `SITE_GITHUB_TOKEN` | your fine-grained token for this one repo with **Contents: Read and write** (recommended; leave unset to start with disk-only saves) |
-| `SITE_GITHUB_REPO` | `Devolxxa1/andtrinx-tracer` |
+| `SITE_GITHUB_REPO` | `Devolxxa1/andtrinx-site` |
 | `SITE_GITHUB_BRANCH` | `main` |
 | `SITE_GITHUB_PATH` | `site/content.json` |
 

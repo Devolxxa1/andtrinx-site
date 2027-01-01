@@ -91,7 +91,7 @@ Notes:
 - Custom domain, stable public signer, X account assets beyond the local brand kit. (The public demo is live
   through a free Cloudflare Worker front door in front of a free Render instance at
   <https://andtrinx-tracer.devolxxa1.workers.dev>; the source repo is public at
-  <https://github.com/Devolxxa1/andtrinx-tracer>. Go-live checks and limits: `docs/04-demo-hosting.md`.)
+  <https://github.com/Devolxxa1/andtrinx-site>. Go-live checks and limits: `docs/04-demo-hosting.md`.)
 - Token contract, supply/treasury design, liquidity, presale, airdrop, points, legal review, audit —
   **nothing deployed**.
 
