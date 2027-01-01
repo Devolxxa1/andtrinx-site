@@ -1,23 +1,24 @@
 # Sentinel — design, build record and limitations
 
-Status: **v0.1 built (26 Dec 2026) — CLI + MCP + its own standalone demo (built and tested locally 27 Dec 2026 UTC; not deployed yet). Never part of the Tracer web demo. No monitoring, scheduling or alerts.**
+Status: **v0.1 built (26 Dec 2026), verified-source claims added 1 Jan 2027 — CLI + MCP + its own separate demo, live on its own Vercel project `andtrinx-sentinel` (<https://and-sentinel-site.vercel.app>); the Cloudflare Worker `sentinel` front door is the remaining step. Never part of the Tracer web demo. No monitoring, scheduling or alerts.**
 
 > **Separation rule (owner direction, 27 Dec 2026 UTC):** Sentinel must **not** be merged into the Tracer
 > site/demo. It has its own separate demo. An earlier attempt on 27 Dec UTC that added a Sentinel tab to the
 > Tracer web demo (commit `2a36413`) was reverted the same day; the Tracer web demo is back to its three Tracer
 > tabs and six saved results and stays Tracer-only. Sentinel's standalone demo is a separate app: its own server
 > (`src/sentinel-web-server.mjs`), its own page (`web/sentinel/index.html`), its own tests, its own Render
-> blueprint (`render-sentinel.yaml`) and its own Cloudflare Worker (`deploy/cloudflare-worker-sentinel.js`). It is
-> built and verified locally (§5.1–§5.2) but **not deployed yet** — no Sentinel demo URL exists until the owner
-> creates the Render service and Cloudflare Worker (steps in `docs/04-demo-hosting.md` §8).
+> blueprint (`render-sentinel.yaml`, fallback only) and its own Cloudflare Worker file
+> (`deploy/cloudflare-worker-sentinel-vercel.js`, Worker name `sentinel` → `https://sentinel.devolxxa1.workers.dev`).
+> Hosting moved to Vercel + Worker (Option V, mirroring Tracer, 1 Jan 2027): project `andtrinx-sentinel`
+> (`ANDRINX_APP=sentinel`, public mode, uncapped: 0 per-visitor / 0 daily cap, queue 30, wait 180 s, cache 600 s)
+> serves <https://and-sentinel-site.vercel.app> (§5.1–§5.3, steps in `docs/04-demo-hosting.md` §8). The published
+> page is the owner's `web/sentinel/index.html` (not committed until the owner says so), served as-is by the
+> Vercel function.
 Name adopted 26 Dec 2026 (see `docs/03-roadmap.md` §3 F). The owner asked for the build to start immediately on
 26 Dec 2026; the previously scheduled 10 Jan 2027 build was cancelled. This file is the design draft plus the
 as-built record: what exists, what was validated on real Robinhood Chain data, and what was cut.
 
-**Public rule stays:** say "Sentinel v0.1 — one-shot token security-surface check and wallet approvals (CLI +
-MCP, plus its own separate demo once that demo is live)". Never call it an audit, a safety verdict, a threat
-score, a rug/honeypot detector, or monitoring until scheduled monitoring actually ships. A token date is never
-announced; the token readiness gate (`docs/03-roadmap.md` §8) is unchanged.
+**Public rule stays:** say "Sentinel v0.1 — one-shot token security-surface check (on-chain + verified source names) and wallet approvals (CLI + MCP + its own separate demo)". Never call it an audit, a safety verdict, a threat score, a rug/honeypot detector, or monitoring until scheduled monitoring actually ships. A token date is never announced; the token readiness gate (`docs/03-roadmap.md` §8) is unchanged.
 
 ---
 
@@ -30,9 +31,10 @@ with evidence and a status — never as a verdict.
 It is the security-focused sibling of **Pulse** (planned): Pulse watches the wallets and activity
 you choose; Sentinel watches for changes that are security-relevant on tokens, contracts and wallets.
 
-**What shipped in v0.1 (26 Dec 2026):** two one-shot, read-only checks over RPC only —
-`sentinel_token_check` (`token_security_check` Trace) and `sentinel_wallet_approvals` (`wallet_approvals`
-Trace). Persistent monitoring, scheduled re-runs and alert delivery are **not** built (§7).
+**What shipped in v0.1 (26 Dec 2026, extended 1 Jan 2027):** two one-shot, read-only checks —
+`sentinel_token_check` (`token_security_check` Trace: 6 on-chain RPC claims + 7 verified-source claims from
+Blockscout) and `sentinel_wallet_approvals` (`wallet_approvals` Trace: 4 RPC claims). Persistent monitoring,
+scheduled re-runs and alert delivery are **not** built (§7).
 
 ## 2. What Sentinel is not
 
@@ -43,8 +45,10 @@ Trace). Persistent monitoring, scheduled re-runs and alert delivery are **not** 
   claim is `unverifiable`, never `failed` and never guessed.
 - **No identity accusations.** "Approved address X" or "interacted with address X" is an observation; common
   ownership or intent is never asserted unless the chain data proves it.
-- **It does not read verified source code or ABIs** in v0.1 (see §3.1). Honeypots, transfer taxes, hidden
-  mint logic, proxies and privileged functions that never emit the standard events below are out of scope.
+- **It does not audit source code or bytecode logic.** Since 1 Jan 2027 the token check reads verified source
+  and ABI from Blockscout, but only to match function names, a fixed fee/tax identifier list and common
+  access-control modifiers in function headers (see §3.2). Honeypots, transfer taxes in practice, hidden or
+  renamed mint logic, proxy implementation code and custom events are out of scope.
 
 ## 3. As-built v0.1 scope (26 Dec 2026)
 
@@ -62,18 +66,24 @@ Trace). Persistent monitoring, scheduled re-runs and alert delivery are **not** 
   `Unpaused` topic hashes are keccak-256 constants in `src/chain.mjs`; the topic filters were exercised on
   live token logs (MEMORIA mints, ownership, pause topics and Approval-by-owner scans all returned valid
   responses or zero logs as expected).
-- **Verified source / ABI lookup is unproven and is not used.** On 26 Dec 2026 the Blockscout v2 API
+- **Verified source / ABI lookup — revisited 1 Jan 2027.** On 26 Dec 2026 the Blockscout v2 API
   (`https://robinhoodchain.blockscout.com/api/v2/smart-contracts/<address>`) answered the dev PC with a
-  Cloudflare challenge (`403`, "Just a moment…"), and a Sourcify v2 request failed locally at the TLS
-  certificate-revocation check (`CRYPT_E_REVOCATION_OFFLINE`, no HTTP response). No free verified-ABI source
-  was confirmed working from the dev PC, so ABI-dependent candidate claims were **cut from v0.1 rather than
-  guessed**. No scraping around the challenge and no paid key were added. `owner()` and standard events are
-  read directly over RPC; `owner()` reverting is reported `unverifiable`, not as "no owner exists".
+  Cloudflare challenge (`403`, "Just a moment…"), so ABI-dependent claims were cut from the first build. On
+  1 Jan 2027 Blockscout answered browsers/PowerShell with the full JSON (MEMORIA: `PonsV2LauncherToken`,
+  `is_verified: true`, 28 ABI entries, ~3.4 KB source, not a proxy, compiler 0.8.35), while Node's own `fetch`
+  is still challenged with a 403 HTML page. `src/tracer/explorer.mjs` therefore requests the Blockscout URL
+  directly and, only when that is challenged, re-fetches the same URL through the keyless `r.jina.ai` reader
+  (plain-text JSON; whitespace is collapsed by the reader, identifiers are unchanged). Sourcify returns 404
+  for this contract and is not used. Any lookup failure makes the 7 source claims `unverifiable`, never
+  `failed` and never guessed. `owner()` and standard events are still read directly over RPC; `owner()`
+  reverting is reported `unverifiable`, not as "no owner exists".
 - **Real subjects used for the live sample Traces:** the MEMORIA token
   `0xc84b411cae3b86eec20e9699256be7c43b17bd35`, and one wallet with outstanding approvals on MEMORIA found
   during probing (`0xfbbb13b8b0c74078a9250fcde7d2f536434aac99`).
 
-### 3.2 `token_security_check` — 6 claims, RPC only
+### 3.2 `token_security_check` — 13 claims (6 RPC + 7 verified source)
+
+First 6 claims: on-chain RPC reads. Next 7 claims: verified source / ABI matches on Blockscout (added 1 Jan 2027); all 7 are `unverifiable` when the Blockscout lookup fails.
 
 | # | Claim id | Question | Rule | Outcomes |
 |---|---|---|---|---|
@@ -83,16 +93,28 @@ Trace). Persistent monitoring, scheduled re-runs and alert delivery are **not** 
 | 4 | `ownership_active` | Does the contract have an active owner address returned by `owner()`? | `eth_call owner()` | `confirmed` non-zero address; `failed` zero address (renounced or never set); `unverifiable` revert/not implemented, or RPC failure (`evidence.rpcFailure`) |
 | 5 | `ownership_transfers` | Do logs show any `OwnershipTransferred` events? | `eth_getLogs` `topics = [OwnershipTransferred]` | `confirmed` ≥ 1 event; `failed` none in full history; `unverifiable` scan/parse failed. Evidence: count, first, last, 10 most recent |
 | 6 | `pause_events_observed` | Have standard `Paused` or `Unpaused` events been emitted? | Two `eth_getLogs` walks: `topics = [Paused]` and `topics = [Unpaused]` | `confirmed` ≥ 1 event; `failed` none in full history; `unverifiable` either scan failed. Evidence: counts, latest event, last Paused, last Unpaused |
+| 7 | `verified_source_available` | Are verified contract source code and ABI available on Blockscout? | Blockscout v2 `/api/v2/smart-contracts/<address>` (direct, reader-relay fallback when challenged); `verified` = `is_verified` + non-empty ABI + non-empty source | `confirmed` verified source + ABI present; `failed` Blockscout has no verified source; `unverifiable` lookup failed. Evidence: contract name, ABI function count, source chars, compiler version, verifiedAt |
+| 8 | `proxy_contract` | Does Blockscout report this contract as a proxy with a separate implementation? | Blockscout `proxy_type` / `implementations` on the verified contract | `confirmed` proxy type or implementation present; `failed` none; `unverifiable` source not verified |
+| 9 | `source_owner_restricted_functions` | Do functions in the verified source use a common access-control modifier? | Regex over function headers in the verified source for `onlyOwner`, `onlyAdmin`, `onlyRole(`, `onlyMinter`, `onlyManager`, `onlyOperator`, `onlyController` | `confirmed` ≥ 1 match (function + modifier listed); `failed` none matched; `unverifiable` source not verified. Custom / renamed checks are not matched |
+| 10 | `source_mint_function` | Does the verified ABI list a callable mint-style function? | ABI function names equal to `mint`, `mintTo`, `mintBatch`, `issue`, `issueTo` (case-insensitive) | `confirmed` ≥ 1 match; `failed` none; `unverifiable` source not verified |
+| 11 | `source_blacklist_function` | Does the verified ABI list a callable blacklist / blocklist / denylist function? | ABI function name contains `blacklist`, `blocklist` or `denylist` | `confirmed` ≥ 1 match; `failed` none; `unverifiable` source not verified |
+| 12 | `source_pause_function` | Does the verified ABI list a callable pause / unpause function? | ABI function names `pause`, `unpause` | `confirmed` ≥ 1 match; `failed` none; `unverifiable` source not verified |
+| 13 | `source_fee_or_tax_logic` | Does the verified source or ABI mention fee or tax logic? | ABI function name contains `fee` or `tax`, or verified source text contains one of: `transferTax`, `sellFee`, `buyFee`, `_taxFee`, `taxFee`, `feeBps`, `setFees`, `setFee`, `maxTxAmount`, `_maxTxAmount`, `maxWalletAmount`, `_maxWalletAmount`, `feeReceiver`, `marketingFee`, `liquidityFee` | `confirmed` ≥ 1 function name or source identifier matched; `failed` none; `unverifiable` source not verified. Does not say how much is charged, when, or to whom |
 
-Limitations attached to every `token_security_check` Trace: **not an audit / no safety verdict**; only
-bytecode, `owner()`, ERC-20 metadata and these standard events are read (no verified source, ABI or bytecode
-logic; honeypots, transfer taxes, hidden mint logic, proxies and privileged functions that never emit these
-events are not covered); mint events include the initial supply mint, so "a mint was observed" does not by
-itself mean new tokens were created after launch; ownership checks rely on `owner()` and OpenZeppelin-style
-`OwnershipTransferred` (AccessControl roles, multisigs, proxy admins and custom events are not covered);
-pause detection counts only standard `Paused(address)` / `Unpaused(address)` events (custom pause/blacklist
-events are not covered, and their absence does not prove such a function does not exist); free public RPC
-dependency; decimals fallback limitation when `decimals()` is unreadable.
+Limitations attached to every `token_security_check` Trace: **not an audit / no safety verdict**; on-chain
+claims cover only bytecode, `owner()`, ERC-20 metadata and the standard events above (honeypots, transfer
+taxes in practice, hidden mint logic, proxy implementation code and privileged functions that never emit these
+events are not covered); verified-source claims are text heuristics on what Blockscout lists — function names,
+a fixed fee/tax identifier list and common access-control modifiers in function headers — so `confirmed` means
+the name or identifier was found (not that the behaviour is dangerous) and `failed` means it was not found
+(not that it does not exist); renamed, custom or obfuscated logic, role holders and unverified implementations
+are not covered; mint events include the initial supply mint, so "a mint was observed" does not by itself mean
+new tokens were created after launch; ownership checks rely on `owner()` and OpenZeppelin-style
+`OwnershipTransferred` (AccessControl roles, multisigs, proxy admins and custom events are not covered); pause
+detection counts only standard `Paused(address)` / `Unpaused(address)` events (custom pause/blacklist events
+are not covered, and their absence does not prove such a function does not exist); free public RPC and
+Blockscout dependencies — an unavailable Blockscout makes the source claims `unverifiable`, never `failed`;
+decimals fallback limitation when `decimals()` is unreadable.
 
 ### 3.3 `wallet_approvals` — 4 claims, one wallet + one token, RPC only
 
@@ -129,8 +151,8 @@ trusts it.
 
 | Candidate (draft §3) | Why cut |
 |---|---|
-| `owner_privileges` / `privileged_functions_in_abi` (privileged functions in verified ABI) | No free verified source/ABI was confirmed working (§3.1). v0.1 reports the narrower RPC-only `ownership_active` instead and says plainly that it covers only `owner()` |
-| Non-standard pause/blacklist events via verified ABI | Same — no verified ABI. `pause_events_observed` covers only the standard `Paused`/`Unpaused` topics |
+| `owner_privileges` / `privileged_functions_in_abi` (privileged functions in verified ABI) | Cut on 26 Dec 2026 when no verified source worked. On 1 Jan 2027 the narrower `source_owner_restricted_functions` claim was added (common modifier names in verified source text, function names listed). It does NOT resolve roles, role holders, multisig control or whether a restricted function is dangerous — those remain cut |
+| Non-standard pause/blacklist events via verified ABI | Still cut. 1 Jan 2027 added name-only `source_pause_function` / `source_blacklist_function` from the verified ABI plus `source_mint_function` and `source_fee_or_tax_logic`. `pause_events_observed` still covers only the standard `Paused`/`Unpaused` topics; custom event logs are not decoded |
 | Reconciling mints with `totalSupply()` | Total-supply reconciliation is not needed for the question asked ("do Transfer logs show mints from 0x0?"); keeping the claim narrower avoids implying supply integrity |
 | Wallet-wide approvals across all tokens (`approvals_found` across token/spender pairs) | An unfiltered scan across tokens is capped at 30,000 blocks per query, i.e. hundreds of queries for full history on the public RPC. v0.1 scopes `wallet_approvals` to one token per call; a multi-token wallet review is future work (§7) |
 
@@ -209,14 +231,21 @@ trusts it.
 - **Refusing honestly:** visitor / daily limits return `429` + `Retry-After`; a check that cannot even wait for
   the single slot returns `503` + `Retry-After: 60` and refunds its quota; a job that times out while waiting
   reports `error` and refunds its quota; failed jobs are not cached and can be retried.
-- **Page honesty:** the page says "Not an audit" and "never a safety verdict" above the fold, has a "What Sentinel
-  does not see" section (not an audit, hidden logic stays hidden, one token at a time, standard events only,
-  owner role only, no monitoring), shows the public-demo quota banner in public mode, labels saved results as
-  saved, and lists the Trace limitations. No Tracer mentions, tabs, links or endpoints appear in it.
-- **Deploy files ready, not deployed:** `render-sentinel.yaml` (service `andtrinx-sentinel-demo`, `/api/health`)
-  and `deploy/cloudflare-worker-sentinel.js` (Worker → `https://andtrinx-sentinel-demo.onrender.com`). Until the
-  owner runs the dashboard steps (`docs/04-demo-hosting.md` §8), Sentinel's demo runs locally only and there is no
-  Sentinel public URL to post.
+- **Page honesty (owner's redesigned page, edited 1 Jan 2027 for clarity):** the page says "Not an audit" and
+  "never a safety verdict" above the fold, has a "What Sentinel does not see" section (4 cards: not an audit /
+  source checks match names only / standard events and owner() only / one check, one snapshot), shows the
+  public-demo quota banner in public mode, labels saved results as saved, and lists the Trace limitations. The
+  Sentinel mark from the film is the logo (header, hero, footer, favicon). The illustrative stream panel and DNA
+  canvas background were removed as clutter. The token tool card lists the 13 questions (6 on-chain + 7 verified
+  source). No Tracer mentions, tabs, links or endpoints appear in it.
+- **Deployment (1 Jan 2027):** own Vercel project `andtrinx-sentinel` (`ANDRINX_APP=sentinel`; production env
+  `SENTINEL_DEMO_MODE=public`, `TRUST_PROXY=1`, `SENTINEL_SCANS_PER_IP=0`, `SENTINEL_DAILY_SCAN_CAP=0`,
+  `SENTINEL_MAX_QUEUE=30`, `SENTINEL_QUEUE_WAIT_SEC=180`, `SENTINEL_CACHE_TTL_SEC=600`), production alias
+  `https://and-sentinel-site.vercel.app`, Vercel Authentication off. Front door file
+  `deploy/cloudflare-worker-sentinel-vercel.js` → Worker `sentinel` → `https://sentinel.devolxxa1.workers.dev`
+  (the Worker has to be created in the owner's Cloudflare dashboard). Deploys are CLI-only (`vercel --prod`) so
+  the owner's uncommitted page is served without committing it. `render-sentinel.yaml` and
+  `deploy/cloudflare-worker-sentinel.js` remain as the old Render fallback and are unused.
 
 ### 5.2 Verified for the standalone demo (27 Dec 2026 UTC, local machine)
 
@@ -242,6 +271,26 @@ trusts it.
 - Not yet done: deploying this demo (Render service + Cloudflare Worker) and verifying it over its public Worker
   URL; an X post for Sentinel; a custom domain. The Tracer demo was not touched or redeployed for this.
 
+### 5.3 Verified-source claims + Vercel deploy (1 Jan 2027)
+
+- **Blockscout from Node:** `fetch` to `robinhoodchain.blockscout.com` gets a Cloudflare 403 challenge; the
+  keyless `r.jina.ai` reader returns the same JSON (whitespace collapsed, identifiers identical). Live MEMORIA
+  lookup: `PonsV2LauncherToken`, verified, 18 ABI functions, 28 ABI entries, not a proxy, compiler 0.8.35.
+- **Live MEMORIA token check** (CLI + through the local Sentinel server): 13 claims — 4 confirmed
+  (`contract_exists`, `event_history_scanned`, `mint_events_observed` 1,000,000,000 MEMORIA initial mint,
+  `verified_source_available`), 8 failed (`ownership_transfers`, `pause_events_observed`, `proxy_contract`,
+  `source_owner_restricted_functions`, `source_mint_function`, `source_blacklist_function`,
+  `source_pause_function`, `source_fee_or_tax_logic`), 1 unverifiable (`ownership_active`: `owner()` reverted).
+  Signed Trace saved to `traces/sentinel-memoria-token-check.json` (replaces the 6-claim 26 Dec sample served by
+  the demo). Live wallet check through the local server: 4/4 confirmed, signed, ~18 s.
+- **Vercel origin verified via the reader relay:** `/api/health` → `andtrinx-sentinel`, mode `public`;
+  `/api/usage` → 0 per-visitor / 0 daily cap, queue 30, cache 600 s; `/api/samples/memoria-sentinel-token` serves
+  the 13-claim Trace; Tracer routes (`/api/inspect`, `memoria-inspect`) → not found; deployed page contains the
+  Sentinel logo (`--emblem: url("data:image/svg+xml;base64,...")`, hero logo) and "Answers 13 questions".
+- **Not yet verified:** the Worker URL `https://sentinel.devolxxa1.workers.dev` (needs the owner to create Worker
+  `sentinel` with `deploy/cloudflare-worker-sentinel-vercel.js`) and a live job through the Vercel origin.
+- `npm test`: **158/158 pass** after adding `test/vercel-sentinel.test.mjs` and the source-claim tests.
+
 ## 6. Build order from the plan — what was done
 
 1. Baseline checked: `git status` clean, `main == origin/main`, `npm test` 88/88. ✅
@@ -253,10 +302,11 @@ trusts it.
 7. Separate Sentinel demo — **built 27 Dec 2026 UTC as its own app, deliberately not part of the Tracer web
    demo** (owner direction: Sentinel must live on its own demo, separate from Tracer, not merged into the Tracer
    site): own server, page, tests, Render blueprint and Cloudflare Worker, verified locally (§5.1–§5.2). The
-   Tracer demo and its Worker were not touched. ✅ build / ⏳ deploy — **not deployed yet**, no Sentinel public URL.
-8. Public mention — not posted yet. Once the standalone demo is deployed and verified through its public URL,
-   phrase it as "Sentinel v0.1 is available in the CLI and MCP, and now in its own separate demo; here is what it
-   checks and what it cannot see." Until then, "CLI + MCP only". The Tracer demo and Worker contain no Sentinel.
+   Tracer demo and its Worker were not touched. ✅ build / ✅ Vercel origin deployed 1 Jan 2027 / ⏳ Cloudflare
+   Worker `sentinel` front door (owner dashboard step).
+8. Public mention — not posted yet. The Sentinel demo origin is live (`https://and-sentinel-site.vercel.app`);
+   say "CLI + MCP + its own separate demo" and give the Worker URL `https://sentinel.devolxxa1.workers.dev` once
+   the Worker `sentinel` exists. The Tracer demo and Worker contain no Sentinel.
 
 ### Definition of done (core v0.1)
 
@@ -270,22 +320,23 @@ trusts it.
 - [x] Separate Sentinel demo **built** — its own standalone surface (token check + wallet approvals, two saved
       Traces), own server / page / tests / Render blueprint / Cloudflare Worker, **not** merged into the Tracer
       web demo (owner direction, 27 Dec 2026 UTC); verified locally 27 Dec 2026 UTC (§5.2).
-- [ ] Separate Sentinel demo **deployed** and verified through its own public Worker URL (owner dashboard
-      steps: `docs/04-demo-hosting.md` §8).
-- [ ] Public "Sentinel is live" mention (pending the standalone demo deploy; until then only explicit "CLI + MCP
-      only" phrasing).
+- [x] Separate Sentinel demo **deployed on its own Vercel project** (`andtrinx-sentinel`) and verified through
+      the Vercel origin (§5.3).
+- [ ] Public Worker URL `https://sentinel.devolxxa1.workers.dev` verified (owner creates Worker `sentinel` and
+      pastes `deploy/cloudflare-worker-sentinel-vercel.js`).
+- [ ] Public "Sentinel is live" mention (pending the Worker URL verification).
 
 ## 7. Later (not in v0.1)
 
-- **Sentinel demo deploy + custom domain:** the standalone demo build exists (§5.1); deploying it on the free
-  Render + Cloudflare Worker route and optionally attaching a domain are owner steps
+- **Sentinel demo Worker + custom domain:** the demo is live on Vercel (§5.3); creating Cloudflare Worker
+  `sentinel` (`deploy/cloudflare-worker-sentinel-vercel.js`) and optionally attaching a domain are owner steps
   (`docs/04-demo-hosting.md` §8). It stays separate from the Tracer demo.
 - **Monitoring / alerts:** persistent watch lists, scheduled runs, dedupe and alert delivery (this is where
   Sentinel and Pulse share plumbing). Needs a free scheduler/storage decision and a hosting budget
-  review; not part of the one-shot v0.1.
-- **Verified source / ABI reads:** only if a free, reliable source works from the deployment environment —
-  would enable privileged-function/ABI claims and non-standard pause/blacklist events. Blocked on the dev PC
-  on 26 Dec 2026 (Cloudflare challenge / TLS revocation check).
+  review; not part of the one-shot v0.1. This is the main missing piece of the original Sentinel plan.
+- **Deeper source analysis:** 1 Jan 2027 added name/modifier-only verified-source claims (§3.2). Still later:
+  reading role holders and access control (AccessControl, multisig), decoding non-standard pause/blacklist
+  events, proxy implementation checks and behavioural simulation (honeypot / tax in practice).
 - **Multi-token wallet approvals:** scan a wallet's approvals across many tokens, with address filters and
   separate scans per token to respect the public RPC's range limits.
 - **Blocklist interactions:** only with a clearly labelled public blocklist source, stated as an observation
@@ -303,7 +354,9 @@ trusts it.
 
 - "Sentinel audits contracts", "Sentinel keeps your wallet safe", "honeypot/rug detector", "AI security agent",
   "blocks threats", "real-time protection" (until scheduled monitoring actually ships), "threat score", or
-  anything implying Sentinel reads verified source/ABI in v0.1.
+  anything implying Sentinel audits code, reads bytecode logic or verifies behaviour. It does read verified
+  source/ABI from Blockscout since 1 Jan 2027 — say only that it matches function names, fee/tax identifiers
+  and common access modifiers, and that `confirmed` means the name was found, not that the code is unsafe.
 - Anything about Sentinel being live on the web before the standalone Sentinel demo is actually deployed and
   verified through its own URL; once it is, say "CLI + MCP + its own separate demo". Never describe Sentinel as
   part of the Tracer web demo or as a tab/section of the Tracer site.

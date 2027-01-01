@@ -152,12 +152,39 @@ function fakeChain({
   };
 }
 
+const SOURCE_TOKEN_CLAIMS = [
+  "verified_source_available",
+  "proxy_contract",
+  "source_owner_restricted_functions",
+  "source_mint_function",
+  "source_blacklist_function",
+  "source_pause_function",
+  "source_fee_or_tax_logic",
+];
+
+// Default offline Blockscout lookup: no verified source for the token.
+const NO_SOURCE = Object.freeze({
+  ok: true,
+  url: `https://robinhoodchain.blockscout.com/api/v2/smart-contracts/${TOKEN}`,
+  verified: false,
+  notFound: false,
+  isVerifiedFlag: false,
+  name: null,
+  abi: [],
+  functions: [],
+  source: "",
+  proxyType: null,
+  implementations: [],
+  verifiedAt: null,
+});
+
 const tokenOptions = (chain, extra = {}) => ({
   scan: { chunkBlocks: 10_000_000, maxChunks: 5 },
   getCodeFn: chain.getCodeFn,
   getBlockNumberFn: chain.getBlockNumberFn,
   getLogsFn: chain.getLogsFn,
   ethCallFn: chain.ethCallFn,
+  getVerifiedSourceFn: async () => ({ ...NO_SOURCE }),
   ...extra,
 });
 
@@ -207,9 +234,14 @@ test("checkTokenSecurity confirms mints, owner, ownership transfers and pause ev
     "ownership_active",
     "ownership_transfers",
     "pause_events_observed",
+    ...SOURCE_TOKEN_CLAIMS,
   ]);
-  assert.deepEqual(trace.summary, { confirmed: 6, failed: 0, unverifiable: 0, pending: 0 });
+  assert.deepEqual(trace.summary, { confirmed: 6, failed: 1, unverifiable: 6, pending: 0 });
   assert.ok(trace.createdAt >= new Date(before).toISOString());
+
+  assert.equal(claimById(trace).verified_source_available.status, "failed");
+  assert.match(claimById(trace).verified_source_available.answer, /No — Blockscout has no verified source and ABI/);
+  assert.equal(claimById(trace).proxy_contract.status, "unverifiable");
 
   const c = claimById(trace);
   assert.equal(c.contract_exists.status, "confirmed");
@@ -273,6 +305,72 @@ test("checkTokenSecurity confirms mints, owner, ownership transfers and pause ev
   assert.deepEqual(verifyAttestation(trace), { valid: true });
 });
 
+test("checkTokenSecurity reads verified source and ABI from Blockscout and reports source claims with evidence", async () => {
+  const chain = fakeChain({ logs: [] });
+  const verified = {
+    ok: true,
+    url: `https://robinhoodchain.blockscout.com/api/v2/smart-contracts/${TOKEN}`,
+    verified: true,
+    notFound: false,
+    isVerifiedFlag: true,
+    name: "DemoToken",
+    abi: [{ type: "function", name: "mintTo" }, { type: "function", name: "blacklist" }, { type: "function", name: "pause" }, { type: "function", name: "setFee" }, { type: "function", name: "transfer" }],
+    functions: ["mintTo", "blacklist", "pause", "setFee", "transfer"],
+    source: "contract DemoToken { function mintTo(address a, uint256 v) external onlyOwner { _mint(a, v); } function setFee(uint256 feeBps) external onlyOwner {} }",
+    proxyType: "eip1967",
+    implementations: ["0x9999999999999999999999999999999999999999"],
+    compilerVersion: "0.8.30",
+    verifiedAt: "2026-12-01T00:00:00.000000Z",
+  };
+  const trace = await checkTokenSecurity(TOKEN, tokenOptions(chain, { sign: false, getVerifiedSourceFn: async () => verified }));
+  const c = claimById(trace);
+
+  assert.equal(c.verified_source_available.status, "confirmed");
+  assert.match(c.verified_source_available.answer, /contract DemoToken, 5 ABI function\(s\)/);
+  assert.equal(c.verified_source_available.evidence.contractName, "DemoToken");
+  assert.equal(c.verified_source_available.evidence.compilerVersion, "0.8.30");
+
+  assert.equal(c.proxy_contract.status, "confirmed");
+  assert.equal(c.proxy_contract.evidence.proxyType, "eip1967");
+  assert.deepEqual(c.proxy_contract.evidence.implementations, ["0x9999999999999999999999999999999999999999"]);
+
+  assert.equal(c.source_owner_restricted_functions.status, "confirmed");
+  assert.deepEqual(c.source_owner_restricted_functions.evidence.restrictedFunctions, [
+    { function: "mintTo", modifier: "onlyOwner" },
+    { function: "setFee", modifier: "onlyOwner" },
+  ]);
+
+  assert.equal(c.source_mint_function.status, "confirmed");
+  assert.deepEqual(c.source_mint_function.evidence.matchedFunctions, ["mintTo"]);
+  assert.equal(c.source_blacklist_function.status, "confirmed");
+  assert.deepEqual(c.source_blacklist_function.evidence.matchedFunctions, ["blacklist"]);
+  assert.equal(c.source_pause_function.status, "confirmed");
+  assert.deepEqual(c.source_pause_function.evidence.matchedFunctions, ["pause"]);
+  assert.equal(c.source_fee_or_tax_logic.status, "confirmed");
+  assert.deepEqual(c.source_fee_or_tax_logic.evidence.matchedFunctions, ["setFee"]);
+  assert.ok(c.source_fee_or_tax_logic.evidence.matchedSourceTerms.includes("feeBps"));
+
+  // Text heuristics never claim more than they matched.
+  assert.match(c.source_owner_restricted_functions.answer, /Renamed or custom access checks would not be matched/);
+  assert.match(c.source_fee_or_tax_logic.answer, /does not say how much is charged/);
+  assert.deepEqual(trace.summary, { confirmed: 10, failed: 3, unverifiable: 0, pending: 0 });
+});
+
+test("checkTokenSecurity reports every source claim unverifiable when Blockscout fails, never failed or confirmed", async () => {
+  const chain = fakeChain({ logs: [] });
+  const trace = await checkTokenSecurity(TOKEN, tokenOptions(chain, {
+    sign: false,
+    getVerifiedSourceFn: async () => ({ ok: false, url: `https://robinhoodchain.blockscout.com/api/v2/smart-contracts/${TOKEN}`, error: "Blockscout answered HTTP 503" }),
+  }));
+  const c = claimById(trace);
+  for (const id of SOURCE_TOKEN_CLAIMS) {
+    assert.equal(c[id].status, "unverifiable", `${id} must be unverifiable when Blockscout fails`);
+  }
+  assert.match(c.verified_source_available.answer, /Blockscout lookup failed \(Blockscout answered HTTP 503\)/);
+  assert.equal(c.source_mint_function.evidence.matchedFunctions, null);
+  assert.ok(trace.limitations.some((l) => /an unavailable Blockscout makes the source claims unverifiable, never failed/.test(l)));
+});
+
 test("checkTokenSecurity marks no-mint, renounced-owner, no-ownership-event and no-pause claims as failed when full history settles them", async () => {
   const chain = fakeChain({ owner: ZERO, logs: [] });
   const trace = await checkTokenSecurity(TOKEN, tokenOptions(chain, { sign: false }));
@@ -300,7 +398,7 @@ test("checkTokenSecurity marks no-mint, renounced-owner, no-ownership-event and 
   assert.equal(c.pause_events_observed.evidence.pausedCount, 0);
   assert.equal(c.pause_events_observed.evidence.unpausedCount, 0);
 
-  assert.deepEqual(trace.summary, { confirmed: 2, failed: 4, unverifiable: 0, pending: 0 });
+  assert.deepEqual(trace.summary, { confirmed: 2, failed: 5, unverifiable: 6, pending: 0 });
 });
 
 test("checkTokenSecurity reports owner() reverts as unverifiable (not failed, not safe) and keeps other claims", async () => {
@@ -320,7 +418,7 @@ test("checkTokenSecurity reports owner() reverts as unverifiable (not failed, no
   // No ownership or pause logs exist in this fixture, so those two log claims are settled as failed.
   assert.equal(c.ownership_transfers.status, "failed");
   assert.equal(c.pause_events_observed.status, "failed");
-  assert.deepEqual(trace.summary, { confirmed: 3, failed: 2, unverifiable: 1, pending: 0 });
+  assert.deepEqual(trace.summary, { confirmed: 3, failed: 3, unverifiable: 7, pending: 0 });
 });
 
 test("checkTokenSecurity reports an owner() RPC failure as unverifiable with rpcFailure true", async () => {
@@ -377,7 +475,7 @@ test("checkTokenSecurity marks only the affected claims unverifiable when one ev
   assert.match(c1.ownership_transfers.answer, /Could not determine — OwnershipTransferred scan failed/);
   assert.equal(c1.pause_events_observed.status, "failed");
   assert.equal(c1.ownership_active.status, "confirmed");
-  assert.deepEqual(t1.summary, { confirmed: 3, failed: 1, unverifiable: 2, pending: 0 });
+  assert.deepEqual(t1.summary, { confirmed: 3, failed: 2, unverifiable: 8, pending: 0 });
 
   // 2. Log cap exceeded: scan refuses to report from incomplete logs.
   const cappedLogs = fakeChain({

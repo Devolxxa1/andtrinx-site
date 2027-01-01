@@ -59,7 +59,7 @@ export const SENTINEL_SAVED_SAMPLES = Object.freeze([
     id: "memoria-sentinel-token",
     file: "sentinel-memoria-token-check.json",
     title: "MEMORIA — Sentinel token check",
-    description: "Token check: bytecode, mints from 0x0, owner() status, ownership and pause events. Not an audit",
+    description: "Token check: bytecode, mints from 0x0, owner() status, ownership and pause events, plus verified-source checks. Not an audit",
   },
   {
     id: "memoria-sentinel-approvals",

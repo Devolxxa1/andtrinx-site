@@ -1,5 +1,5 @@
 {
-  "traceId": "04345dc6-21b3-4b7f-b8d5-18baa1a80717",
+  "traceId": "fd372e6f-f657-41fa-b5a5-cdcb9916b483",
   "schema": "andtrinx.trace/v0.1",
   "task": "token_security_check",
   "subject": "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
@@ -13,11 +13,11 @@
     "name": "Andtrinx Sentinel",
     "version": "0.1.0"
   },
-  "createdAt": "2026-12-26T13:51:07.677Z",
+  "createdAt": "2027-01-01T12:09:48.873Z",
   "status": "completed",
   "summary": {
-    "confirmed": 3,
-    "failed": 2,
+    "confirmed": 4,
+    "failed": 8,
     "unverifiable": 1,
     "pending": 0
   },
@@ -37,51 +37,51 @@
         "url": "https://rpc.mainnet.chain.robinhood.com",
         "method": "eth_getCode"
       },
-      "retrievedAt": "2026-12-26T13:51:14.660Z"
+      "retrievedAt": "2027-01-01T12:09:50.572Z"
     },
     {
       "id": "event_history_scanned",
       "question": "Was full event history from block 0 to the latest block scanned for mints, ownership changes and pause events?",
       "status": "confirmed",
-      "answer": "Yes — full history from block 0 to block 147078612 was scanned for mints, ownership changes and pause events (60 eth_getLogs queries, 1 event(s) inspected).",
+      "answer": "Yes — full history from block 0 to block 151111626 was scanned for mints, ownership changes and pause events (64 eth_getLogs queries, 1 event(s) inspected).",
       "evidence": {
         "complete": true,
         "scans": {
           "mintTransfers": {
             "label": "mint (Transfer from 0x0)",
             "complete": true,
-            "logicalChunks": 15,
-            "rpcQueries": 15,
+            "logicalChunks": 16,
+            "rpcQueries": 16,
             "totalLogs": 1,
             "scannedFromBlock": 0,
-            "scannedToBlock": 147077851
+            "scannedToBlock": 151111443
           },
           "ownershipTransfers": {
             "label": "OwnershipTransferred",
             "complete": true,
-            "logicalChunks": 15,
-            "rpcQueries": 15,
+            "logicalChunks": 16,
+            "rpcQueries": 16,
             "totalLogs": 0,
             "scannedFromBlock": 0,
-            "scannedToBlock": 147078098
+            "scannedToBlock": 151111514
           },
           "pausedEvents": {
             "label": "Paused",
             "complete": true,
-            "logicalChunks": 15,
-            "rpcQueries": 15,
+            "logicalChunks": 16,
+            "rpcQueries": 16,
             "totalLogs": 0,
             "scannedFromBlock": 0,
-            "scannedToBlock": 147078398
+            "scannedToBlock": 151111574
           },
           "unpausedEvents": {
             "label": "Unpaused",
             "complete": true,
-            "logicalChunks": 15,
-            "rpcQueries": 15,
+            "logicalChunks": 16,
+            "rpcQueries": 16,
             "totalLogs": 0,
             "scannedFromBlock": 0,
-            "scannedToBlock": 147078612
+            "scannedToBlock": 151111626
           }
         }
       },
@@ -90,7 +90,7 @@
         "url": "https://rpc.mainnet.chain.robinhood.com",
         "method": "eth_getLogs (Transfer from 0x0; OwnershipTransferred; Paused; Unpaused — one topic each, chunks back to block 0)"
       },
-      "retrievedAt": "2026-12-26T13:53:08.495Z"
+      "retrievedAt": "2027-01-01T12:10:27.102Z"
     },
     {
       "id": "mint_events_observed",
@@ -131,11 +131,11 @@
         },
         "scan": {
           "complete": true,
-          "logicalChunks": 15,
-          "rpcQueries": 15,
+          "logicalChunks": 16,
+          "rpcQueries": 16,
           "totalLogs": 1,
           "scannedFromBlock": 0,
-          "scannedToBlock": 147077851
+          "scannedToBlock": 151111443
         }
       },
       "source": {
@@ -143,7 +143,7 @@
         "url": "https://rpc.mainnet.chain.robinhood.com",
         "method": "eth_getLogs (Transfer, topics[1] = 0x0, chunks back to block 0)"
       },
-      "retrievedAt": "2026-12-26T13:53:08.495Z"
+      "retrievedAt": "2027-01-01T12:10:27.103Z"
     },
     {
       "id": "ownership_active",
@@ -161,13 +161,13 @@
         "url": "https://rpc.mainnet.chain.robinhood.com",
         "method": "eth_call (owner())"
       },
-      "retrievedAt": "2026-12-26T13:53:08.496Z"
+      "retrievedAt": "2027-01-01T12:10:27.103Z"
     },
     {
       "id": "ownership_transfers",
       "question": "Do logs show any OwnershipTransferred events (ownership moved since deployment)?",
       "status": "failed",
-      "answer": "No — the full history from block 0 to block 147078098 contains no standard OwnershipTransferred events. Contracts with custom ownership events would not appear here.",
+      "answer": "No — the full history from block 0 to block 151111514 contains no standard OwnershipTransferred events. Contracts with custom ownership events would not appear here.",
       "evidence": {
         "complete": true,
         "count": 0,
@@ -176,11 +176,11 @@
         "recentEvents": [],
         "scan": {
           "complete": true,
-          "logicalChunks": 15,
-          "rpcQueries": 15,
+          "logicalChunks": 16,
+          "rpcQueries": 16,
           "totalLogs": 0,
           "scannedFromBlock": 0,
-          "scannedToBlock": 147078098
+          "scannedToBlock": 151111514
         }
       },
       "source": {
@@ -188,13 +188,13 @@
         "url": "https://rpc.mainnet.chain.robinhood.com",
         "method": "eth_getLogs (OwnershipTransferred, chunks back to block 0)"
       },
-      "retrievedAt": "2026-12-26T13:53:08.496Z"
+      "retrievedAt": "2027-01-01T12:10:27.103Z"
     },
     {
       "id": "pause_events_observed",
       "question": "Have standard Paused or Unpaused events been emitted by the contract?",
       "status": "failed",
-      "answer": "No — the full history from block 0 to block 147078612 contains no standard Paused or Unpaused events. A pause or blacklist mechanism could still exist without these standard events.",
+      "answer": "No — the full history from block 0 to block 151111626 contains no standard Paused or Unpaused events. A pause or blacklist mechanism could still exist without these standard events.",
       "evidence": {
         "complete": true,
         "pausedCount": 0,
@@ -205,19 +205,19 @@
         "scans": {
           "paused": {
             "complete": true,
-            "logicalChunks": 15,
-            "rpcQueries": 15,
+            "logicalChunks": 16,
+            "rpcQueries": 16,
             "totalLogs": 0,
             "scannedFromBlock": 0,
-            "scannedToBlock": 147078398
+            "scannedToBlock": 151111574
           },
           "unpaused": {
             "complete": true,
-            "logicalChunks": 15,
-            "rpcQueries": 15,
+            "logicalChunks": 16,
+            "rpcQueries": 16,
             "totalLogs": 0,
             "scannedFromBlock": 0,
-            "scannedToBlock": 147078612
+            "scannedToBlock": 151111626
           }
         }
       },
@@ -226,28 +226,253 @@
         "url": "https://rpc.mainnet.chain.robinhood.com",
         "method": "eth_getLogs (Paused and Unpaused, one topic each, chunks back to block 0)"
       },
-      "retrievedAt": "2026-12-26T13:53:08.496Z"
+      "retrievedAt": "2027-01-01T12:10:27.103Z"
+    },
+    {
+      "id": "verified_source_available",
+      "question": "Are verified contract source code and ABI available on Blockscout for this address?",
+      "status": "confirmed",
+      "answer": "Yes — verified source and ABI are available on Blockscout (contract PonsV2LauncherToken, 18 ABI function(s), 2981 characters of source).",
+      "evidence": {
+        "available": true,
+        "contractName": "PonsV2LauncherToken",
+        "blockscoutUrl": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "verifiedAt": "2026-11-18T03:11:53.107164Z",
+        "notFound": false,
+        "isVerifiedFlag": true,
+        "abiFunctionCount": 18,
+        "sourceChars": 2981,
+        "compilerVersion": "v0.8.35+commit.47b9dedd",
+        "error": null
+      },
+      "source": {
+        "name": "Blockscout (Robinhood Chain)",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "method": "Blockscout v2 API: /api/v2/smart-contracts/<address> (verified source + ABI)"
+      },
+      "retrievedAt": "2027-01-01T12:10:31.606Z"
+    },
+    {
+      "id": "proxy_contract",
+      "question": "Does Blockscout report this contract as a proxy with a separate implementation?",
+      "status": "failed",
+      "answer": "No — Blockscout reports no proxy type and no implementation contract for this address. Non-standard proxy patterns that Blockscout does not detect would not appear here.",
+      "evidence": {
+        "available": true,
+        "contractName": "PonsV2LauncherToken",
+        "blockscoutUrl": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "verifiedAt": "2026-11-18T03:11:53.107164Z",
+        "proxyType": null,
+        "implementations": []
+      },
+      "source": {
+        "name": "Blockscout (Robinhood Chain)",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "method": "Blockscout v2 API: /api/v2/smart-contracts/<address> (verified source + ABI)"
+      },
+      "retrievedAt": "2027-01-01T12:10:31.606Z"
+    },
+    {
+      "id": "source_owner_restricted_functions",
+      "question": "Do functions in the verified source use a common access-control modifier (onlyOwner, onlyAdmin, onlyRole(...), onlyMinter, onlyManager, onlyOperator, onlyController)?",
+      "status": "failed",
+      "answer": "No — no function in the verified source uses a common access-control modifier (onlyOwner, onlyAdmin, onlyRole(...), onlyMinter, onlyManager, onlyOperator, onlyController). Renamed or custom access checks would not be matched, so this is not proof that none exist.",
+      "evidence": {
+        "available": true,
+        "contractName": "PonsV2LauncherToken",
+        "blockscoutUrl": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "verifiedAt": "2026-11-18T03:11:53.107164Z",
+        "rule": "function header between the parameter list and the body contains one of the listed modifier names",
+        "modifiersSearched": "onlyOwner, onlyAdmin, onlyRole(...), onlyMinter, onlyManager, onlyOperator, onlyController",
+        "restrictedCount": 0,
+        "restrictedFunctions": []
+      },
+      "source": {
+        "name": "Blockscout (Robinhood Chain)",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "method": "Blockscout verified source text: access-control modifier match"
+      },
+      "retrievedAt": "2027-01-01T12:10:31.606Z"
+    },
+    {
+      "id": "source_mint_function",
+      "question": "Does the verified ABI list a callable mint-style function (mint, mintTo, mintBatch, issue, issueTo)?",
+      "status": "failed",
+      "answer": "No — no callable mint-style function (mint, mintTo, mintBatch, issue, issueTo) appears in the verified ABI. A mint under another name, or in an unverified implementation, would not appear here.",
+      "evidence": {
+        "available": true,
+        "contractName": "PonsV2LauncherToken",
+        "blockscoutUrl": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "verifiedAt": "2026-11-18T03:11:53.107164Z",
+        "rule": "mint, mintTo, mintBatch, issue, issueTo",
+        "matchedFunctions": [],
+        "abiFunctions": [
+          "allowance",
+          "approve",
+          "balanceOf",
+          "burn",
+          "burnFrom",
+          "curve",
+          "decimals",
+          "deployer",
+          "description",
+          "getTokenInfo",
+          "launchFactory",
+          "logo",
+          "name",
+          "socials",
+          "symbol",
+          "totalSupply",
+          "transfer",
+          "transferFrom"
+        ]
+      },
+      "source": {
+        "name": "Blockscout (Robinhood Chain)",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "method": "Blockscout v2 API: /api/v2/smart-contracts/<address> (verified source + ABI)"
+      },
+      "retrievedAt": "2027-01-01T12:10:31.607Z"
+    },
+    {
+      "id": "source_blacklist_function",
+      "question": "Does the verified ABI list a callable blacklist / blocklist / denylist function?",
+      "status": "failed",
+      "answer": "No — no callable function whose name contains blacklist, blocklist or denylist appears in the verified ABI. A restriction under another name would not be matched.",
+      "evidence": {
+        "available": true,
+        "contractName": "PonsV2LauncherToken",
+        "blockscoutUrl": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "verifiedAt": "2026-11-18T03:11:53.107164Z",
+        "rule": "any function name containing blacklist, blocklist or denylist",
+        "matchedFunctions": [],
+        "abiFunctions": [
+          "allowance",
+          "approve",
+          "balanceOf",
+          "burn",
+          "burnFrom",
+          "curve",
+          "decimals",
+          "deployer",
+          "description",
+          "getTokenInfo",
+          "launchFactory",
+          "logo",
+          "name",
+          "socials",
+          "symbol",
+          "totalSupply",
+          "transfer",
+          "transferFrom"
+        ]
+      },
+      "source": {
+        "name": "Blockscout (Robinhood Chain)",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "method": "Blockscout v2 API: /api/v2/smart-contracts/<address> (verified source + ABI)"
+      },
+      "retrievedAt": "2027-01-01T12:10:31.607Z"
+    },
+    {
+      "id": "source_pause_function",
+      "question": "Does the verified ABI list a callable pause / unpause function?",
+      "status": "failed",
+      "answer": "No — no callable pause or unpause function appears in the verified ABI. A pause under another name would not be matched.",
+      "evidence": {
+        "available": true,
+        "contractName": "PonsV2LauncherToken",
+        "blockscoutUrl": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "verifiedAt": "2026-11-18T03:11:53.107164Z",
+        "rule": "pause, unpause",
+        "matchedFunctions": [],
+        "abiFunctions": [
+          "allowance",
+          "approve",
+          "balanceOf",
+          "burn",
+          "burnFrom",
+          "curve",
+          "decimals",
+          "deployer",
+          "description",
+          "getTokenInfo",
+          "launchFactory",
+          "logo",
+          "name",
+          "socials",
+          "symbol",
+          "totalSupply",
+          "transfer",
+          "transferFrom"
+        ]
+      },
+      "source": {
+        "name": "Blockscout (Robinhood Chain)",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "method": "Blockscout v2 API: /api/v2/smart-contracts/<address> (verified source + ABI)"
+      },
+      "retrievedAt": "2027-01-01T12:10:31.607Z"
+    },
+    {
+      "id": "source_fee_or_tax_logic",
+      "question": "Does the verified source or ABI mention fee or tax logic (function names containing fee/tax, or common fee/tax identifiers)?",
+      "status": "failed",
+      "answer": "No — no fee/tax-named function and none of the listed fee/tax source identifiers were found in the verified source and ABI. A fee written under other names would not be matched.",
+      "evidence": {
+        "available": true,
+        "contractName": "PonsV2LauncherToken",
+        "blockscoutUrl": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "verifiedAt": "2026-11-18T03:11:53.107164Z",
+        "rule": "ABI function name contains fee or tax; or source text contains one of the listed identifiers",
+        "matchedFunctions": [],
+        "matchedSourceTerms": [],
+        "sourceTermsSearched": [
+          "transferTax",
+          "sellFee",
+          "buyFee",
+          "_taxFee",
+          "taxFee",
+          "feeBps",
+          "setFees",
+          "setFee",
+          "maxTxAmount",
+          "_maxTxAmount",
+          "maxWalletAmount",
+          "_maxWalletAmount",
+          "feeReceiver",
+          "marketingFee",
+          "liquidityFee"
+        ]
+      },
+      "source": {
+        "name": "Blockscout (Robinhood Chain)",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xc84b411cae3b86eec20e9699256be7c43b17bd35",
+        "method": "Blockscout verified source text + ABI function names: fee/tax identifier match"
+      },
+      "retrievedAt": "2027-01-01T12:10:31.607Z"
     }
   ],
   "limitations": [
-    "Sentinel token_security_check is not an audit and gives no safety verdict. It reads bytecode, owner(), ERC-20 metadata and standard event logs over RPC; it does not read verified source code, ABI or bytecode logic, so honeypots, transfer taxes, hidden mint logic, proxy implementation details and privileged functions that never emit these events are not covered.",
+    "Sentinel token_security_check is not an audit and gives no safety verdict. It reads bytecode, owner(), ERC-20 metadata and standard event logs over RPC, and function names plus access-control modifier text from verified source on Blockscout. It does not simulate transactions, read bytecode logic or audit the code; honeypots, transfer taxes in practice, hidden mint logic, proxy implementation code and renamed or custom logic are not covered.",
+    "Verified-source claims are text heuristics on what Blockscout lists: callable ABI function names (mint/mintTo/mintBatch/issue/issueTo; blacklist/blocklist/denylist; pause/unpause; fee/tax), the access-control modifiers onlyOwner, onlyAdmin, onlyRole(...), onlyMinter, onlyManager, onlyOperator, onlyController in function headers, and a fixed list of fee/tax source identifiers. Confirmed means the name or identifier was found, not that the behaviour is dangerous; failed means it was not found, not that it does not exist.",
     "Mint detection counts only ERC-20 Transfer events from the zero address (0x0). Mints recorded without a Transfer event or with custom events are not counted. Mint events include the initial supply mint, so a confirmed mint claim does not by itself mean new tokens were created after launch.",
     "Ownership checks rely on owner() and the standard OwnershipTransferred event (OpenZeppelin-style). Contracts using AccessControl roles, multisigs, proxy admins or custom ownership events are not covered; owner() reverting is reported as unverifiable, not as safe.",
     "Pause detection counts only the standard Paused(address) / Unpaused(address) events. Contracts with custom pause or blacklist events are not covered, and the absence of these events does not prove a pause or blacklist function does not exist.",
-    "Free public data sources were used: the public Robinhood Chain RPC. Results depend on that service being available and accurate."
+    "Free public data sources were used: the public Robinhood Chain RPC and the Blockscout API. Results depend on those services being available and accurate; an unavailable Blockscout makes the source claims unverifiable, never failed."
   ],
-  "finalizedAt": "2026-12-26T13:53:08.496Z",
+  "finalizedAt": "2027-01-01T12:10:31.607Z",
   "attestation": {
     "scheme": "andtrinx.attestation/v0.1",
     "algorithm": "ed25519",
-    "payloadHash": "c53305e8e8eb232355035e436ced1bb8bc6cbbdbf94046da3e077664c8748828",
-    "signedAt": "2026-12-26T13:53:08.498Z",
+    "payloadHash": "4b459ae53706f01a7268f0c8994cc661dfe17cdf93427bea340bc78e256236ff",
+    "signedAt": "2027-01-01T12:10:31.613Z",
     "signer": {
-      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAHDiq0tSNma03bN1IDhyAUhGVDGe0NJZ0afQt3p/edeQ=\n-----END PUBLIC KEY-----\n",
-      "keyFingerprint": "42fb70d135d840a9a2556ed901374a96265a53e1970b3740813e1719fbb9b3c1",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEArTvMn4urjK8v63pD41HZpNqWfEwrnDY2xMgqLsLV/+o=\n-----END PUBLIC KEY-----\n",
+      "keyFingerprint": "9e3274aec1935f29278c2272224c0abc6df62d997e85ccc94e03747d708ae49f",
       "keySource": "ephemeral",
       "identity": "self-signed (ephemeral key; no on-chain identity bound)"
     },
-    "signature": "FLYQ7wBH8pyrrcaAhywZhV1CjqEa1vXRYZsRHP36iqcY+6VIjFy3weRSeGGyLnkw5QLIJyt9HsurdQqM8d22BA=="
+    "signature": "eybIIV5QvArGbv2dSMXhYUU0uBaLjQ74ztgtuioNxMlwPbLxnLaGkEfgID8yD4voJdl/A5G5Q1iGcgzvV0wrDQ=="
   }
 }

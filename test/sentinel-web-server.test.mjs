@@ -140,12 +140,16 @@ test("local mode: Sentinel page is standalone, self-contained and Sentinel-only"
 
     // Self-contained: embedded fonts + emblem data URIs, no external stylesheet/script/font/image.
     assert.match(html, /@font-face\s*\{\s*font-family:\s*"Inter";\s*src:\s*url\(data:font\/woff2;base64,/);
-    assert.match(html, /--emblem:\s*url\("data:image\/webp;base64,/);
+    assert.match(html, /--emblem:\s*url\("data:image\/svg\+xml;base64,/);
+    // The Sentinel mark (film logo) is on the page: header, hero and footer.
+    assert.equal((html.match(/class="brand-logo"/g) || []).length, 2, "header + footer logo");
+    assert.match(html, /class="hero-logo"/);
+    assert.match(html, /class="hero-name">SENTINEL</);
     assert.equal((html.match(/(?:src|href)\s*=\s*"https?:/g) || []).length, 0, "no external src/href tags");
     assert.equal(/@import|url\(\s*["']?https?:/.test(html), false, "no external CSS imports or urls");
     assert.equal(/<script[^>]+\bsrc=/.test(html), false, "no external scripts");
     const urls = [...new Set([...html.matchAll(/https?:\/\/[^\s'"<>)]+/g)].map((m) => m[0]))].sort();
-    assert.deepEqual(urls, ["http://www.w3.org/2000/svg", "https://robinhoodchain.blockscout.com"]);
+    assert.deepEqual(urls, ["https://robinhoodchain.blockscout.com"]);
 
     // Standalone: nothing from the Tracer demo.
     assert.equal(/tracer/i.test(html), false, "no Tracer mentions in the Sentinel page");
@@ -157,8 +161,9 @@ test("local mode: Sentinel page is standalone, self-contained and Sentinel-only"
     assert.match(html, /Not an audit/);
     assert.match(html, /not a safety verdict/i);
     assert.match(html, /What Sentinel does not see/);
-    assert.match(html, /No monitoring/);
-    assert.match(html, /Standard events only/);
+    assert.match(html, /no monitoring, alerts or scheduled re-runs/);
+    assert.match(html, /Standard events and owner\(\) only/);
+    assert.match(html, /Answers 13 questions/);
 
     // /index.html serves the same page.
     const alias = await fetch(base + "/index.html");
@@ -279,8 +284,10 @@ test("saved samples: the two real signed Sentinel Traces are listed and served u
     assert.equal(token.res.status, 200);
     assert.deepEqual(token.body, rawToken);
     assert.equal(token.body.task, "token_security_check");
-    assert.equal(token.body.claims.length, 6);
+    assert.equal(token.body.claims.length, 13);
     assert.equal(token.body.claims.find((c) => c.id === "mint_events_observed").status, "confirmed");
+    assert.equal(token.body.claims.find((c) => c.id === "verified_source_available").status, "confirmed");
+    assert.equal(token.body.claims.find((c) => c.id === "source_mint_function").status, "failed");
     assert.equal(verifyAttestation(token.body).valid, true);
 
     const rawWallet = JSON.parse(

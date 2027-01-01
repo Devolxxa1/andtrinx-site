@@ -423,18 +423,22 @@ free, one scan at a time over a shared queue — say so plainly.
 
 ---
 
-## 8. Sentinel's own separate demo (built 27 Dec 2026 UTC — **not deployed yet**)
+## 8. Sentinel's own separate demo (built 27 Dec 2026 UTC; **live on Vercel 1 Jan 2027**; Cloudflare Worker front door pending)
 
 Sentinel is **not** in the Tracer demo above and never shares its page, Worker, blueprint or limits. Its
-standalone demo is a separate app:
+standalone demo is a separate app on its own Vercel project `andtrinx-sentinel` (same Option V pattern as the
+main site: `ANDRINX_APP=sentinel`, public mode applied automatically when `VERCEL` is set, function
+`maxDuration: 300`):
 
 | Sentinel demo | File |
 |---|---|
-| Server (zero dependencies, own routes) | `src/sentinel-web-server.mjs` (`npm run web:sentinel` local port 8791, `npm run web:sentinel:public`) |
-| Page (self-contained, Sentinel-only) | `web/sentinel/index.html` |
-| Tests (10) | `test/sentinel-web-server.test.mjs` |
-| Render Blueprint | `render-sentinel.yaml` → service `andtrinx-sentinel-demo` |
-| Cloudflare Worker front door | `deploy/cloudflare-worker-sentinel.js` → `https://andtrinx-sentinel-demo.onrender.com` |
+| Server (own routes; also the Vercel handler) | `src/sentinel-web-server.mjs` (`npm run web:sentinel` local port 8791, `npm run web:sentinel:public`) |
+| Vercel entry point | `api/index.js` (selects site / tracer / sentinel by `ANDRINX_APP`), `scripts/build-vercel-site.mjs` |
+| Page (self-contained, Sentinel-only — owner's uncommitted redesign, served from the local tree) | `web/sentinel/index.html` |
+| Tests (158 total across the repo; Sentinel page/API + source claims + Vercel handler included) | `test/sentinel-web-server.test.mjs`, `test/sentinel.test.mjs`, `test/vercel-sentinel.test.mjs` |
+| Current public origin | Vercel project `andtrinx-sentinel` → `https://and-sentinel-site.vercel.app` |
+| Cloudflare Worker front door (to create) | `deploy/cloudflare-worker-sentinel-vercel.js` → Worker name `sentinel` → `https://sentinel.devolxxa1.workers.dev` (forwards to the Vercel origin) |
+| Old Render fallback (unused) | `render-sentinel.yaml` + `deploy/cloudflare-worker-sentinel.js` |
 
 **Endpoints (all others return `404`, including every Tracer route):** `GET /`, `/index.html`, `/api/health`
 (`service: "andtrinx-sentinel"`), `/api/usage`, `/api/samples`, `/api/samples/:id` (`memoria-sentinel-token`,
@@ -466,26 +470,42 @@ free and unlimited. Verified locally: `npm test` 117 pass; live public-mode wall
 21.2 s, fresh page-run wallet job 7.6 s, zero console errors / external requests in headless Chrome
 (`docs/05-sentinel.md` §5.2).
 
-### Deploy steps (owner — do these only when you want Sentinel's demo live)
+**Production env on the Vercel project `andtrinx-sentinel`** (set 1 Jan 2027; `vercel env update <name> production --value X --yes`):
 
-1. **Render (origin):** Render dashboard → **New → Web Service** → pick `Devolxxa1/andtrinx-site` → name
-   `andtrinx-sentinel-demo` → Runtime **Node** → Build Command `echo "no build step needed"` → Start Command
-   `node src/sentinel-web-server.mjs` → Health Check Path `/api/health` → plan **Free** → add the environment
-   variables from `render-sentinel.yaml` (`NODE_VERSION=22`, `SENTINEL_DEMO_MODE=public`, `HOST=0.0.0.0`,
-   `TRUST_PROXY=1`, `SENTINEL_SCANS_PER_IP=3`, `SENTINEL_SCAN_WINDOW_MIN=15`, `SENTINEL_DAILY_SCAN_CAP=60`,
-   `SENTINEL_MAX_QUEUE=4`, `SENTINEL_QUEUE_WAIT_SEC=120`, `SENTINEL_CACHE_TTL_SEC=600`) → **Create Web
-   Service**. (If the Blueprint picker accepts a file name other than `render.yaml`, `render-sentinel.yaml`
-   defines the same service; otherwise the manual steps in that file's header match this list.)
-2. **Cloudflare Worker (public link):** dashboard → **Workers & Pages → Create → Worker** → name it e.g.
-   `andtrinx-sentinel-demo` → **Deploy** → **Edit code** → replace everything with
-   `deploy/cloudflare-worker-sentinel.js` → **Deploy**. Its URL is
-   `https://andtrinx-sentinel-demo.<your-subdomain>.workers.dev`; it forwards to
-   `https://andtrinx-sentinel-demo.onrender.com` and passes the visitor IP as `X-Andtrinx-Visitor-IP`.
-3. **Verify through the Worker URL, then update the docs with the URL:** `/api/health` →
-   `{"ok":true,"service":"andtrinx-sentinel","version":"0.1.0","mode":"public"}`; `/api/usage` → 3 live checks
-   per visitor per 15 min, 60 per UTC day, queue 4, cache 600 s; `/api/samples` → exactly the two Sentinel saved
-   results; one saved result renders; one live wallet check completes and the quota drops; `/api/inspect`,
-   `/api/burns`, `/api/verify` and `/api/samples/memoria-inspect` return `404`; the Tracer Worker still has no
-   Sentinel page or endpoint. Record the result in `docs/05-sentinel.md` §5.2.
-4. Do **not** post a Sentinel link until step 3 passes and the owner has opened the page on his phone once.
+| Variable | Value | Meaning |
+|---|---|---|
+| `ANDRINX_APP` | `sentinel` | Selects the Sentinel app in `api/index.js` |
+| `SENTINEL_DEMO_MODE` | `public` | Public demo banner + limits |
+| `TRUST_PROXY` | `1` | Trust the forwarded visitor IP |
+| `SENTINEL_SCANS_PER_IP` | `0` | Uncapped per visitor (owner choice) |
+| `SENTINEL_DAILY_SCAN_CAP` | `0` | Uncapped per day |
+| `SENTINEL_SCAN_WINDOW_MIN` | `15` | Rate window minutes |
+| `SENTINEL_MAX_QUEUE` | `30` | Checks allowed to wait behind the running check |
+| `SENTINEL_QUEUE_WAIT_SEC` | `180` | Give up waiting after this many seconds |
+| `SENTINEL_CACHE_TTL_SEC` | `600` | Finished checks reused for 10 min |
+
+Vercel limits: in-memory per warm function instance (not shared across instances), jobs kept 15 min, max 200,
+nothing written to disk. A live token check now takes ~1–2 min (on-chain scans + verified-source lookup on
+Blockscout via the keyless `r.jina.ai` fallback); wallet approvals ~18 s.
+
+**Deployed 1 Jan 2027 (CLI, verified through the reader relay):** `vercel --prod` from the local tree with a
+temporary `.vercel` link to `andtrinx-sentinel` (restore `.vercel` afterwards, remove `.env.local`, revert
+`.gitignore`). Verified: production alias `https://and-sentinel-site.vercel.app` READY; `/api/health` →
+`andtrinx-sentinel`, mode `public`; `/api/usage` → 0 / 0 caps, queue 30, cache 600 s; `/api/samples/memoria-sentinel-token`
+serves the 13-claim signed Trace; page contains the Sentinel logo (SVG data URI + hero logo), "Answers 13 questions"
+and the 7 new claim labels; Tracer routes are not served by this project.
+
+### Deploy steps (owner — the remaining Cloudflare Worker front door)
+
+1. Cloudflare dashboard → **Workers & Pages → Create → Worker** → name it exactly `sentinel` → **Deploy** →
+   **Edit code** → replace everything with `deploy/cloudflare-worker-sentinel-vercel.js` → **Deploy**.
+   URL: `https://sentinel.devolxxa1.workers.dev`; it forwards to the Vercel origin and passes the visitor IP.
+2. Verify through the Worker URL: `/api/health` → `andtrinx-sentinel`, mode `public`; `/api/usage` → 0 caps,
+   queue 30, cache 600 s; `/api/samples` → exactly the two Sentinel saved results; one live wallet check
+   completes; `/api/inspect`, `/api/burns`, `/api/verify` and `/api/samples/memoria-inspect` return `404`.
+   Record the result in `docs/05-sentinel.md` §5.3.
+3. Do **not** post a Sentinel link until step 2 passes and the owner has opened the page on his phone once.
    Never describe Sentinel as an audit or safety verdict, and never list it as part of the Tracer site.
+4. Redeploying later: `vercel --prod` with the `.vercel` link pointed at `andtrinx-sentinel` (CLI-only so the
+   owner's uncommitted page is served without committing it). The old Render blueprint path is kept only as a
+   fallback (`render-sentinel.yaml` + `deploy/cloudflare-worker-sentinel.js`).

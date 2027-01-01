@@ -33,6 +33,7 @@ import {
   shortAddress,
 } from "../chain.mjs";
 import { attestTrace } from "./attest.mjs";
+import { fetchVerifiedSource, VERIFIED_SOURCE_SOURCE } from "./explorer.mjs";
 import { scanLogs } from "./scan.mjs";
 import { addClaim, addLimitation, createTrace, finalizeTrace } from "./trace.mjs";
 
@@ -239,18 +240,58 @@ async function readFormatMeta(token, ethCallFn) {
   };
 }
 
+// ---------- verified-source rules (deterministic name / text heuristics) ----------
+// These rules are deliberately simple and listed in the Trace limitations. They match what
+// Blockscout lists: callable ABI function names, and common access-control modifier names
+// written in the verified source. Renamed or obfuscated logic is not matched.
+export const SOURCE_RULES = Object.freeze({
+  mintFunction: { pattern: /^(mint|mintTo|mintBatch|issue|issueTo)$/i, label: "mint, mintTo, mintBatch, issue, issueTo" },
+  blacklistFunction: { pattern: /(blacklist|blocklist|denylist)/i, label: "any function name containing blacklist, blocklist or denylist" },
+  pauseFunction: { pattern: /^(pause|unpause)$/i, label: "pause, unpause" },
+  feeFunction: { pattern: /(fee|tax)/i, label: "any function name containing fee or tax" },
+  accessModifiers: /\b(onlyOwner|onlyAdmin|onlyRole\s*\(|onlyMinter|onlyManager|onlyOperator|onlyController)\b/,
+  accessModifierLabel: "onlyOwner, onlyAdmin, onlyRole(...), onlyMinter, onlyManager, onlyOperator, onlyController",
+  feeTerms: Object.freeze([
+    "transferTax", "sellFee", "buyFee", "_taxFee", "taxFee", "feeBps", "setFees", "setFee",
+    "maxTxAmount", "_maxTxAmount", "maxWalletAmount", "_maxWalletAmount", "feeReceiver", "marketingFee", "liquidityFee",
+  ]),
+});
+
+/** Functions whose header (between the parameter list and the body) uses a common access-control modifier. */
+export function accessRestrictedFunctions(source) {
+  const found = [];
+  const seen = new Set();
+  const re = /\bfunction\s+([A-Za-z_]\w*)\s*\([^)]*\)([^{;]{0,600})\{/g;
+  let m;
+  while ((m = re.exec(String(source || "")))) {
+    const mod = SOURCE_RULES.accessModifiers.exec(m[2] || "");
+    if (!mod) continue;
+    const modifier = mod[1].replace(/\s*\($/, "").trim();
+    const key = `${m[1]}|${modifier}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    found.push({ function: m[1], modifier });
+  }
+  return found;
+}
+
+const uniqueStrings = (list) => [...new Set(list)];
+
 // ---------- token_security_check ----------
 
 /**
  * Run Sentinel's read-only security-surface checks on a Robinhood Chain token.
- * RPC-only: bytecode, ERC-20 metadata, mints (Transfer from 0x0), owner(),
+ * RPC checks: bytecode, ERC-20 metadata, mints (Transfer from 0x0), owner(),
  * OwnershipTransferred and Paused/Unpaused event logs.
+ * Verified-source checks (Blockscout): verified source/ABI available, proxy,
+ * owner-restricted functions, mint / blacklist / pause functions, fee-or-tax identifiers.
  *
  * @param {string} address Token contract address.
  * @param {object} [options]
  * @param {boolean} [options.sign=true]
  * @param {string} [options.privateKeyPem]
  * @param {object} [options.scan] Scan overrides ({ chunkBlocks, maxChunks, maxLogs, maxQueries }).
+ * @param {Function} [options.getVerifiedSourceFn] Injectable Blockscout lookup (tests).
  */
 export async function checkTokenSecurity(address, options = {}) {
   const {
@@ -261,6 +302,7 @@ export async function checkTokenSecurity(address, options = {}) {
     getBlockNumberFn = getBlockNumber,
     ethCallFn = ethCall,
     getCodeFn = getCode,
+    getVerifiedSourceFn = (addr) => fetchVerifiedSource(addr),
   } = options;
 
   if (!isAddress(address)) throw new Error(`invalid token address: ${address}`);
@@ -483,10 +525,177 @@ export async function checkTokenSecurity(address, options = {}) {
     retrievedAt: nowIso(),
   });
 
+  // 3f. Verified source / ABI (Blockscout) -----------------------------------------------
+  // One lookup feeds seven source claims. Any lookup failure is `unverifiable`, never a guess.
+  const sourceLookup = await tryRead(() => getVerifiedSourceFn(token));
+  const src = sourceLookup.ok && sourceLookup.value ? sourceLookup.value : { ok: false, error: sourceLookup.ok ? "empty lookup result" : sourceLookup.error };
+  const srcOk = src.ok === true;
+  const srcVerified = srcOk && src.verified === true;
+  const srcUrl = src.url || VERIFIED_SOURCE_SOURCE.url;
+  const srcSource = {
+    ...VERIFIED_SOURCE_SOURCE,
+    url: srcUrl,
+    method: "Blockscout v2 API: /api/v2/smart-contracts/<address> (verified source + ABI)",
+  };
+  const srcBase = {
+    available: srcVerified,
+    contractName: srcOk ? src.name ?? null : null,
+    blockscoutUrl: srcOk ? srcUrl : null,
+    verifiedAt: srcOk ? src.verifiedAt ?? null : null,
+  };
+  const srcUnavailable = !srcOk
+    ? `Could not check — Blockscout lookup failed (${src.error || "unknown error"}).`
+    : !srcVerified
+      ? "Could not check — Blockscout has no verified source and ABI for this contract."
+      : null;
+  const srcFailWhy = !srcOk
+    ? `Blockscout lookup failed (${src.error || "unknown error"})`
+    : "Blockscout has no verified source and ABI for this contract";
+  const abiFns = srcOk && Array.isArray(src.functions) ? src.functions : [];
+  const srcText = srcOk && typeof src.source === "string" ? src.source : "";
+
+  addClaim(trace, {
+    id: "verified_source_available",
+    question: "Are verified contract source code and ABI available on Blockscout for this address?",
+    status: !srcOk ? "unverifiable" : srcVerified ? "confirmed" : "failed",
+    answer: !srcOk
+      ? srcUnavailable
+      : srcVerified
+        ? `Yes — verified source and ABI are available on Blockscout (contract ${src.name || "unnamed"}, ${abiFns.length} ABI function(s), ${src.source.length} characters of source).`
+        : `No — ${srcFailWhy}${src.notFound ? " (no contract record)" : ""}. The source-level checks below could not run.`,
+    evidence: {
+      ...srcBase,
+      notFound: srcOk ? src.notFound === true : null,
+      isVerifiedFlag: srcOk ? src.isVerifiedFlag === true : null,
+      abiFunctionCount: srcOk ? abiFns.length : null,
+      sourceChars: srcOk ? srcText.length : null,
+      compilerVersion: srcOk ? src.compilerVersion ?? null : null,
+      error: srcOk ? null : src.error || "unknown error",
+    },
+    source: srcSource,
+    retrievedAt: nowIso(),
+  });
+
+  // 3g. Proxy contract ---------------------------------------------------------------------
+  const proxyType = srcVerified ? src.proxyType || null : null;
+  const proxyImpls = srcVerified && Array.isArray(src.implementations) ? src.implementations : [];
+  const isProxy = !!(proxyType || proxyImpls.length > 0);
+  addClaim(trace, {
+    id: "proxy_contract",
+    question: "Does Blockscout report this contract as a proxy with a separate implementation?",
+    status: !srcVerified ? "unverifiable" : isProxy ? "confirmed" : "failed",
+    answer: !srcVerified
+      ? srcUnavailable || `Could not check — ${srcFailWhy}.`
+      : isProxy
+        ? `Yes — Blockscout reports this as a ${proxyType || "proxy"} contract${proxyImpls.length ? ` with implementation ${proxyImpls.join(", ")}` : ""}. Logic may live at the implementation address, which is not checked here.`
+        : "No — Blockscout reports no proxy type and no implementation contract for this address. Non-standard proxy patterns that Blockscout does not detect would not appear here.",
+    evidence: { ...srcBase, proxyType, implementations: proxyImpls },
+    source: srcSource,
+    retrievedAt: nowIso(),
+  });
+
+  // 3h. Owner-restricted functions in verified source --------------------------------------
+  const restricted = srcVerified ? accessRestrictedFunctions(srcText) : null;
+  addClaim(trace, {
+    id: "source_owner_restricted_functions",
+    question: `Do functions in the verified source use a common access-control modifier (${SOURCE_RULES.accessModifierLabel})?`,
+    status: !srcVerified ? "unverifiable" : restricted.length > 0 ? "confirmed" : "failed",
+    answer: !srcVerified
+      ? srcUnavailable
+      : restricted.length > 0
+        ? `Yes — ${restricted.length} function(s) in the verified source carry a common access-control modifier: ${restricted.slice(0, 12).map((f) => `${f.function} (${f.modifier})`).join(", ")}${restricted.length > 12 ? `, +${restricted.length - 12} more` : ""}. Whoever holds those roles can call them. Sentinel does not read who holds them or what each function does beyond its code. Renamed or custom access checks would not be matched.`
+        : `No — no function in the verified source uses a common access-control modifier (${SOURCE_RULES.accessModifierLabel}). Renamed or custom access checks would not be matched, so this is not proof that none exist.`,
+    evidence: {
+      ...srcBase,
+      rule: "function header between the parameter list and the body contains one of the listed modifier names",
+      modifiersSearched: SOURCE_RULES.accessModifierLabel,
+      restrictedCount: restricted ? restricted.length : null,
+      restrictedFunctions: restricted,
+    },
+    source: { ...srcSource, method: "Blockscout verified source text: access-control modifier match" },
+    retrievedAt: nowIso(),
+  });
+
+  // 3i. Mint-style callable function in verified ABI ----------------------------------------
+  const mintFns = srcVerified ? uniqueStrings(abiFns.filter((n) => SOURCE_RULES.mintFunction.pattern.test(n))) : null;
+  addClaim(trace, {
+    id: "source_mint_function",
+    question: `Does the verified ABI list a callable mint-style function (${SOURCE_RULES.mintFunction.label})?`,
+    status: !srcVerified ? "unverifiable" : mintFns.length > 0 ? "confirmed" : "failed",
+    answer: !srcVerified
+      ? srcUnavailable
+      : mintFns.length > 0
+        ? `Yes — the verified ABI lists callable function(s): ${mintFns.join(", ")}. Whether they are access-restricted is shown in the owner-restricted functions claim; whether they can actually create supply depends on the code.`
+        : "No — no callable mint-style function (mint, mintTo, mintBatch, issue, issueTo) appears in the verified ABI. A mint under another name, or in an unverified implementation, would not appear here.",
+    evidence: { ...srcBase, rule: SOURCE_RULES.mintFunction.label, matchedFunctions: mintFns, abiFunctions: srcVerified ? abiFns : null },
+    source: srcSource,
+    retrievedAt: nowIso(),
+  });
+
+  // 3j. Blacklist-style function in verified ABI ---------------------------------------------
+  const blacklistFns = srcVerified ? uniqueStrings(abiFns.filter((n) => SOURCE_RULES.blacklistFunction.pattern.test(n))) : null;
+  addClaim(trace, {
+    id: "source_blacklist_function",
+    question: "Does the verified ABI list a callable blacklist / blocklist / denylist function?",
+    status: !srcVerified ? "unverifiable" : blacklistFns.length > 0 ? "confirmed" : "failed",
+    answer: !srcVerified
+      ? srcUnavailable
+      : blacklistFns.length > 0
+        ? `Yes — the verified ABI lists callable function(s): ${blacklistFns.join(", ")}. They match by name; what they restrict is defined by the contract code.`
+        : "No — no callable function whose name contains blacklist, blocklist or denylist appears in the verified ABI. A restriction under another name would not be matched.",
+    evidence: { ...srcBase, rule: SOURCE_RULES.blacklistFunction.label, matchedFunctions: blacklistFns, abiFunctions: srcVerified ? abiFns : null },
+    source: srcSource,
+    retrievedAt: nowIso(),
+  });
+
+  // 3k. Pause function in verified ABI -------------------------------------------------------
+  const pauseFns = srcVerified ? uniqueStrings(abiFns.filter((n) => SOURCE_RULES.pauseFunction.pattern.test(n))) : null;
+  addClaim(trace, {
+    id: "source_pause_function",
+    question: "Does the verified ABI list a callable pause / unpause function?",
+    status: !srcVerified ? "unverifiable" : pauseFns.length > 0 ? "confirmed" : "failed",
+    answer: !srcVerified
+      ? srcUnavailable
+      : pauseFns.length > 0
+        ? `Yes — the verified ABI lists callable function(s): ${pauseFns.join(", ")}. Such a function can stop transfers when called by whoever is allowed to call it.`
+        : "No — no callable pause or unpause function appears in the verified ABI. A pause under another name would not be matched.",
+    evidence: { ...srcBase, rule: SOURCE_RULES.pauseFunction.label, matchedFunctions: pauseFns, abiFunctions: srcVerified ? abiFns : null },
+    source: srcSource,
+    retrievedAt: nowIso(),
+  });
+
+  // 3l. Fee / tax identifiers in verified source and ABI --------------------------------------
+  const feeFns = srcVerified ? uniqueStrings(abiFns.filter((n) => SOURCE_RULES.feeFunction.pattern.test(n))) : null;
+  const feeTerms = srcVerified ? SOURCE_RULES.feeTerms.filter((term) => srcText.includes(term)) : null;
+  const feeFound = !!(feeFns && feeTerms && (feeFns.length > 0 || feeTerms.length > 0));
+  addClaim(trace, {
+    id: "source_fee_or_tax_logic",
+    question: "Does the verified source or ABI mention fee or tax logic (function names containing fee/tax, or common fee/tax identifiers)?",
+    status: !srcVerified ? "unverifiable" : feeFound ? "confirmed" : "failed",
+    answer: !srcVerified
+      ? srcUnavailable
+      : feeFound
+        ? `Yes — fee/tax identifiers appear in the verified source or ABI${feeFns.length ? ` (functions: ${feeFns.join(", ")})` : ""}${feeTerms.length ? ` (source terms: ${feeTerms.join(", ")})` : ""}. This does not say how much is charged, when, or to whom.`
+        : "No — no fee/tax-named function and none of the listed fee/tax source identifiers were found in the verified source and ABI. A fee written under other names would not be matched.",
+    evidence: {
+      ...srcBase,
+      rule: "ABI function name contains fee or tax; or source text contains one of the listed identifiers",
+      matchedFunctions: feeFns,
+      matchedSourceTerms: feeTerms,
+      sourceTermsSearched: SOURCE_RULES.feeTerms,
+    },
+    source: { ...srcSource, method: "Blockscout verified source text + ABI function names: fee/tax identifier match" },
+    retrievedAt: nowIso(),
+  });
+
   // Limitations -----------------------------------------------------------------------
   addLimitation(
     trace,
-    "Sentinel token_security_check is not an audit and gives no safety verdict. It reads bytecode, owner(), ERC-20 metadata and standard event logs over RPC; it does not read verified source code, ABI or bytecode logic, so honeypots, transfer taxes, hidden mint logic, proxy implementation details and privileged functions that never emit these events are not covered."
+    "Sentinel token_security_check is not an audit and gives no safety verdict. It reads bytecode, owner(), ERC-20 metadata and standard event logs over RPC, and function names plus access-control modifier text from verified source on Blockscout. It does not simulate transactions, read bytecode logic or audit the code; honeypots, transfer taxes in practice, hidden mint logic, proxy implementation code and renamed or custom logic are not covered."
+  );
+  addLimitation(
+    trace,
+    "Verified-source claims are text heuristics on what Blockscout lists: callable ABI function names (mint/mintTo/mintBatch/issue/issueTo; blacklist/blocklist/denylist; pause/unpause; fee/tax), the access-control modifiers onlyOwner, onlyAdmin, onlyRole(...), onlyMinter, onlyManager, onlyOperator, onlyController in function headers, and a fixed list of fee/tax source identifiers. Confirmed means the name or identifier was found, not that the behaviour is dangerous; failed means it was not found, not that it does not exist."
   );
   addLimitation(
     trace,
@@ -502,7 +711,7 @@ export async function checkTokenSecurity(address, options = {}) {
   );
   addLimitation(
     trace,
-    "Free public data sources were used: the public Robinhood Chain RPC. Results depend on that service being available and accurate."
+    "Free public data sources were used: the public Robinhood Chain RPC and the Blockscout API. Results depend on those services being available and accurate; an unavailable Blockscout makes the source claims unverifiable, never failed."
   );
   if (meta.decimals === null) {
     addLimitation(trace, "Token decimals() could not be read; mint amounts are reported in raw units where formatting was not possible.");
