@@ -9,8 +9,14 @@
   "functions": {
     "api/[...path].js": {
       "maxDuration": 30
+    },
+    "api/echo.js": {
+      "maxDuration": 30
     }
   },
+  "rewrites": [
+    { "source": "/api/echo/:rest*", "destination": "/api/echo" }
+  ],
   "headers": [
     {
       "source": "/((?!api/).*)",
