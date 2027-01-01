@@ -6,7 +6,7 @@ Andtrinx is a verification-first ecosystem: specialised agents investigating tok
 
 - **Tracer v0.1** — token diligence (`inspect_token`) and payment / burn verification (`verify_transfer`).
 - **Burn Tracer** (agent #2, part of the Tracer product line) — burned-supply audit (`audit_burns`): full-history burn reconstruction, reconciled against live `balanceOf()`.
-- **Sentinel v0.1** (agent #3, built 26 Dec 2026; CLI + MCP + its own separate demo, live on its own Vercel project `andtrinx-sentinel` at <https://and-sentinel-site.vercel.app> — never merged into the Tracer web demo) — two one-shot, read-only checks: `sentinel_token_check` (6 RPC claims: bytecode, mints from `0x0`, `owner()` status, standard ownership and pause events; plus 7 verified-source claims from Blockscout: verified source/ABI, proxy, restricted functions, mint/blacklist/pause/fee names) and `sentinel_wallet_approvals` (one wallet's ERC-20 approvals on one token: outstanding and unlimited allowances). **Not an audit, no safety verdict, no monitoring or alerts yet.**
+- **Sentinel v0.1** (agent #3, built 26 Dec 2026; CLI + MCP + its own separate demo, live on its own Vercel project `andtrinx-sentinel` at <https://and-sentinel-site.vercel.app> — never merged into the Tracer web demo) — two one-shot, read-only checks: `sentinel_token_check` (6 RPC claims: bytecode, mints from `0x0`, `owner()` status, standard ownership and pause events; plus 7 verified-source claims from Blockscout: verified source/ABI, proxy, restricted functions, mint/blacklist/pause/fee names) and `sentinel_wallet_approvals` (one wallet's ERC-20 approvals on one token: outstanding and unlimited allowances). **Not an audit, no safety verdict.** Watch mode (added 1 Jan 2027, CLI): a local watch list re-runs a check and records or POSTs a deterministic change receipt (with evidence) to a webhook — see the Sentinel section. No hosted scheduler, alert UI or email/Telegram bot yet.
 
 - **ANDTRINX main website + admin** (**live since 1 Jan 2027** at <https://andtrinx-site.devolxxa1.workers.dev>, hosted on Vercel behind the free Cloudflare Worker) — its own separate service (`src/site-server.mjs`, port 8790): an immersive single-page homepage plus a password-protected `/admin` area to edit the copy, links, statuses and the honest "PUBLIC REVEAL TARGET" countdown. It only links out to the Tracer demo; it is not the Tracer demo and not Sentinel's demo. Local guide, deploy steps and full test report: [`docs/06-site.md`](docs/06-site.md).
 
@@ -30,6 +30,7 @@ Inside Tracer, payment verification, Burn Tracer and holder distribution (top-10
 | `audit_burns` — Burn Tracer (agent #2) | **Working** | Full-history burned-supply audit, reconciled against live `balanceOf()` |
 | `sentinel_token_check` — Sentinel v0.1 (agent #3) | **Working — CLI + MCP + own separate demo (live on Vercel)** | 13 claims: 6 RPC claims (bytecode, full-history scan, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` and `Paused`/`Unpaused` events) + 7 verified-source claims from Blockscout (source/ABI available, proxy, owner-restricted functions, mint / blacklist / pause functions, fee or tax logic) — name and modifier matches only. Not an audit. Never in the Tracer web demo |
 | `sentinel_wallet_approvals` — Sentinel v0.1 (agent #3) | **Working — CLI + MCP + own separate demo (live on Vercel)** | 4 RPC claims for one wallet + one token: Approval history scanned, approvals found, outstanding and unlimited (≥ 2^255) allowances from live `allowance()` reads |
+| Sentinel watch mode — CLI (added 1 Jan 2027) | **Working — local watch list + webhook alerts** | `watch add/list/remove/run/alerts`: baseline snapshot per watch, deterministic change rules with evidence (new mints, ownership/pause events, `owner()` change, source verified/lost, proxy reported, newly matched source names; new Approval events, new/increased/unlimited approvals), dedupe by fingerprint, retried webhook delivery. Run by cron/Task Scheduler — no hosted scheduler or alert UI |
 | Trace format + statuses | **Working** | `planned / attempted / confirmed / failed / unverifiable` |
 | Trace attestation | **Working** | Ed25519 signature + SHA-256 payload hash; self-signed by default (see below) |
 | CLI | **Working** | `inspect`, `burns`, `verify`, `sentinel`, `verify-trace` |
@@ -107,6 +108,14 @@ npm run sentinel -- 0xc84b411cae3b86eec20e9699256be7c43b17bd35
 # Sentinel v0.1 — one wallet's ERC-20 approvals on one token (RPC only, ~30 s)
 npm run sentinel -- --wallet 0xfbbb13b8b0c74078a9250fcde7d2f536434aac99 \
   --token 0xc84b411cae3b86eec20e9699256be7c43b17bd35
+
+# Sentinel watch mode — re-run checks and alert on changes (webhook optional; stored in sentinel-watches.json)
+npm run watch -- add token 0xc84b411cae3b86eec20e9699256be7c43b17bd35 --label MEMORIA
+npm run watch -- add wallet 0xfbbb13b8b0c74078a9250fcde7d2f536434aac99 \
+  --token 0xc84b411cae3b86eec20e9699256be7c43b17bd35 --label "sample wallet"
+npm run watch -- run          # first run records the baseline; later runs alert on changes
+SENTINEL_ALERT_WEBHOOK=https://discord.com/api/webhooks/... npm run watch -- run   # or --webhook <url>
+npm run watch -- alerts       # alert history with evidence
 
 # Verify a saved Trace's attestation
 npm run verify-trace -- traces/memoria-trace.json
@@ -357,7 +366,7 @@ Built 26 Dec 2026. Two one-shot, read-only checks, available in the **CLI, the M
 - Wallet approvals cover **only** ERC-20 `Approval` events emitted by the specified token contract. Other tokens, ERC-721/ERC-1155 operator approvals, Permit2 signatures / off-chain permits and native ETH are not included. Allowances set without an `Approval` event are not discovered.
 - An unlimited allowance is a **risk signal**, not proof of loss or malicious intent; Sentinel does not evaluate the spender or whether the wallet trusts it.
 - Any RPC failure, log cap, incomplete history or malformed log is `unverifiable` — never guessed and never turned into `failed`.
-- **No monitoring, scheduling or alerts.** v0.1 is one-shot only (CLI + MCP + its own separate one-shot demo). The demo is live on its own Vercel project `andtrinx-sentinel` (<https://and-sentinel-site.vercel.app>, behind the Cloudflare Worker `sentinel` front door once created); it is a separate app and is never merged into the Tracer demo.
+- **Watch mode is CLI-run re-checks, not a hosted monitoring service.** Added 1 Jan 2027 (`npm run watch`, `src/tracer/watch.mjs`): a local JSON watch list, one fresh signed check per run, deterministic change rules that only fire when both the baseline and the new scan completed, a stored alert history with evidence (max 50 per watch), dedupe by fingerprint, and webhook POST delivery retried until it succeeds. You schedule `watch run` yourself (cron / Windows Task Scheduler); there is no hosted scheduler, no alert UI on the web demo, no built-in email/Telegram bot, no multi-token approval sweep, no blocklist feed, and no balance-drain or role-holder rules. Every alert says "not an audit or safety verdict"; changes are observations (new mint Transfer, owner() change, new unlimited approval, newly matched source name), never a threat or scam label. The one-shot demo is live on its own Vercel project `andtrinx-sentinel` (<https://and-sentinel-site.vercel.app>, behind the Cloudflare Worker `sentinel` front door once created); it is a separate app and is never merged into the Tracer demo.
 
 Example live results (wallet 26 Dec 2026; token re-run 1 Jan 2027, `traces/sentinel-memoria-token-check.json` + `traces/sentinel-memoria-wallet-approvals.json`):
 

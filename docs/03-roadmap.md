@@ -79,11 +79,11 @@ Notes:
 ### 2.3 Not built (do not claim as existing)
 
 - **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Pulse** — no code.
-- **Sentinel monitoring features** — persistent watch lists, scheduled re-runs, alert delivery, blocklist
-  checks, verified-ABI/source claims, multi-token wallet approvals: no code. Only Sentinel v0.1's two
-  one-shot RPC checks exist (CLI + MCP + its own separate locally-verified demo, not deployed yet; not in
-  the Tracer web demo).
-- Scheduled re-runs, notification/alert delivery, historical snapshot storage.
+- **Sentinel** — verified-source claims (Blockscout) and local watch mode (watch list, re-runs, deterministic
+  change rules with evidence, dedupe, webhook alerts) shipped 1 Jan 2027; demo live on Vercel. Still no
+  code: hosted scheduling/state, watch UI on the web demo, Telegram/email bots, blocklist checks,
+  multi-token wallet approvals, role history.
+- Hosted scheduled re-runs, notification integrations (Telegram/email), historical snapshot storage.
 - LLM research assistant, user-created agents, task/bounty network, marketplace, paid tier (x402/USDG),
   hosted API, SLA.
 - Stable public signing identity / ERC-8004 on-chain identity for any signing key (ephemeral self-signed
@@ -124,7 +124,7 @@ Notes:
 | **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
 | **Claim Checker** | Check claims made by crypto projects against evidence | **Planned** as an agent; some checks already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
 | **Pulse** | Monitor selected wallets and important activity | **Planned** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
-| **Sentinel** | Security-surface checks and (planned) threat monitoring for tokens, contracts and wallets | **v0.1 built (26 Dec 2026)** — one-shot CLI + MCP; own separate demo built + verified locally 27 Dec 2026 UTC (not deployed yet; never merged into the Tracer web demo); monitoring/alerts planned | Remaining: deploy the standalone Sentinel demo, persistent watch lists, scheduled polling or indexer/webhook feed, alert delivery shared with Pulse, verified-ABI reads, multi-token wallet approvals |
+| **Sentinel** | Security-surface checks and observable-change watch mode for tokens and one-token wallet approvals | **v0.1 built (26 Dec 2026), extended 1 Jan 2027** — one-shot CLI + MCP with 13 token claims (6 RPC + 7 Blockscout verified-source) and 4 wallet claims; own separate demo live on Vercel (`andtrinx-sentinel`, never merged into the Tracer web demo); local watch mode (watch list, re-runs, deterministic change rules with evidence, dedupe, webhook alerts) | Remaining: Cloudflare Worker `sentinel` front door, hosted scheduling/state + watch UI on the demo, Telegram/email bots, blocklist feed, multi-token wallet approvals, role history |
 
 ### A. Liquidity Guard
 
@@ -190,37 +190,44 @@ testable rules before it can become a claim.
 **Purpose:** security and threat monitoring — watch tokens, contracts and wallets for security-relevant
 changes and warning signs.
 
-**Built in v0.1 (26 Dec 2026): CLI + MCP + its own separate standalone demo** (own server, page, 10 tests, Render blueprint and Cloudflare Worker; built and verified locally 27 Dec 2026 UTC, **not deployed yet**; never in the Tracer web demo — owner direction 27 Dec 2026 UTC):
+**Built in v0.1 (26 Dec 2026): CLI + MCP + its own separate standalone demo** (own server, page, Render
+blueprint and Cloudflare Worker; the demo is now live on its own Vercel project `andtrinx-sentinel` at
+<https://and-sentinel-site.vercel.app> — 1 Jan 2027; never in the Tracer web demo — owner direction 27 Dec
+2026 UTC):
 
-- `token_security_check` (`sentinel_token_check`) — 6 RPC-only claims: contract bytecode, full-history event
-  scan, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` events, standard
-  `Paused`/`Unpaused` events.
-- `wallet_approvals` (`sentinel_wallet_approvals`) — 4 RPC-only claims for one wallet and one token: full
+- `token_security_check` (`sentinel_token_check`) — 13 claims: 6 RPC claims (contract bytecode, full-history
+  event scan, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` events, standard
+  `Paused`/`Unpaused` events) + 7 verified-source claims from Blockscout (verified source/ABI available,
+  proxy, common access-restricted functions, mint / blacklist / pause function names, fee/tax identifiers;
+  name and modifier matches only — added 1 Jan 2027).
+- `wallet_approvals` (`sentinel_wallet_approvals`) — 4 RPC claims for one wallet and one token: full
   `Approval` history scan, approvals found, outstanding allowances from live `allowance()` reads, unlimited
   approvals (≥ 2^255).
+- **Watch mode** (CLI, added 1 Jan 2027) — local watch list (token or wallet+token), baseline snapshot,
+  deterministic change rules with evidence (new mints, ownership/pause events, `owner()` change, source
+  verified/lost, proxy reported, newly matched source names; new Approval events, new/increased/unlimited
+  approvals), fingerprint dedupe, alert history (max 50/watch) and webhook POST delivery with retry. Run by
+  the user's own scheduler (cron / Task Scheduler).
 
 Full rules, data-source validation, live sample Traces and cut candidates: [`05-sentinel.md`](05-sentinel.md).
-No verified source or ABI is read (Blockscout API challenged and Sourcify unreachable from the dev PC on
-26 Dec 2026), so privileged-function, hidden-mint, transfer-tax, honeypot and custom pause/blacklist checks
-are **not** claimed. Sentinel is not an audit and gives no safety verdict or threat score.
+Sentinel is not an audit and gives no safety verdict or threat score; source claims do not audit code.
 
-**Still planned (not built):** persistent scheduled monitoring; ownership / admin-role changes over time;
-large or unusual approvals across many tokens; sudden balance drains from monitored wallets; interactions
-with addresses on a clearly labelled public blocklist (never an unlabelled "scam" claim); alert history with
-evidence for every alert. Sentinel is the security-focused sibling of Pulse: Pulse watches selected
-wallets and activity you choose; Sentinel watches for changes that are security-relevant on tokens,
-contracts and wallets. Both need the same plumbing (persistent watch lists, scheduled polling or an
-indexer/webhook feed, deduplication, alert delivery, hosting budget). Every rule must be deterministic and
-testable, and every alert must carry its evidence; "threat" or "suspicious" is never asserted without a
-stated rule and the data behind it.
+**Still planned (not built):** hosted scheduling and shared watch state (Vercel/Worker), watch UI on the
+Sentinel demo, Telegram/email bots, ownership / admin-role history, large or unusual approvals across
+many tokens, sudden balance drains from monitored wallets, interactions with addresses on a clearly
+labelled public blocklist (never an unlabelled "scam" claim). Sentinel is the security-focused sibling of
+Pulse: Pulse watches selected wallets and activity you choose; Sentinel watch mode watches for observable
+changes on tokens and one-token wallet approvals. Both share the same plumbing direction (watch lists,
+re-runs, deduplication, alert delivery, evidence with every alert). Every rule is deterministic and
+testable; "threat" or "suspicious" is never asserted without a stated rule and the data behind it.
 
 The owner asked on 26 Dec 2026 for the Sentinel build to start immediately (the earlier 10 Jan 2027
 scheduled build was cancelled), and v0.1 shipped the same day.
 
 Each future agent or capability, when it is actually built, must ship with: offline tests, a live sample
-Trace, documented limitations, and a public statement of what it cannot see. Only Sentinel v0.1 and Burn
-Tracer have shipped alongside Tracer; Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker,
-Pulse and Sentinel's monitoring features have no code today.
+Trace, documented limitations, and a public statement of what it cannot see. Sentinel (including watch
+mode) and Burn Tracer have shipped alongside Tracer; Liquidity Guard, Holder Delta, Deployer & Funding
+Trace, Claim Checker and Pulse have no code today.
 
 ---
 
@@ -539,7 +546,7 @@ contract address is published, before the box "Contract actually deployed, verif
 - Announce a token contract/ticker before it exists or launch a token to satisfy a date; let a token launch
   date override product readiness.
 - Ship a claim without a source, timestamp and status.
-- Describe a planned Sentinel capability (monitoring, alerts, multi-token approvals) or a future agent
+- Describe a planned Sentinel capability (hosted scheduling, watch UI, multi-token approvals, blocklist checks) or a future agent
   (Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Pulse) as built or available
   when it has no code; or describe Sentinel v0.1 as an audit, a safety verdict, a threat score or a
   honeypot/rug detector.

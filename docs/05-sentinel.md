@@ -1,6 +1,6 @@
 # Sentinel — design, build record and limitations
 
-Status: **v0.1 built (26 Dec 2026), verified-source claims added 1 Jan 2027 — CLI + MCP + its own separate demo, live on its own Vercel project `andtrinx-sentinel` (<https://and-sentinel-site.vercel.app>); the Cloudflare Worker `sentinel` front door is the remaining step. Never part of the Tracer web demo. No monitoring, scheduling or alerts.**
+Status: **v0.1 built (26 Dec 2026), verified-source claims added 1 Jan 2027, watch mode (local watch list + webhook alerts) added 1 Jan 2027 — CLI + MCP + its own separate demo, live on its own Vercel project `andtrinx-sentinel` (<https://and-sentinel-site.vercel.app>); the Cloudflare Worker `sentinel` front door is the remaining step. Never part of the Tracer web demo. Watch mode is run by the user's own scheduler; no hosted scheduler or alert UI.**
 
 > **Separation rule (owner direction, 27 Dec 2026 UTC):** Sentinel must **not** be merged into the Tracer
 > site/demo. It has its own separate demo. An earlier attempt on 27 Dec UTC that added a Sentinel tab to the
@@ -33,8 +33,11 @@ you choose; Sentinel watches for changes that are security-relevant on tokens, c
 
 **What shipped in v0.1 (26 Dec 2026, extended 1 Jan 2027):** two one-shot, read-only checks —
 `sentinel_token_check` (`token_security_check` Trace: 6 on-chain RPC claims + 7 verified-source claims from
-Blockscout) and `sentinel_wallet_approvals` (`wallet_approvals` Trace: 4 RPC claims). Persistent monitoring,
-scheduled re-runs and alert delivery are **not** built (§7).
+Blockscout) and `sentinel_wallet_approvals` (`wallet_approvals` Trace: 4 RPC claims) — plus **watch mode**
+(1 Jan 2027, §3.8): a persistent local watch list, re-runs on demand, deterministic change rules with
+evidence, alert history, dedupe and webhook delivery (`src/tracer/watch.mjs`, `watch` CLI commands). You
+schedule the runs yourself (cron / Windows Task Scheduler). A hosted scheduler, alert UI on the web demo and
+built-in email/Telegram bots are **not** built (§7).
 
 ## 2. What Sentinel is not
 
@@ -174,8 +177,61 @@ trusts it.
 
 | File | Task | Live result (26 Dec 2026) |
 |---|---|---|
-| `sentinel-memoria-token-check.json` | `token_security_check` (MEMORIA) | 3 confirmed · 2 failed · 1 unverifiable. Confirmed: bytecode (3,248 bytes), full history scanned to block 147,078,612 (60 queries, 1 event inspected), 1 mint from `0x0` of 1,000,000,000 MEMORIA at block 117,090,764 (initial supply). Failed: no standard `OwnershipTransferred` events, no standard `Paused`/`Unpaused` events. Unverifiable: `owner()` reverted (not implemented or different access-control model) |
+| `sentinel-memoria-token-check.json` | `token_security_check` (MEMORIA) | Re-run 1 Jan 2027: 4 confirmed · 8 failed · 1 unverifiable (13 claims). Confirmed: bytecode (3,248 bytes), full history from block 0 scanned to block 151,111,382, 1 mint from `0x0` of 1,000,000,000 MEMORIA at block 117,090,764 (initial supply), verified source + ABI on Blockscout (`PonsV2LauncherToken`, 18 ABI functions). Failed: no standard `OwnershipTransferred` events, no standard `Paused`/`Unpaused` events, not a proxy, no common access modifier, no mint/blacklist/pause function names, no fee/tax identifiers. Unverifiable: `owner()` reverted. (First run 26 Dec 2026 was 3/2/1 with the 6 RPC claims.) |
 | `sentinel-memoria-wallet-approvals.json` | `wallet_approvals` (wallet `0xfbbb…aac99`, token MEMORIA) | 4 confirmed. 15 queries to block 147,078,833, 8 Approval events, 2 spenders: one unlimited allowance (`2^256 - 1`) to `0xb300…028d` (last approved block 144,555,177) and one finite outstanding allowance of 13,990,811.869610500668715876 MEMORIA to `0x0000…8ba3` |
+
+### 3.8 Watch mode — re-runs, deterministic changes, webhook alerts (added 1 Jan 2027)
+
+`src/tracer/watch.mjs` + `node src/cli.mjs watch ...` (`npm run watch -- ...`). This is the monitoring
+piece that was missing from the original plan, built local-first: no cloud storage or scheduler dependency.
+
+- **Watch list:** one JSON store (default `sentinel-watches.json`, `--store` or `SENTINEL_WATCH_STORE`
+  overrides; git-ignored). `watch add token <address> [--label name]` or `watch add wallet <wallet> --token
+  <token>`. Duplicate kind+addresses returns the existing watch. `watch list`, `watch remove <id>`,
+  `watch alerts [--id id]`.
+- **Baseline:** `watch run` runs each watch's normal Sentinel check (signed Trace), compares it with the
+  stored baseline snapshot (claim statuses + evidence), then replaces the baseline. The first run only
+  records a baseline — no alert. `--id <watch-id>` runs one watch. A failed check keeps the old baseline,
+  sets `lastRunStatus: "error"` and exits non-zero (the other watches still run).
+- **Change rules — token_security_check** (each change: `{ rule, claimIds, summary, evidence }`):
+  - `contract_removed` — bytecode was present, now absent.
+  - `new_mint_events` — both scans complete and `mintCount` increased (summary carries delta, total minted
+    before → after, largest/last mint with tx).
+  - `ownership_transferred` — both scans complete and `OwnershipTransferred` count increased.
+  - `owner_changed` — `owner()` readable before and after: address changed, became zero address
+    (renounced), or returned from zero to an address. Not fired when either read errored.
+  - `pause_event` / `unpause_event` — both scans complete and Paused / Unpaused count increased.
+  - `source_verified` — verified source/ABI confirmed now and not confirmed in the baseline;
+    `source_verification_lost` — confirmed before, now `failed`. `unverifiable` never fires.
+  - `proxy_reported` — proxy claim confirmed now and not confirmed before.
+  - `restricted_functions_detected`, `mint_function_detected`, `blacklist_function_detected`,
+    `pause_function_detected`, `fee_or_tax_detected` — matched names in the verified source/ABI; fires
+    when names are newly matched relative to the baseline (evidence lists the added names). Name matches
+    only — `confirmed` means the name is present, not that behaviour is dangerous.
+- **Change rules — wallet_approvals** (only when both the baseline and the new Approval scan are complete):
+  - `new_approval_events` — `approvalEvents` increased (delta, spenders, most recent approval).
+  - `new_outstanding_approval` / `new_unlimited_approval` — a spender that was not in the baseline
+    history now has a non-zero / unlimited (≥ 2^255) allowance.
+  - `unlimited_approval_granted` — an existing spender's allowance went from finite to unlimited.
+  - `allowance_increased` — an existing spender's finite allowance increased.
+  - Revocations / allowance decreases are not alerted; a baseline allowance read that failed is never
+    treated as an increase.
+- **Silence on incomplete data:** any rule whose scan/lookup/source was incomplete or `unverifiable` does
+  not fire. Status-only transitions (e.g. `ownership_active` unverifiable → confirmed) are shown by
+  `watch run` under `status:` but are not alerts.
+- **Alerts:** stored per watch (`alerts[]`, max 50, never deleted on delivery), with id, timestamp, traceId,
+  trace summary, fingerprint, `changes` (including evidence), plain-English `text`, `delivered`,
+  `deliveredAt`, `attempts`, `lastError`. Dedupe: a change set whose fingerprint equals the watch's last
+  alert fingerprint is not recorded again.
+- **Delivery:** generic webhook POST (`--webhook <url>` or `SENTINEL_ALERT_WEBHOOK`; `--no-deliver` skips).
+  Payload: `{ source: "andtrinx-sentinel-watch", event: "sentinel.watch.alert", alertId, at, watch: { id,
+  kind, label, subject }, traceId, traceSummary, text, content, changes }`. `content` duplicates `text` so
+  a Discord webhook URL works as-is. Any 2xx is delivered; a failure is stored on the alert and retried on
+  every later run until it succeeds. With no webhook configured, alerts stay stored and undelivered.
+- **Wording rule:** every alert ends "This is a change receipt, not an audit or safety verdict." Rule
+  names and summaries state observations only — no "threat", "suspicious", "safe" or "scam" labels.
+- **Not built:** hosted scheduling/state on Vercel or Worker, watch UI on the web demo, email/Telegram
+  bots, multi-token approval sweeps, blocklist feeds, balance-drain rules, ownership/role history.
 
 ## 4. Design principles (non-negotiable)
 
@@ -326,14 +382,31 @@ trusts it.
       pastes `deploy/cloudflare-worker-sentinel-vercel.js`).
 - [ ] Public "Sentinel is live" mention (pending the Worker URL verification).
 
+### 5.4 Watch mode verification (1 Jan 2027)
+
+- `npm test`: **178/178 pass** including new `test/watch.test.mjs` (20 tests: every token/wallet diff rule,
+  incomplete-scan silence, store add/dedupe/remove/round-trip, baseline → no change → change → alert flow,
+  webhook success payload, delivery failure + retry, no-webhook and `--no-deliver`, fingerprint dedupe,
+  check-error keeps baseline, `--id` selection, alert text/payload, CLI add/list/remove/alerts).
+- Live end-to-end (local temp store, real RPC + Blockscout): `watch add` + `watch run` recorded baselines
+  for a MEMORIA token watch and a sample wallet watch. Re-running against an edited older baseline (mint
+  count 0, 7 approval events, no unlimited spender) produced `new_mint_events` (1 new mint, 0 → 1,000,000,000
+  MEMORIA) and for the wallet `new_approval_events` (7 → 8) + `new_unlimited_approval` (spender
+  `0xb300000b72deaeb607a12d5f54773d1c19c7028d`); both alerts were POSTed to a local webhook receiver
+  (`event: sentinel.watch.alert`, plain-English `text` + structured `changes` with evidence) and marked
+  delivered. This simulates an older baseline — no real on-chain change occurred during the test.
+
 ## 7. Later (not in v0.1)
 
 - **Sentinel demo Worker + custom domain:** the demo is live on Vercel (§5.3); creating Cloudflare Worker
   `sentinel` (`deploy/cloudflare-worker-sentinel-vercel.js`) and optionally attaching a domain are owner steps
   (`docs/04-demo-hosting.md` §8). It stays separate from the Tracer demo.
-- **Monitoring / alerts:** persistent watch lists, scheduled runs, dedupe and alert delivery (this is where
-  Sentinel and Pulse share plumbing). Needs a free scheduler/storage decision and a hosting budget
-  review; not part of the one-shot v0.1. This is the main missing piece of the original Sentinel plan.
+- **Monitoring / alerts:** core built 1 Jan 2027 as local-first watch mode (§3.8): persistent watch list,
+  re-runs, deterministic rules with evidence, alert history, dedupe and webhook delivery. Still later:
+  hosted scheduling and shared state (Vercel functions / Cloudflare Worker + cron + KV/D1), a watch UI on
+  the Sentinel demo (add/remove watch, alert feed), built-in Telegram/email delivery, and reuse of the
+  watch plumbing by Pulse. Note: a hosted scheduler needs a storage binding and owner dashboard setup, so
+  it was not added to the current Vercel origin.
 - **Deeper source analysis:** 1 Jan 2027 added name/modifier-only verified-source claims (§3.2). Still later:
   reading role holders and access control (AccessControl, multisig), decoding non-standard pause/blacklist
   events, proxy implementation checks and behavioural simulation (honeypot / tax in practice).
@@ -345,7 +418,9 @@ trusts it.
 
 ## 8. Open decisions for the owner (non-blocking)
 
-- Alert channel later (Telegram/Discord/webhook/email) — v0.1 does not need one.
+- Alert channel: generic webhook is built (1 Jan 2027) and Discord webhook URLs work as-is; a dedicated
+  Telegram bot or email sender is still open. Who schedules `watch run` (local cron / Task Scheduler vs a
+  hosted scheduler) is the owner's call.
 - Deploying the standalone Sentinel demo (when, and whether to post about it) — the build and deploy files are
   ready (§5.1); the Tracer demo stays untouched, and Sentinel will not be merged into it.
 - Whether Token-2022-like extensions or only ERC-20-style contracts are in scope (v0.1: EVM / Robinhood Chain).
@@ -353,7 +428,7 @@ trusts it.
 ## 9. Never say (about Sentinel)
 
 - "Sentinel audits contracts", "Sentinel keeps your wallet safe", "honeypot/rug detector", "AI security agent",
-  "blocks threats", "real-time protection" (until scheduled monitoring actually ships), "threat score", or
+  "blocks threats", "real-time protection", "hosted monitoring service", "threat score", or
   anything implying Sentinel audits code, reads bytecode logic or verifies behaviour. It does read verified
   source/ABI from Blockscout since 1 Jan 2027 — say only that it matches function names, fee/tax identifiers
   and common access modifiers, and that `confirmed` means the name was found, not that the code is unsafe.

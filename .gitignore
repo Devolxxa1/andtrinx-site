@@ -11,3 +11,7 @@ site/content.json.*.tmp
 # Vercel: `public/` is generated from web/site/ by scripts/build-vercel-site.mjs; .vercel is local CLI state
 public/
 .vercel/
+
+# Sentinel watch mode local state (watch list, baselines, alert history)
+sentinel-watches.json
+sentinel-watches.json.*.tmp
