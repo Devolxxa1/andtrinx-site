@@ -3,22 +3,23 @@
 // Why this file exists: on some networks *.vercel.app (and *.onrender.com before it) is blocked:
 // the TCP connection opens but the HTTPS request hangs, so phones never load the page. Cloudflare's
 // edge is reachable there, so this Worker forwards every request to the Tracer Vercel production
-// URL and keeps the stable *.workers.dev address.
+// URL and keeps a stable *.workers.dev address.
 //
 // This is a copy of deploy/cloudflare-worker.js with ORIGIN changed from the Render demo to Vercel.
 // deploy/cloudflare-worker.js is left untouched as the Render fallback.
 //
 // Deploy (dashboard, no CLI/npm):
-//   dash.cloudflare.com -> Workers & Pages -> your Tracer Worker (e.g. andtrinx-tracer)
-//   -> Edit code -> replace everything with this whole file -> Deploy.
-//   URL: https://<worker-name>.<your-subdomain>.workers.dev   (same address as before)
+//   dash.cloudflare.com -> Workers & Pages -> Create -> Worker -> name it `and-tracer-site`
+//   -> Deploy -> Edit code -> replace everything with this whole file -> Deploy.
+//   URL: https://and-tracer-site.<your-subdomain>.workers.dev   (here: and-tracer-site.devolxxa1.workers.dev)
+//   The older Worker `andtrinx-tracer` still forwards to the Render fallback until retired.
 //
 // It forwards the visitor's real IP in X-Andtrinx-Visitor-IP so the demo's per-visitor
 // limits still work behind the Worker (the Tracer server only trusts that header when
 // TRUST_PROXY=1, which Vercel mode sets automatically). It passes request bodies and
 // responses through unchanged and keeps no state.
 
-const ORIGIN = "https://andtrinxtracer.vercel.app";
+const ORIGIN = "https://and-tracer-site.vercel.app";
 const VISITOR_HEADER = "X-Andtrinx-Visitor-IP";
 
 export default {
