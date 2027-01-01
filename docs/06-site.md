@@ -280,8 +280,18 @@ handler), `scripts/build-vercel-site.mjs` (copies `web/site/` into `public/`), `
   on the next cold start (the admin shows the non-durable warning).
 - `SITE_SESSION_SECRET` is required for reliable admin sign-in on Vercel (otherwise each warm instance
   signs with its own random key). Sign-out revocation and the sign-in rate limit are per instance.
-- The Cloudflare Worker files are unchanged. If the site moves to Vercel, the Worker/Render copy can stay
-  as a fallback or simply stop being the shared link.
+- API routing: Vercel's catch-all `api/[...path].js` only matched one path segment in production, so the
+  function is a single `api/index.js` and `vercel.json` rewrites `/api/:path+` to it (rewrites keep the
+  original URL, including nested paths like `/api/admin/login`, in `req.url`).
+- **If `*.vercel.app` will not open on your network** (TCP connects, HTTPS hangs — seen on some ISPs):
+  keep the Cloudflare edge in front with `deploy/cloudflare-worker-site-vercel.js`. It is the same
+  Worker as before with `ORIGIN = "https://andtrinx-site.vercel.app"`. Paste it into the existing site
+  Worker (`andtrinx-site`) in the Cloudflare dashboard → Deploy; the site stays on
+  `https://andtrinx-site.<your-subdomain>.workers.dev`, reachable wherever Cloudflare is.
+- The original Worker/Render files are unchanged and can stay as a fallback.
+- Vercel project settings (set once): Framework `Other`, Build Command `node scripts/build-vercel-site.mjs`,
+  Output Directory `public`, Install Command `echo skip install`; Git `Devolxxa1/andtrinx-site` branch `main`;
+  Vercel Authentication protection off; domain `andtrinx-site.vercel.app` added to the project.
 
 ### Option B — Render (origin) + Cloudflare Worker front door
 
