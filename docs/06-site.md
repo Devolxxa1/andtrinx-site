@@ -21,9 +21,9 @@ links, statuses and countdown without touching code.
 | Homepage | `web/site/index.html`, `site.css`, `app.js`, `scene.js`, `fonts.css` | Semantic HTML first; canonical URL fallback; zero external requests (fonts embedded as woff2 data URIs, no CDN, no tracker) |
 | Brand assets | `web/site/brand/andtrinx-logo.png`, `web/site/brand/tracer-icon.png` | Copied **byte-for-byte** from `brand/assets/andrinx-mark-transparent.png` and `brand/assets/tracer-avatar.png`; never redrawn, recoloured, cropped or regenerated. The artwork in the lockup reads "ANDRINX"; the site's own text always spells **ANDTRINX** |
 | Admin UI | `web/site/admin.html`, `admin.css`, `admin.js` | Sign-in view + 8-section editor, no inline scripts/styles (strict CSP) |
-| Tests (29) | `test/site-server.test.mjs`, `test/vercel-site.test.mjs` | Content model, config, static allow-list/CSP, brand byte-identity, auth, rate limits, saves, GitHub sync, failures, Vercel adapter + shared-secret sessions |
+| Tests (34) | `test/site-server.test.mjs`, `test/vercel-site.test.mjs`, `test/vercel-tracer.test.mjs` | Content model, config, static allow-list/CSP, brand byte-identity, auth, rate limits, saves, GitHub sync, failures, Vercel adapter + shared-secret sessions, Vercel Tracer app switch/build |
 | Deploy files | `render-site.yaml`, `deploy/cloudflare-worker-site.js` | Free Render service `andtrinx-site` + its own free Cloudflare Worker front door |
-| Vercel hosting | `vercel.json`, `api/index.js`, `scripts/build-vercel-site.mjs` | Static CDN from generated `public/` (copy of `web/site/`) + one Node function wrapping the same `src/site-server.mjs` handler |
+| Vercel hosting | `vercel.json`, `api/index.js`, `scripts/build-vercel-site.mjs` | One repo, two Vercel projects: `andtrinx-site` (this site, default) and `andtrinx-tracer` (`ANDRINX_APP=tracer`). Static assets come from generated `public/`; `/`, `/admin` and `/api/*` are served by one Node function wrapping the same `src/site-server.mjs` handler (or `src/web-server.mjs` for Tracer) so each app sends its own CSP headers |
 
 ### The homepage in one paragraph
 
@@ -245,7 +245,9 @@ runs as a short-lived function.
 ### Option A — Vercel (static CDN + one serverless function)
 
 Ready-made files in the repo: `vercel.json`, `api/index.js` (wraps the same `src/site-server.mjs`
-handler), `scripts/build-vercel-site.mjs` (copies `web/site/` into `public/`), `npm run build:vercel`.
+handler; with `ANDRINX_APP=tracer` it runs `src/web-server.mjs` instead, for the separate Tracer project),
+`scripts/build-vercel-site.mjs` (builds `public/`: static `site/` assets + `robots.txt`; the HTML pages are
+served by `api/index.js`), `npm run build:vercel`.
 
 **Dashboard deploy:**
 
@@ -264,6 +266,8 @@ handler), `scripts/build-vercel-site.mjs` (copies `web/site/` into `public/`), `
 
    Do **not** set `HOST`, `PORT`, `TRUST_PROXY`, `SITE_MODE` or `SITE_CONTENT_FILE`: the function detects
    Vercel and defaults to public mode, trusted proxy headers and `/tmp/andtrinx-site-content.json`.
+   Do **not** set `ANDRINX_APP` on this project (unset = main site); `ANDRINX_APP=tracer` belongs only on
+   the separate Vercel project **`andtrinx-tracer`** (see `docs/04-demo-hosting.md` Option V).
 3. **Deploy.** Public URL: `https://<project>.vercel.app` — homepage `/`, admin `/admin`, health
    `/api/health`, robots `/robots.txt`. Verify with the same checklist as Step 3 below.
 
@@ -272,8 +276,12 @@ handler), `scripts/build-vercel-site.mjs` (copies `web/site/` into `public/`), `
 
 **How it differs from Render:**
 
-- `web/site/` stays the single source of truth; `public/` is generated and git-ignored. Content changes
-  made in `/admin` do not need a redeploy: the homepage fetches `/api/content` at load.
+- `web/site/` stays the single source of truth; `public/` is generated and git-ignored (static assets only).
+  `/` and `/admin` are rewrites to `api/index.js` so the site server sends the pages with its own strict CSP
+  headers; `vercel.json` keeps the static-asset security headers but no longer sets a global CSP (the Tracer
+  project's page needs inline scripts/styles). The function bundles `web/**` and `traces/**` via
+  `includeFiles`. Content changes made in `/admin` do not need a redeploy: the homepage fetches
+  `/api/content` at load.
 - Vercel's filesystem is read-only except `/tmp`. With `SITE_GITHUB_TOKEN` set, a cold function loads the
   latest committed `site/content.json` from GitHub, saves commit it there, and warm functions re-read it
   when their copy is older than 15 s. Without the token, edits live only in that warm instance and vanish
@@ -293,7 +301,10 @@ handler), `scripts/build-vercel-site.mjs` (copies `web/site/` into `public/`), `
 - The original Worker/Render files are unchanged and can stay as a fallback.
 - Vercel project settings (set once): Framework `Other`, Build Command `node scripts/build-vercel-site.mjs`,
   Output Directory `public`, Install Command `echo skip install`; Git `Devolxxa1/andtrinx-site` branch `main`;
-  Vercel Authentication protection off; domain `andtrinx-site.vercel.app` added to the project.
+  Vercel Authentication protection off; domains `andtrinxsite.vercel.app` and `andtrinx-site.vercel.app`
+  attached. A push to `main` deploys both Vercel projects (`andtrinx-site` and `andtrinx-tracer`).
+- Live main site 1 Jan 2027: **<https://andtrinx-site.devolxxa1.workers.dev>** (Cloudflare Worker ->
+  Vercel); `andtrinxsite.vercel.app` serves the same deployment directly where `*.vercel.app` is reachable.
 
 ### Option B — Render (origin) + Cloudflare Worker front door
 

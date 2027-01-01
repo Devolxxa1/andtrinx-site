@@ -1,11 +1,12 @@
 # Public demo — limits, hosting and go-live checklist
 
 Status: **live as of 26 Dec 2026 — public link <https://andtrinx-tracer.devolxxa1.workers.dev>**, a free
-Cloudflare Worker front door (`deploy/cloudflare-worker.js`) in front of the free Render origin
-<https://andtrinx-tracer-demo.onrender.com> (direct `*.onrender.com` is blocked on the owner's network).
-Go-live checklist §6 passed (evidence in §5); the with-link X post is cleared once the owner has opened the
-Worker page himself. Public repo: <https://github.com/Devolxxa1/andtrinx-site>. The free origin sleeps
-when idle, so the first load after a quiet period can take 30–90 s to wake.
+Cloudflare Worker front door. **Vercel deployment added 1 Jan 2027:** <https://andtrinxtracer.vercel.app>
+(project `andtrinx-tracer`, same repo) serves the demo with no sleeping origin. The Worker switches to Vercel
+as soon as its code is replaced with `deploy/cloudflare-worker-tracer-vercel.js` (Option V); until then it
+forwards to the old Render origin <https://andtrinx-tracer-demo.onrender.com>, which stays as a fallback.
+Direct `*.vercel.app` and `*.onrender.com` are blocked on the owner's network. Public repo:
+<https://github.com/Devolxxa1/andtrinx-site>. Go-live checklist (§6) passed (evidence in §5).
 
 The demo is the same zero-dependency Node server (`src/web-server.mjs`) that powers `npm run web`, started in
 **public mode**. It serves the same single-page site (`web/index.html`: three tools, saved results, light + dark
@@ -32,14 +33,17 @@ when the env vars below are unset):
 | Saved results (`/api/samples/*`) | **unlimited** | Real signed Traces shipped in `traces/`; static JSON, no RPC calls |
 | Optional token allowlist (`DEMO_ALLOWED_TOKENS`) | off (any valid address) | Set it to restrict live scans to named tokens if the RPC struggles |
 
-**Live demo now — reveal config (29 Dec 2026, committed in `render.yaml`):** `HEAVY_PER_IP=0`,
+**Live demo now — reveal config (29 Dec 2026; set in `render.yaml` and as env vars on the Vercel project):** `HEAVY_PER_IP=0`,
 `VERIFY_PER_IP=0`, `DAILY_SCAN_CAP=0` (no per-visitor, verification or daily scan caps — `0` disables a cap
 in the server), `MAX_QUEUE=30`, `QUEUE_WAIT_SEC=180`, `CACHE_TTL_SEC=600`. What still applies: **one live
 scan runs at a time** (extra requests wait in the queue — 30 deep, up to 180 s), scans are cached for 10
 minutes, saved results are unlimited, and queue-full / wait-timeout refusals are still `503` +
 `Retry-After`. Checked live on 29 Dec 2026 through the Worker: `GET /api/usage` → `liveScansPerVisitor: 0`,
 `verificationsPerVisitor: 0`, `dailyScanCap: 0`, `queueLength: 30`, `oneScanAtATime: true`. To put caps back,
-edit the Render service env (or `render.yaml`) and redeploy — no code change needed.
+edit the Vercel project env vars (or the Render service env / `render.yaml`) and redeploy — no code change needed.
+On Vercel the queue, cache and counters are in-memory **per warm function instance** (several instances can
+run at once): the reveal config has no caps, so the only visible difference is that "one live scan at a time"
+applies per instance; cached scans live 10 minutes per instance too. The Render fallback is still one process.
 
 Fairness rules implemented in the server:
 
@@ -87,7 +91,50 @@ fixed sample ids.
 
 ## 3. Hosting
 
-### Option A — Render Blueprint (recommended free route)
+### Option V — Vercel (current production origin)
+
+The Tracer demo runs as Vercel project **`andtrinx-tracer`** (same repo as everything else) at
+**<https://andtrinxtracer.vercel.app>**, with `andtrinx-tracer.vercel.app` as an alias. One function
+(`api/index.js`) serves `/` and `/api/*`; static `public/` only holds `robots.txt`.
+
+1. Repo files used: `vercel.json`, `api/index.js` (selects the Tracer handler when `ANDRINX_APP=tracer`),
+   `scripts/build-vercel-site.mjs` (with `ANDRINX_APP=tracer` it writes `public/robots.txt`). Nothing extra
+   to configure in the repo.
+2. Vercel project settings: Git `Devolxxa1/andtrinx-site` branch `main`, Framework `Other`, Build Command
+   `node scripts/build-vercel-site.mjs`, Output Directory `public`, Install Command `echo skip install`,
+   Vercel Authentication protection off.
+3. Environment variables (Production and Preview):
+
+   | Key | Value |
+   |---|---|
+   | `ANDRINX_APP` | `tracer` (selects the Tracer app; leave unset on the `andtrinx-site` project) |
+   | `DEMO_MODE` | `public` |
+   | `TRUST_PROXY` | `1` |
+   | `HEAVY_PER_IP` | `0` |
+   | `VERIFY_PER_IP` | `0` |
+   | `DAILY_SCAN_CAP` | `0` |
+   | `MAX_QUEUE` | `30` |
+   | `QUEUE_WAIT_SEC` | `180` |
+   | `CACHE_TTL_SEC` | `600` |
+   | `ANDRINX_TRACE_PRIVATE_KEY` | optional secret: stable Ed25519 signing key (same format as local, see `.env.example`) |
+
+   `DEMO_MODE` and `TRUST_PROXY` are also defaulted by the wrapper whenever `VERCEL` is set, so only
+   `ANDRINX_APP=tracer` is strictly required to select the app.
+4. **Function limits:** `vercel.json` sets `maxDuration: 300` (Hobby's maximum with Fluid compute) and
+   `includeFiles: "{traces,web}/**"` so the saved Traces and `web/index.html` ship with the function.
+   Live scans take about 10 s (checked 1 Jan 2027); the 180 s queue wait fits inside 300 s.
+5. **Public link:** direct `*.vercel.app` is blocked on the owner's network, so the Cloudflare Worker
+   `andtrinx-tracer` keeps the public address **<https://andtrinx-tracer.devolxxa1.workers.dev>**. Replace
+   its code with `deploy/cloudflare-worker-tracer-vercel.js` (identical to the old Worker, `ORIGIN` is now
+   `https://andtrinxtracer.vercel.app`) and Deploy. The old Render origin is no longer used once the Worker
+   points to Vercel.
+6. Verified on Vercel 1 Jan 2027 (via an external reader, since `*.vercel.app` is blocked here):
+   `/api/health` 200 `"service":"andtrinx-tracer","mode":"public"`, `/api/usage` shows the uncapped
+   config, `/api/samples` lists all 6 saved Traces and `/api/samples/memoria-inspect` returns the signed
+   Trace, live `/api/inspect` for MEMORIA returned 200 in 10 s and live `/api/burns` returned 200 in 9 s
+   (6 confirmed). `robots.txt` 200.
+
+### Option A — Render Blueprint (fallback origin)
 
 `render.yaml` in the repo root defines a free web service with public mode and the reveal config (no caps,
 queue 30, wait 180 s). **Done: deployed 26 Dec 2026 as `andtrinx-tracer-demo` →
@@ -217,12 +264,14 @@ Steps as done:
 
 ## 4. Environment variables
 
-Built-in defaults are shown; values in parentheses are what the live Render service sets in `render.yaml`
-(the current reveal config).
+Built-in defaults are shown; values in parentheses are what the live demo sets (same values in the Vercel
+project env and in `render.yaml` — the current reveal config). `ANDRINX_APP=tracer` selects the Tracer app
+on Vercel (unset = main site).
 
 | Variable | Default (public mode) | Meaning |
 |---|---|---|
-| `DEMO_MODE` | `local` (or `public` in the Docker image) | `public` enables the limits below; `--public` does the same |
+| `ANDRINX_APP` | unset (= `site`) | On Vercel: `tracer` runs the Tracer demo (`src/web-server.mjs`); leave unset on the main-site project |
+| `DEMO_MODE` | `local` (or `public` in the Docker image / on Vercel with `ANDRINX_APP=tracer`) | `public` enables the limits below; `--public` does the same |
 | `HOST` / `PORT` | `0.0.0.0` / `8787` in public mode; `127.0.0.1` / `8787` locally | Bind address (hosts usually set `PORT`) |
 | `TRUST_PROXY` | off | `1` = trust proxy headers for the visitor IP: a valid `X-Andtrinx-Visitor-IP` (sent by the Cloudflare Worker front door) wins, then the first `X-Forwarded-For` hop |
 | `HEAVY_PER_IP` | `3` (live: `0`) | Live scans per visitor per window; `0` disables this cap |
