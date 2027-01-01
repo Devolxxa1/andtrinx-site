@@ -349,6 +349,7 @@ test("loadSiteConfig reads flags and env with safe defaults", () => {
   assert.equal(defaults.adminUser, "admin");
   assert.equal(defaults.adminPassword, "");
   assert.equal(defaults.sessionHours, 12);
+  assert.equal(defaults.sessionSecret, "");
   assert.equal(defaults.github, null);
   assert.match(defaults.contentFile.replace(/\\/g, "/"), /\/site\/content\.json$/);
 
@@ -366,6 +367,8 @@ test("loadSiteConfig reads flags and env with safe defaults", () => {
   assert.throws(() => loadSiteConfig({ SITE_ADMIN_PASSWORD: "short" }, []), /at least 10 characters/);
   assert.throws(() => loadSiteConfig({ SITE_ADMIN_USER: "u".repeat(65) }, []), /SITE_ADMIN_USER must be at most 64/);
   assert.throws(() => loadSiteConfig({ SITE_SESSION_HOURS: "0" }, []), /SITE_SESSION_HOURS must be an integer/);
+  assert.throws(() => loadSiteConfig({ SITE_SESSION_SECRET: "too-short" }, []), /SITE_SESSION_SECRET must be at least 32/);
+  assert.equal(loadSiteConfig({ SITE_SESSION_SECRET: "s".repeat(32) }, []).sessionSecret, "s".repeat(32));
 
   const admin = loadSiteConfig({ SITE_ADMIN_PASSWORD: PASSWORD, SITE_ADMIN_USER: " owner " }, []);
   assert.equal(admin.adminPassword, PASSWORD);
@@ -654,7 +657,7 @@ test("login requires the admin header, rejects bad credentials and sets a strict
         durable: false,
         mode: "local",
         github: null,
-        note: "Saved to this server's disk only (site/content.json). A free Render instance resets its disk on restart or redeploy — set SITE_GITHUB_TOKEN for durable saves, and use Export JSON as a backup.",
+        note: "Saved to this server's disk only (site/content.json). A free hosted instance resets its disk on restart or redeploy — set SITE_GITHUB_TOKEN for durable saves, and use Export JSON as a backup.",
       },
     });
     assert.match(ok.setCookie, /^andtrinx_admin=v1\.\d+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+; /);

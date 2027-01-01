@@ -21,8 +21,9 @@ links, statuses and countdown without touching code.
 | Homepage | `web/site/index.html`, `site.css`, `app.js`, `scene.js`, `fonts.css` | Semantic HTML first; canonical URL fallback; zero external requests (fonts embedded as woff2 data URIs, no CDN, no tracker) |
 | Brand assets | `web/site/brand/andtrinx-logo.png`, `web/site/brand/tracer-icon.png` | Copied **byte-for-byte** from `brand/assets/andrinx-mark-transparent.png` and `brand/assets/tracer-avatar.png`; never redrawn, recoloured, cropped or regenerated. The artwork in the lockup reads "ANDRINX"; the site's own text always spells **ANDTRINX** |
 | Admin UI | `web/site/admin.html`, `admin.css`, `admin.js` | Sign-in view + 8-section editor, no inline scripts/styles (strict CSP) |
-| Tests (26) | `test/site-server.test.mjs` | Content model, config, static allow-list/CSP, brand byte-identity, auth, rate limits, saves, GitHub sync, failures |
-| Deploy files (drafted, not run yet) | `render-site.yaml`, `deploy/cloudflare-worker-site.js` | Free Render service `andtrinx-site` + its own free Cloudflare Worker front door |
+| Tests (29) | `test/site-server.test.mjs`, `test/vercel-site.test.mjs` | Content model, config, static allow-list/CSP, brand byte-identity, auth, rate limits, saves, GitHub sync, failures, Vercel adapter + shared-secret sessions |
+| Deploy files | `render-site.yaml`, `deploy/cloudflare-worker-site.js` | Free Render service `andtrinx-site` + its own free Cloudflare Worker front door |
+| Vercel hosting | `vercel.json`, `api/[...path].js`, `scripts/build-vercel-site.mjs` | Static CDN from generated `public/` (copy of `web/site/`) + one Node function wrapping the same `src/site-server.mjs` handler |
 
 ### The homepage in one paragraph
 
@@ -101,6 +102,7 @@ npm run web:site
 | `SITE_ADMIN_USER` | `admin` | Admin username (max 64 chars) |
 | `SITE_ADMIN_PASSWORD` | unset (admin off) | Admin passphrase, **at least 10 characters**. Use a unique passphrase, not one reused elsewhere |
 | `SITE_SESSION_HOURS` | `12` | How long an admin sign-in lasts (1–168) |
+| `SITE_SESSION_SECRET` | unset (random per process) | Optional shared secret (32+ chars) used to derive the cookie-signing key, so sessions verify across Vercel/serverless instances |
 | `SITE_CONTENT_FILE` | `<repo>/site/content.json` | Where the admin saves content on disk |
 | `SITE_MODE` | `local` | `public` enables public mode (same as `--public`) |
 | `PORT` / `HOST` | `8790` / `127.0.0.1` (`0.0.0.0` in public mode) | Bind address |
@@ -233,11 +235,59 @@ are rejected. Text is trimmed; unknown keys are dropped; countdown ISO dates are
 
 ---
 
-## 5. Deploy (owner steps — free, no card; **not done yet**)
+## 5. Deploy (owner steps — free, no card)
 
-The site is **not deployed** as of 27 Dec 2026. When you are ready:
+The Render + Worker path below is the original setup. **Vercel** is now also supported and is the
+recommended fix when phones (e.g. iOS) show **Bad Gateway**: on the Render path the free instance sleeps
+and the Worker's fetch to it can fail with a 502; on Vercel the pages come from the CDN and only `/api/*`
+runs as a short-lived function.
 
-### Step 1 — Render (origin)
+### Option A — Vercel (static CDN + one serverless function)
+
+Ready-made files in the repo: `vercel.json`, `api/[...path].js` (wraps the same `src/site-server.mjs`
+handler), `scripts/build-vercel-site.mjs` (copies `web/site/` into `public/`), `npm run build:vercel`.
+
+**Dashboard deploy:**
+
+1. <https://vercel.com> → **Add New → Project** → import `Devolxxa1/andtrinx-tracer`. Framework preset:
+   Other. Root directory: repo root. Build command `node scripts/build-vercel-site.mjs`; output directory
+   `public`; install command skipped (`vercel.json` already sets all three).
+2. Environment variables (Production and Preview):
+
+   | Key | Value |
+   |---|---|
+   | `SITE_ADMIN_PASSWORD` | your own long unique passphrase (10+ characters) |
+   | `SITE_SESSION_SECRET` | 32+ random characters (32 bytes hex is ideal). Signs admin cookies on every warm instance |
+   | `SITE_GITHUB_TOKEN` | fine-grained token for this one repo, **Contents: Read and write** (makes admin saves durable) |
+   | `SITE_ADMIN_USER` | optional, default `admin` |
+   | `SITE_SESSION_HOURS` | optional, default `12` |
+
+   Do **not** set `HOST`, `PORT`, `TRUST_PROXY`, `SITE_MODE` or `SITE_CONTENT_FILE`: the function detects
+   Vercel and defaults to public mode, trusted proxy headers and `/tmp/andtrinx-site-content.json`.
+3. **Deploy.** Public URL: `https://<project>.vercel.app` — homepage `/`, admin `/admin`, health
+   `/api/health`, robots `/robots.txt`. Verify with the same checklist as Step 3 below.
+
+**CLI deploy (alternative):** `npm i -g vercel` → `vercel login` → from the repo folder `vercel --prod`.
+(If `vercel login` asks for a browser, approve it there; never paste tokens or passwords into chat.)
+
+**How it differs from Render:**
+
+- `web/site/` stays the single source of truth; `public/` is generated and git-ignored. Content changes
+  made in `/admin` do not need a redeploy: the homepage fetches `/api/content` at load.
+- Vercel's filesystem is read-only except `/tmp`. With `SITE_GITHUB_TOKEN` set, a cold function loads the
+  latest committed `site/content.json` from GitHub, saves commit it there, and warm functions re-read it
+  when their copy is older than 15 s. Without the token, edits live only in that warm instance and vanish
+  on the next cold start (the admin shows the non-durable warning).
+- `SITE_SESSION_SECRET` is required for reliable admin sign-in on Vercel (otherwise each warm instance
+  signs with its own random key). Sign-out revocation and the sign-in rate limit are per instance.
+- The Cloudflare Worker files are unchanged. If the site moves to Vercel, the Worker/Render copy can stay
+  as a fallback or simply stop being the shared link.
+
+### Option B — Render (origin) + Cloudflare Worker front door
+
+The original setup, kept for reference:
+
+#### Step 1 — Render (origin)
 
 **Option A: Blueprint.** Render dashboard → **New → Blueprint** → pick `Devolxxa1/andtrinx-tracer` →
 Render reads the default `render.yaml` (Tracer demo), so do **not** use the default file. Create the
@@ -276,7 +326,7 @@ restarting the site, and the running server picks new content up immediately and
 later restart. When code changes are pushed, click **Manual Deploy → Deploy latest commit** in Render.
 (With auto-deploy on, every admin save would trigger a short redeploy.)
 
-### Step 2 — Cloudflare Worker front door (public link)
+#### Step 2 — Cloudflare Worker front door (public link)
 
 Some networks (including the owner's) block Render's serving IPs, so `*.onrender.com` may not load even
 when Render is healthy. The free Worker forwards to the Render origin:
@@ -289,7 +339,7 @@ when Render is healthy. The free Worker forwards to the Render origin:
    real IP in `X-Andtrinx-Visitor-IP` so admin rate limiting works per visitor, passes cookies and the
    custom admin header straight through, and caches nothing.
 
-### Step 3 — Verify before announcing
+#### Step 3 — Verify before announcing
 
 1. `https://<worker>/api/health` → `{"ok":true,"service":"andtrinx-site","version":"0.1.0","mode":"public",...}`.
 2. Homepage loads through the Worker: intro plays, Enter and Skip work, all six chapters scroll, the

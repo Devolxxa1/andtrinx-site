@@ -7,3 +7,7 @@ node_modules/
 # committed to GitHub through the admin save when SITE_GITHUB_TOKEN is set)
 site/content.json
 site/content.json.*.tmp
+
+# Vercel: `public/` is generated from web/site/ by scripts/build-vercel-site.mjs; .vercel is local CLI state
+public/
+.vercel/

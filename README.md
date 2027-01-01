@@ -241,8 +241,13 @@ npm run web:site:public   # public mode for the hosted service (bind 0.0.0.0; ad
   no Run Tracer / Open Sentinel button appears until the owner adds the URL in /admin. Partial Tracer scopes are marked LIMITED SCOPE; Sentinel v0.1 is
   IN DEVELOPMENT; planned agents and the token are PLANNED with no contract, ticker or date. No wallet
   connect, buy button, fake dashboard or token date anywhere.
-- **Deploy files (drafted, not run yet):** `render-site.yaml` (free service `andtrinx-site`) and
-  `deploy/cloudflare-worker-site.js` (its own Worker front door, `ORIGIN https://andtrinx-site.onrender.com`).
+- **Deploy files:** `render-site.yaml` (free service `andtrinx-site`) and
+  `deploy/cloudflare-worker-site.js` (its own Worker front door, `ORIGIN https://andtrinx-site.onrender.com`);
+  plus **Vercel hosting** — `vercel.json`, `api/[...path].js` (wraps the same `src/site-server.mjs` handler)
+  and `scripts/build-vercel-site.mjs` (`npm run build:vercel`, copies `web/site/` to the git-ignored `public/`).
+  Vercel serves pages from its CDN and only `/api/*` as a function, which avoids the Render cold-start
+  **Bad Gateway** seen on some phones (iOS). Set `SITE_ADMIN_PASSWORD`, `SITE_SESSION_SECRET` (32+ chars)
+  and `SITE_GITHUB_TOKEN` in the Vercel project.
   Owner deploy steps, environment variables, API reference, security notes, test + build report and
   remaining limitations: [`docs/06-site.md`](docs/06-site.md).
 
@@ -420,7 +425,7 @@ Environment variables (all optional — see [`.env.example`](.env.example); the 
 | `TRUST_PROXY` | `1` = use the first `X-Forwarded-For` hop as the visitor IP (behind a host/proxy) |
 | `HEAVY_PER_IP`, `HEAVY_WINDOW_MIN`, `VERIFY_PER_IP`, `VERIFY_WINDOW_MIN`, `DAILY_SCAN_CAP`, `MAX_QUEUE`, `QUEUE_WAIT_SEC`, `CACHE_TTL_SEC`, `DEMO_ALLOWED_TOKENS` | Tracer public-demo limits (built-in defaults 3 / 15 / 20 / 15 / 200 / 6 / 120 / 600; the live `render.yaml` sets 0 / 15 / 0 / 15 / 0 / 30 / 180 / 600 — no caps) — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §4 |
 | `SENTINEL_DEMO_MODE`, `SENTINEL_SCANS_PER_IP`, `SENTINEL_SCAN_WINDOW_MIN`, `SENTINEL_DAILY_SCAN_CAP`, `SENTINEL_MAX_QUEUE`, `SENTINEL_QUEUE_WAIT_SEC`, `SENTINEL_CACHE_TTL_SEC`, `SENTINEL_ALLOWED_TOKENS` | Sentinel's own separate demo limits (port 8791 locally) — see [`docs/04-demo-hosting.md`](docs/04-demo-hosting.md) §8 |
-| `SITE_ADMIN_USER`, `SITE_ADMIN_PASSWORD` (10+ chars), `SITE_SESSION_HOURS`, `SITE_CONTENT_FILE`, `SITE_GITHUB_TOKEN`, `SITE_GITHUB_REPO`, `SITE_GITHUB_BRANCH`, `SITE_GITHUB_PATH` | Main site + admin (port 8790 locally) — see [`docs/06-site.md`](docs/06-site.md) §2 |
+| `SITE_ADMIN_USER`, `SITE_ADMIN_PASSWORD` (10+ chars), `SITE_SESSION_SECRET` (32+ chars; shared cookie key for Vercel), `SITE_SESSION_HOURS`, `SITE_CONTENT_FILE`, `SITE_GITHUB_TOKEN`, `SITE_GITHUB_REPO`, `SITE_GITHUB_BRANCH`, `SITE_GITHUB_PATH` | Main site + admin (port 8790 locally) — see [`docs/06-site.md`](docs/06-site.md) §2 and §5 |
 
 ---
 

@@ -22,6 +22,12 @@
 // Storage: content is kept in site/content.json. On a free Render instance the disk resets on
 // restart/redeploy, so durable edits need SITE_GITHUB_TOKEN (fine-grained token, Contents: read+write
 // on the repo). Without it the admin shows a clear warning and Export JSON is the backup.
+//
+// Serverless hosting (Vercel): api/[...path].js wraps this same handler; static files come from
+// public/ (built by scripts/build-vercel-site.mjs, see vercel.json). On Vercel the repo is read-only,
+// so the wrapper points SITE_CONTENT_FILE at /tmp and SITE_GITHUB_TOKEN keeps edits durable. Because
+// several function instances can be warm at once, set SITE_SESSION_SECRET (32+ characters) so admin
+// cookies verify on every instance, and /api/content refreshes from GitHub when its copy is stale.
 
 import { createServer } from "node:http";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
@@ -116,6 +122,10 @@ export function loadSiteConfig(env = process.env, argv = []) {
     throw new Error("SITE_ADMIN_PASSWORD must be at least 10 characters (use a long passphrase you do not reuse).");
   }
   const sessionHours = envInt(env, "SITE_SESSION_HOURS", 12, { min: 1, max: 168 });
+  const sessionSecret = String(env.SITE_SESSION_SECRET || "");
+  if (sessionSecret && sessionSecret.length < 32) {
+    throw new Error("SITE_SESSION_SECRET must be at least 32 characters.");
+  }
   const contentFile = env.SITE_CONTENT_FILE
     ? resolve(String(env.SITE_CONTENT_FILE))
     : join(DEFAULT_ROOT, "site", "content.json");
@@ -144,6 +154,7 @@ export function loadSiteConfig(env = process.env, argv = []) {
     adminUser,
     adminPassword,
     sessionHours,
+    sessionSecret,
     contentFile,
     github,
   };
@@ -214,7 +225,10 @@ export function createSiteServer(options = {}) {
   const loginMaxFailures = Number.isInteger(options.loginMaxFailures) ? options.loginMaxFailures : 6;
   const loginWindowMs = Number.isInteger(options.loginWindowMs) ? options.loginWindowMs : 15 * 60_000;
 
-  const sessionKey = randomBytes(32);
+  const sessionSecret = String(options.sessionSecret ?? "");
+  const sessionKey = sessionSecret
+    ? createHash("sha256").update(sessionSecret, "utf8").digest()
+    : randomBytes(32);
   const revokedNonces = new Map(); // nonce -> expiresAt (ms)
   const loginFailures = new Map(); // ip -> { fails: number[], blockedUntil?: number }
   let contentState = loadStoredContent();
@@ -223,7 +237,21 @@ export function createSiteServer(options = {}) {
   // start (a free Render instance wipes its disk on restart) the latest committed content is read
   // back from GitHub. Content endpoints wait for this one small request; if it fails or the file is
   // not there yet, the local disk copy / shipped defaults are used.
-  const hydration = github ? hydrateFromGithub() : Promise.resolve();
+  let lastHydratedAt = 0;
+  let hydrationInFlight = null;
+  // GitHub copy is re-read when stale (15 s) so several serverless instances agree after an admin save.
+  function ensureHydrated(maxAgeMs) {
+    if (!github) return Promise.resolve();
+    if (lastHydratedAt > 0 && now() - lastHydratedAt < maxAgeMs) return Promise.resolve();
+    if (!hydrationInFlight) {
+      hydrationInFlight = hydrateFromGithub().finally(() => {
+        hydrationInFlight = null;
+        lastHydratedAt = now();
+      });
+    }
+    return hydrationInFlight;
+  }
+  const hydration = ensureHydrated(0);
 
   function loadStoredContent() {
     const defaults = defaultContent();
@@ -306,7 +334,7 @@ export function createSiteServer(options = {}) {
       durable: false,
       mode: "local",
       github: null,
-      note: "Saved to this server's disk only (site/content.json). A free Render instance resets its disk on restart or redeploy — set SITE_GITHUB_TOKEN for durable saves, and use Export JSON as a backup.",
+      note: "Saved to this server's disk only (site/content.json). A free hosted instance resets its disk on restart or redeploy — set SITE_GITHUB_TOKEN for durable saves, and use Export JSON as a backup.",
     };
   }
 
@@ -407,7 +435,10 @@ export function createSiteServer(options = {}) {
 
     const githubResult = await syncGithub(text);
     const ok = local.ok || githubResult.ok === true;
-    if (ok) contentState = { content, updatedAt, loadErrors: [] };
+    if (ok) {
+      contentState = { content, updatedAt, loadErrors: [] };
+      lastHydratedAt = now();
+    }
     return { ok, updatedAt, local, github: githubResult };
   }
 
@@ -559,7 +590,7 @@ export function createSiteServer(options = {}) {
     }
 
     if (pathname === "/api/content" && method === "GET") {
-      await hydration;
+      await ensureHydrated(15_000);
       sendJson(res, 200, {
         ok: true,
         schema: CONTENT_SCHEMA,
@@ -631,7 +662,7 @@ export function createSiteServer(options = {}) {
 
     if (pathname === "/api/admin/content" && method === "GET") {
       requireAdmin(req);
-      await hydration;
+      await ensureHydrated(15_000);
       sendJson(res, 200, {
         ok: true,
         content: contentState.content,
@@ -651,7 +682,7 @@ export function createSiteServer(options = {}) {
     if (pathname === "/api/admin/content" && (method === "PUT" || method === "PATCH")) {
       const session = requireAdmin(req);
       requireAdminJsonHeader(req);
-      await hydration;
+      await ensureHydrated(15_000);
       if (saving) throw new HttpError(409, "A save is already in progress. Try again in a moment.");
       const body = await readJsonBody(req, MAX_JSON_BYTES);
       const result = patchContent(contentState.content, body);
