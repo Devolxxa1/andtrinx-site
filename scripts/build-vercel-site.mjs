@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the static `public/` directory Vercel's CDN publishes, for whichever app this project runs.
 //
-// One repo, two Vercel projects (same `vercel.json`, same code):
+// One repo, three Vercel projects (same `vercel.json`, same code):
 //   - `andtrinx-site` (default, ANDRINX_APP unset or "site"): main site static assets.
 //       web/site/<css|js>          -> public/site/<css|js>
 //       web/site/brand/<png>       -> public/site/brand/<png>
@@ -10,6 +10,8 @@
 //     `/admin` to api/index.js so the site server serves them with its own strict CSP headers.
 //   - `andtrinx-tracer` (ANDRINX_APP=tracer): the Tracer page is served by api/index.js too (it has
 //     inline scripts/styles and its own CSP), so public/ only holds robots.txt.
+//   - `andtrinx-sentinel` (ANDRINX_APP=sentinel): same for Sentinel's own separate demo page
+//     (web/sentinel/index.html, served by api/index.js); public/ only holds robots.txt.
 //
 // `public/` is generated and git-ignored; the source of truth stays web/ and web/site/.
 // Usage: node scripts/build-vercel-site.mjs  (or npm run build:vercel)
@@ -24,9 +26,12 @@ const BRAND_ASSETS = ["andtrinx-logo.png", "tracer-icon.png"];
 const SITE_ROBOTS = "User-agent: *\nAllow: /\nDisallow: /admin\n";
 const TRACER_ROBOTS = "User-agent: *\nAllow: /\n";
 
-/** Which app to build: "tracer" for ANDRINX_APP=tracer, otherwise "site". */
+/** Which app to build: "tracer", "sentinel", otherwise "site". */
 export function appFromEnvValue(value) {
-  return String(value || "site").trim().toLowerCase() === "tracer" ? "tracer" : "site";
+  const v = String(value || "site").trim().toLowerCase();
+  if (v === "tracer") return "tracer";
+  if (v === "sentinel") return "sentinel";
+  return "site";
 }
 
 /** Build `public/` under `root` (repo root by default). Returns a short summary. */
@@ -36,10 +41,10 @@ export function buildVercelPublic({ root, app = "site" } = {}) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
 
-  if (app === "tracer") {
-    // The Tracer page is served by api/index.js (web/index.html, included in the function).
+  if (app === "tracer" || app === "sentinel") {
+    // The demo page is served by api/index.js (web/index.html or web/sentinel/index.html, included in the function).
     writeFileSync(join(out, "robots.txt"), TRACER_ROBOTS, "utf8");
-    return { app: "tracer", pages: 0, assets: 0, robots: true };
+    return { app, pages: 0, assets: 0, robots: true };
   }
 
   const src = join(rootDir, "web", "site");
@@ -62,8 +67,8 @@ const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(imp
 if (isMain) {
   const app = appFromEnvValue(process.env.ANDRINX_APP);
   const summary = buildVercelPublic({ app });
-  if (summary.app === "tracer") {
-    console.log("Vercel static build: public/ ready (tracer page is served by api/index.js + robots.txt).");
+  if (summary.app === "tracer" || summary.app === "sentinel") {
+    console.log(`Vercel static build: public/ ready (${summary.app} page is served by api/index.js + robots.txt).`);
   } else {
     console.log(
       "Vercel static build: public/ ready (" +

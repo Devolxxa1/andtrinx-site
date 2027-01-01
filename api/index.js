@@ -2,7 +2,8 @@
 //
 // One repo, two Vercel projects, same code:
 //   - main site  (default; project `andtrinx-site`) -> src/site-server.mjs   at /api/*, /, /admin
-//   - Tracer demo (project `andtrinx-tracer`, env ANDRINX_APP=tracer) -> src/web-server.mjs at /api/*
+//   - Tracer demo   (project `andtrinx-tracer`,   env ANDRINX_APP=tracer)   -> src/web-server.mjs         at /api/*
+//   - Sentinel demo (project `andtrinx-sentinel`, env ANDRINX_APP=sentinel) -> src/sentinel-web-server.mjs at /api/*
 //
 // Static files come from Vercel's static CDN (`public/`, built by scripts/build-vercel-site.mjs).
 // Vercel gives Node.js functions plain http.IncomingMessage / http.ServerResponse objects, so the
@@ -23,14 +24,18 @@
 //     "one live scan at a time" queue applies per instance.
 
 import { createDemoServer, loadConfig as loadTracerConfig } from "../src/web-server.mjs";
+import { createSentinelDemoServer, loadSentinelConfig } from "../src/sentinel-web-server.mjs";
 import { createSiteServer, loadSiteConfig } from "../src/site-server.mjs";
 
 export const config = { api: { bodyParser: false } };
 export const maxDuration = 300;
 
-/** Which app this Vercel deployment runs: "tracer" when ANDRINX_APP=tracer, otherwise "site". */
+/** Which app this Vercel deployment runs: "tracer", "sentinel", or "site" (default). */
 export function appFromEnv(env = process.env) {
-  return String(env.ANDRINX_APP || "site").trim().toLowerCase() === "tracer" ? "tracer" : "site";
+  const value = String(env.ANDRINX_APP || "site").trim().toLowerCase();
+  if (value === "tracer") return "tracer";
+  if (value === "sentinel") return "sentinel";
+  return "site";
 }
 
 /** Environment defaults for Vercel; anything explicitly set in the project wins. */
@@ -39,6 +44,9 @@ export function vercelEnv(env = process.env) {
   if (out.VERCEL || out.VERCEL_ENV) {
     if (appFromEnv(out) === "tracer") {
       if (!out.DEMO_MODE) out.DEMO_MODE = "public";
+      if (!out.TRUST_PROXY) out.TRUST_PROXY = "1";
+    } else if (appFromEnv(out) === "sentinel") {
+      if (!out.SENTINEL_DEMO_MODE) out.SENTINEL_DEMO_MODE = "public";
       if (!out.TRUST_PROXY) out.TRUST_PROXY = "1";
     } else {
       if (!out.SITE_MODE) out.SITE_MODE = "public";
@@ -77,6 +85,9 @@ export function createVercelHandler(env = process.env) {
   const effective = vercelEnv(env);
   if (appFromEnv(effective) === "tracer") {
     return wrapServer(() => createDemoServer(loadTracerConfig(effective, [])), "Tracer");
+  }
+  if (appFromEnv(effective) === "sentinel") {
+    return wrapServer(() => createSentinelDemoServer(loadSentinelConfig(effective, [])), "Sentinel");
   }
   return wrapServer(() => createSiteServer(loadSiteConfig(effective, [])), "Site");
 }
