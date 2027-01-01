@@ -243,7 +243,7 @@ npm run web:site:public   # public mode for the hosted service (bind 0.0.0.0; ad
   connect, buy button, fake dashboard or token date anywhere.
 - **Deploy files:** `render-site.yaml` (free service `andtrinx-site`) and
   `deploy/cloudflare-worker-site.js` (its own Worker front door, `ORIGIN https://andtrinx-site.onrender.com`);
-  plus **Vercel hosting** — `vercel.json`, `api/[...path].js` (wraps the same `src/site-server.mjs` handler)
+  plus **Vercel hosting** — `vercel.json`, `api/index.js` (wraps the same `src/site-server.mjs` handler)
   and `scripts/build-vercel-site.mjs` (`npm run build:vercel`, copies `web/site/` to the git-ignored `public/`).
   Vercel serves pages from its CDN and only `/api/*` as a function, which avoids the Render cold-start
   **Bad Gateway** seen on some phones (iOS). Set `SITE_ADMIN_PASSWORD`, `SITE_SESSION_SECRET` (32+ chars)

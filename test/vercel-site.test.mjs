@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createVercelHandler, vercelEnv } from "../api/[...path].js";
+import { createVercelHandler, vercelEnv } from "../api/index.js";
 
 const PASSWORD = "correct-horse-battery-vercel";
 

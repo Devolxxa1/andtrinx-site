@@ -23,7 +23,7 @@ links, statuses and countdown without touching code.
 | Admin UI | `web/site/admin.html`, `admin.css`, `admin.js` | Sign-in view + 8-section editor, no inline scripts/styles (strict CSP) |
 | Tests (29) | `test/site-server.test.mjs`, `test/vercel-site.test.mjs` | Content model, config, static allow-list/CSP, brand byte-identity, auth, rate limits, saves, GitHub sync, failures, Vercel adapter + shared-secret sessions |
 | Deploy files | `render-site.yaml`, `deploy/cloudflare-worker-site.js` | Free Render service `andtrinx-site` + its own free Cloudflare Worker front door |
-| Vercel hosting | `vercel.json`, `api/[...path].js`, `scripts/build-vercel-site.mjs` | Static CDN from generated `public/` (copy of `web/site/`) + one Node function wrapping the same `src/site-server.mjs` handler |
+| Vercel hosting | `vercel.json`, `api/index.js`, `scripts/build-vercel-site.mjs` | Static CDN from generated `public/` (copy of `web/site/`) + one Node function wrapping the same `src/site-server.mjs` handler |
 
 ### The homepage in one paragraph
 
@@ -244,7 +244,7 @@ runs as a short-lived function.
 
 ### Option A — Vercel (static CDN + one serverless function)
 
-Ready-made files in the repo: `vercel.json`, `api/[...path].js` (wraps the same `src/site-server.mjs`
+Ready-made files in the repo: `vercel.json`, `api/index.js` (wraps the same `src/site-server.mjs`
 handler), `scripts/build-vercel-site.mjs` (copies `web/site/` into `public/`), `npm run build:vercel`.
 
 **Dashboard deploy:**

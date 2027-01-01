@@ -7,15 +7,12 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "functions": {
-    "api/[...path].js": {
-      "maxDuration": 30
-    },
-    "api/echo.js": {
+    "api/index.js": {
       "maxDuration": 30
     }
   },
   "rewrites": [
-    { "source": "/api/echo/:rest*", "destination": "/api/echo" }
+    { "source": "/api/:path+", "destination": "/api/index" }
   ],
   "headers": [
     {
