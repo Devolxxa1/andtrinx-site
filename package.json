@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/chain.test.mjs test/trace.test.mjs test/scan.test.mjs test/inspect.test.mjs test/verify.test.mjs test/burns.test.mjs test/sentinel.test.mjs test/web-server.test.mjs test/sentinel-web-server.test.mjs test/site-server.test.mjs test/vercel-site.test.mjs",
+    "test": "node --test test/chain.test.mjs test/trace.test.mjs test/scan.test.mjs test/inspect.test.mjs test/verify.test.mjs test/burns.test.mjs test/sentinel.test.mjs test/web-server.test.mjs test/sentinel-web-server.test.mjs test/site-server.test.mjs test/vercel-site.test.mjs test/vercel-tracer.test.mjs",
     "smoke": "node test/smoke.mjs",
     "mcp": "node src/mcp-server.mjs",
     "mcp:smoke": "node test/mcp-smoke.mjs",

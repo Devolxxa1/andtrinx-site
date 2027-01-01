@@ -1,57 +1,84 @@
-// Vercel serverless entry for the ANDTRINX main site API (/api/*).
+// Vercel serverless entry for the two public apps in this repo.
 //
-// The site itself is the same zero-dependency server as self-hosted Render/local use
-// (src/site-server.mjs). Static pages and assets are served by Vercel's static CDN from
-// `public/` (built by scripts/build-vercel-site.mjs); only /api/* reaches this function.
+// One repo, two Vercel projects, same code:
+//   - main site  (default; project `andtrinx-site`) -> src/site-server.mjs   at /api/*, /, /admin
+//   - Tracer demo (project `andtrinx-tracer`, env ANDRINX_APP=tracer) -> src/web-server.mjs at /api/*
 //
+// Static files come from Vercel's static CDN (`public/`, built by scripts/build-vercel-site.mjs).
 // Vercel gives Node.js functions plain http.IncomingMessage / http.ServerResponse objects, so the
-// existing handler is reused unchanged by emitting 'request' on a cached (non-listening) server.
-// Body parsing is disabled so the server's own JSON reader still works.
+// existing handlers are reused unchanged by emitting 'request' on a cached (non-listening) server.
+// Body parsing is disabled so the servers' own JSON readers still work.
 //
 // Serverless differences handled here:
-//   - the repo is read-only, so SITE_CONTENT_FILE defaults to /tmp (per warm instance);
-//     SITE_GITHUB_TOKEN makes admin saves durable and lets cold instances reload the latest content
-//   - SITE_MODE=public and TRUST_PROXY=1 are the right defaults behind Vercel's proxy
-//   - set SITE_SESSION_SECRET (32+ chars) in the Vercel project so admin cookies verify on every
-//     warm function instance (without it each instance signs with its own random key)
+//   - the repo is read-only. The site's SITE_CONTENT_FILE defaults to /tmp (per warm instance) and
+//     SITE_GITHUB_TOKEN makes admin saves durable; Tracer only reads the bundled `traces/` samples
+//     (included in the function by vercel.json `includeFiles`).
+//   - public mode is the right default behind Vercel's proxy. The site uses SITE_MODE=public; Tracer
+//     uses DEMO_MODE=public and TRUST_PROXY=1.
+//   - `ANDRINX_APP=tracer` selects the Tracer app. It must be set as a project env var on the
+//     `andtrinx-tracer` Vercel project only; unset means the main site, so the site project needs no
+//     change.
+//   - Tracer's scan queue, daily counter, cache and per-visitor limits are in-memory per warm
+//     function instance (multiple instances may run at once). The reveal config has no caps; the
+//     "one live scan at a time" queue applies per instance.
 
+import { createDemoServer, loadConfig as loadTracerConfig } from "../src/web-server.mjs";
 import { createSiteServer, loadSiteConfig } from "../src/site-server.mjs";
 
 export const config = { api: { bodyParser: false } };
-export const maxDuration = 30;
+export const maxDuration = 300;
+
+/** Which app this Vercel deployment runs: "tracer" when ANDRINX_APP=tracer, otherwise "site". */
+export function appFromEnv(env = process.env) {
+  return String(env.ANDRINX_APP || "site").trim().toLowerCase() === "tracer" ? "tracer" : "site";
+}
 
 /** Environment defaults for Vercel; anything explicitly set in the project wins. */
 export function vercelEnv(env = process.env) {
   const out = { ...env };
   if (out.VERCEL || out.VERCEL_ENV) {
-    if (!out.SITE_MODE) out.SITE_MODE = "public";
-    if (!out.TRUST_PROXY) out.TRUST_PROXY = "1";
-    if (!out.SITE_CONTENT_FILE) out.SITE_CONTENT_FILE = "/tmp/andtrinx-site-content.json";
+    if (appFromEnv(out) === "tracer") {
+      if (!out.DEMO_MODE) out.DEMO_MODE = "public";
+      if (!out.TRUST_PROXY) out.TRUST_PROXY = "1";
+    } else {
+      if (!out.SITE_MODE) out.SITE_MODE = "public";
+      if (!out.TRUST_PROXY) out.TRUST_PROXY = "1";
+      if (!out.SITE_CONTENT_FILE) out.SITE_CONTENT_FILE = "/tmp/andtrinx-site-content.json";
+    }
   }
   return out;
 }
 
-/** Build the (req, res) handler. Exported for tests; Vercel uses the default export below. */
-export function createVercelHandler(env = process.env) {
+/** Wrap a server builder as a (req, res) function; configuration errors become JSON instead of a crash. */
+function wrapServer(init, label) {
   let server = null;
   let initError = null;
   try {
-    server = createSiteServer(loadSiteConfig(vercelEnv(env), []));
+    server = init();
   } catch (err) {
     initError = err;
   }
-  return function siteHandler(req, res) {
+  return function handler(req, res) {
     if (initError) {
       res.writeHead(500, {
         "content-type": "application/json; charset=utf-8",
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
       });
-      res.end(JSON.stringify({ ok: false, error: `Site configuration error: ${initError.message}` }));
+      res.end(JSON.stringify({ ok: false, error: `${label} configuration error: ${initError.message}` }));
       return;
     }
     server.emit("request", req, res);
   };
+}
+
+/** Build the (req, res) handler. Exported for tests; Vercel uses the default export below. */
+export function createVercelHandler(env = process.env) {
+  const effective = vercelEnv(env);
+  if (appFromEnv(effective) === "tracer") {
+    return wrapServer(() => createDemoServer(loadTracerConfig(effective, [])), "Tracer");
+  }
+  return wrapServer(() => createSiteServer(loadSiteConfig(effective, [])), "Site");
 }
 
 let defaultHandler = null;

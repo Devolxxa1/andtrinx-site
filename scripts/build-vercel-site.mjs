@@ -1,44 +1,74 @@
 #!/usr/bin/env node
-// Copies the public site files from web/site/ into public/ for Vercel's static CDN.
+// Builds the static `public/` directory Vercel's CDN publishes, for whichever app this project runs.
 //
-// Why a copy instead of serving web/site/ directly: the site's URLs are / and /admin plus
-// /site/<asset> (see STATIC_FILES in src/site-server.mjs), while the files live flat in web/site/.
-// Vercel publishes `public/` at the domain root, so:
-//   web/site/index.html            -> public/index.html        (/ and /index.html)
-//   web/site/admin.html            -> public/admin.html        (/admin via cleanUrls)
-//   web/site/<css|js>              -> public/site/<css|js>
-//   web/site/brand/<png>           -> public/site/brand/<png>
-// public/ is generated and git-ignored; the source of truth stays web/site/.
+// One repo, two Vercel projects (same `vercel.json`, same code):
+//   - `andtrinx-site` (default, ANDRINX_APP unset or "site"): main site static assets.
+//       web/site/<css|js>          -> public/site/<css|js>
+//       web/site/brand/<png>       -> public/site/brand/<png>
+//       robots.txt                 -> public/robots.txt
+//     The two HTML pages (index.html, admin.html) are NOT copied: vercel.json rewrites `/` and
+//     `/admin` to api/index.js so the site server serves them with its own strict CSP headers.
+//   - `andtrinx-tracer` (ANDRINX_APP=tracer): the Tracer page is served by api/index.js too (it has
+//     inline scripts/styles and its own CSP), so public/ only holds robots.txt.
+//
+// `public/` is generated and git-ignored; the source of truth stays web/ and web/site/.
+// Usage: node scripts/build-vercel-site.mjs  (or npm run build:vercel)
+// Tests import buildVercelPublic().
 
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const src = join(root, "web", "site");
-const out = join(root, "public");
-
-const PAGES = ["index.html", "admin.html"];
 const SITE_ASSETS = ["fonts.css", "site.css", "scene.js", "app.js", "admin.css", "admin.js"];
 const BRAND_ASSETS = ["andtrinx-logo.png", "tracer-icon.png"];
+const SITE_ROBOTS = "User-agent: *\nAllow: /\nDisallow: /admin\n";
+const TRACER_ROBOTS = "User-agent: *\nAllow: /\n";
 
-rmSync(out, { recursive: true, force: true });
-mkdirSync(join(out, "site", "brand"), { recursive: true });
-
-for (const page of PAGES) {
-  cpSync(join(src, page), join(out, page));
-}
-for (const asset of SITE_ASSETS) {
-  cpSync(join(src, asset), join(out, "site", asset));
-}
-for (const asset of BRAND_ASSETS) {
-  cpSync(join(src, "brand", asset), join(out, "site", "brand", asset));
+/** Which app to build: "tracer" for ANDRINX_APP=tracer, otherwise "site". */
+export function appFromEnvValue(value) {
+  return String(value || "site").trim().toLowerCase() === "tracer" ? "tracer" : "site";
 }
 
-// Same robots.txt the server answers at /robots.txt.
-writeFileSync(join(out, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /admin\n", "utf8");
+/** Build `public/` under `root` (repo root by default). Returns a short summary. */
+export function buildVercelPublic({ root, app = "site" } = {}) {
+  const rootDir = resolve(root ?? join(dirname(fileURLToPath(import.meta.url)), ".."));
+  const out = join(rootDir, "public");
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
 
-// Touch index.html read so a missing source file fails the build loudly instead of silently.
-readFileSync(join(out, "index.html"));
+  if (app === "tracer") {
+    // The Tracer page is served by api/index.js (web/index.html, included in the function).
+    writeFileSync(join(out, "robots.txt"), TRACER_ROBOTS, "utf8");
+    return { app: "tracer", pages: 0, assets: 0, robots: true };
+  }
 
-console.log("Vercel static build: public/ ready (" + PAGES.length + " pages, " + (SITE_ASSETS.length + BRAND_ASSETS.length) + " assets + robots.txt).");
+  const src = join(rootDir, "web", "site");
+  mkdirSync(join(out, "site", "brand"), { recursive: true });
+  for (const asset of SITE_ASSETS) {
+    cpSync(join(src, asset), join(out, "site", asset));
+  }
+  for (const asset of BRAND_ASSETS) {
+    cpSync(join(src, "brand", asset), join(out, "site", "brand", asset));
+  }
+  // Fails the build loudly if a source asset or the site page is missing.
+  readFileSync(join(src, "index.html"));
+  readFileSync(join(src, "admin.html"));
+
+  writeFileSync(join(out, "robots.txt"), SITE_ROBOTS, "utf8");
+  return { app: "site", pages: 0, assets: SITE_ASSETS.length + BRAND_ASSETS.length, robots: true };
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const app = appFromEnvValue(process.env.ANDRINX_APP);
+  const summary = buildVercelPublic({ app });
+  if (summary.app === "tracer") {
+    console.log("Vercel static build: public/ ready (tracer page is served by api/index.js + robots.txt).");
+  } else {
+    console.log(
+      "Vercel static build: public/ ready (" +
+        summary.assets +
+        " assets + robots.txt; pages are served by api/index.js)."
+    );
+  }
+}

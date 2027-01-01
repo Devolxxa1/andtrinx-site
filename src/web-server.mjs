@@ -26,6 +26,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = join(__dirname, "..");
 const INDEX_FILE = join("web", "index.html");
 const MAX_BODY_BYTES = 16_384;
+// The Tracer page is one self-contained HTML file with inline scripts/styles and inline style
+// attributes, so inline is allowed for script/style; everything else stays same-origin/data only.
+const TRACER_CONTENT_SECURITY_POLICY =
+  "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 /** Limits applied when `DEMO_MODE=public` (or `--public`). A limit of 0 disables that cap. */
 export const PUBLIC_LIMIT_DEFAULTS = Object.freeze({
@@ -571,6 +575,8 @@ export function createDemoServer(options = {}) {
           "x-content-type-options": "nosniff",
           "referrer-policy": "no-referrer",
           "x-frame-options": "DENY",
+          "content-security-policy": TRACER_CONTENT_SECURITY_POLICY,
+          "permissions-policy": "camera=(), microphone=(), geolocation=()",
         });
         res.end(html);
         return;
