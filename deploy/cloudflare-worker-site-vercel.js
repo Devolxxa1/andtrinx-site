@@ -10,16 +10,17 @@
 // Vercel deployment does not sleep. The old Render/Worker file stays as a fallback.
 //
 // Deploy (dashboard, no CLI/npm):
-//   dash.cloudflare.com -> Workers & Pages -> your site Worker (e.g. andtrinx-site) -> Edit code
-//   -> replace everything with this whole file -> Deploy.
-//   URL: https://andtrinx-site.<your-subdomain>.workers.dev   (admin: /admin on the same address)
+//   dash.cloudflare.com -> Workers & Pages -> Create -> Worker -> name it `andtrinxsite` -> Deploy
+//   -> Edit code -> replace everything with this whole file -> Deploy.
+//   URL: https://andtrinxsite.<your-subdomain>.workers.dev   (admin: /admin on the same address)
+//   (Existing Worker named andtrinx-site can be left as a fallback or deleted after the new one works.)
 //
 // It forwards the visitor's real IP in X-Andtrinx-Visitor-IP so the site's admin sign-in rate
 // limit works per visitor (the server only trusts that header when TRUST_PROXY=1; Vercel mode
 // sets that automatically). It passes the admin cookie and the custom admin header straight
 // through, adds no caching, and keeps no state.
 
-const ORIGIN = "https://andtrinx-site.vercel.app";
+const ORIGIN = "https://andtrinxsite.vercel.app";
 const VISITOR_HEADER = "X-Andtrinx-Visitor-IP";
 
 export default {

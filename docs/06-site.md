@@ -285,9 +285,11 @@ handler), `scripts/build-vercel-site.mjs` (copies `web/site/` into `public/`), `
   original URL, including nested paths like `/api/admin/login`, in `req.url`).
 - **If `*.vercel.app` will not open on your network** (TCP connects, HTTPS hangs — seen on some ISPs):
   keep the Cloudflare edge in front with `deploy/cloudflare-worker-site-vercel.js`. It is the same
-  Worker as before with `ORIGIN = "https://andtrinx-site.vercel.app"`. Paste it into the existing site
-  Worker (`andtrinx-site`) in the Cloudflare dashboard → Deploy; the site stays on
-  `https://andtrinx-site.<your-subdomain>.workers.dev`, reachable wherever Cloudflare is.
+  Worker as before with `ORIGIN = "https://andtrinxsite.vercel.app"` (Vercel project `andtrinx-site`,
+  both `andtrinxsite.vercel.app` and `andtrinx-site.vercel.app` are attached to it). Create a new
+  Cloudflare Worker named `andtrinxsite`, paste the file in the dashboard → Deploy; the public site is
+  `https://andtrinxsite.<your-subdomain>.workers.dev`, reachable wherever Cloudflare is. The older
+  `andtrinx-site` Worker stays as a fallback.
 - The original Worker/Render files are unchanged and can stay as a fallback.
 - Vercel project settings (set once): Framework `Other`, Build Command `node scripts/build-vercel-site.mjs`,
   Output Directory `public`, Install Command `echo skip install`; Git `Devolxxa1/andtrinx-site` branch `main`;
