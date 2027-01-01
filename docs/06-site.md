@@ -52,7 +52,7 @@ module for Tracer. No WebGL library, no Three.js, no framework, no build step.
   capability / roadmap rows stack.
 - No audio exists, so there is no sound toggle. Desktop pointer movement gently tilts the scene; touch
   does not.
-- The live demo link points at `https://and-tracer-site.devolxxa1.workers.dev` (already live). The Sentinel
+- The live demo link points at `https://tracer.devolxxa1.workers.dev` (already live). The Sentinel
   demo link is empty by default so no button appears until that demo is actually deployed; it can be set
   later from the admin page.
 

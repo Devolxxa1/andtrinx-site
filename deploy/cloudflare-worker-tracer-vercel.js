@@ -11,7 +11,7 @@
 // Deploy (dashboard, no CLI/npm):
 //   dash.cloudflare.com -> Workers & Pages -> Create -> Worker -> name it `and-tracer-site`
 //   -> Deploy -> Edit code -> replace everything with this whole file -> Deploy.
-//   URL: https://and-tracer-site.<your-subdomain>.workers.dev   (here: and-tracer-site.devolxxa1.workers.dev)
+//   URL: https://and-tracer-site.<your-subdomain>.workers.dev   (here: tracer.devolxxa1.workers.dev)
 //   The older Worker `andtrinx-tracer` still forwards to the Render fallback until retired.
 //
 // It forwards the visitor's real IP in X-Andtrinx-Visitor-IP so the demo's per-visitor

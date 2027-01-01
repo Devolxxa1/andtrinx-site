@@ -1,6 +1,6 @@
 # Public demo — limits, hosting and go-live checklist
 
-Status: **live as of 26 Dec 2026 — public link <https://and-tracer-site.devolxxa1.workers.dev>**, a free
+Status: **live as of 26 Dec 2026 — public link <https://tracer.devolxxa1.workers.dev>**, a free
 Cloudflare Worker front door. **Vercel deployment added 1 Jan 2027:** <https://and-tracer-site.vercel.app>
 (project `andtrinx-tracer`, same repo) serves the demo with no sleeping origin. The Worker switches to Vercel
 as soon as its code is replaced with `deploy/cloudflare-worker-tracer-vercel.js` (Option V); until then it
@@ -96,7 +96,7 @@ fixed sample ids.
 The Tracer demo runs as Vercel project **`andtrinx-tracer`** (same repo as everything else) at
 **<https://and-tracer-site.vercel.app>** (aliases: `andtrinx-tracer.vercel.app`, `andtrinxtracer.vercel.app`).
 One function (`api/index.js`) serves `/` and `/api/*`; static `public/` only holds `robots.txt`.
-The public Cloudflare Worker is named **`and-tracer-site`**.
+The public Cloudflare Worker is named **`tracer`** (address <https://tracer.devolxxa1.workers.dev>).
 
 1. Repo files used: `vercel.json`, `api/index.js` (selects the Tracer handler when `ANDRINX_APP=tracer`),
    `scripts/build-vercel-site.mjs` (with `ANDRINX_APP=tracer` it writes `public/robots.txt`). Nothing extra
@@ -125,10 +125,11 @@ The public Cloudflare Worker is named **`and-tracer-site`**.
    `includeFiles: "{traces,web}/**"` so the saved Traces and `web/index.html` ship with the function.
    Live scans take about 10 s (checked 1 Jan 2027); the 180 s queue wait fits inside 300 s.
 5. **Public link:** direct `*.vercel.app` is blocked on the owner's network, so a Cloudflare Worker is
-   the public address **<https://and-tracer-site.devolxxa1.workers.dev>**. Worker names cannot be renamed:
-   create a new Worker named `and-tracer-site`, paste `deploy/cloudflare-worker-tracer-vercel.js` (same
-   Worker as before, `ORIGIN` is now `https://and-tracer-site.vercel.app`) and Deploy. The old
-   `andtrinx-tracer` Worker remains as the Render fallback until retired.
+   the public address **<https://tracer.devolxxa1.workers.dev>**. Worker names cannot be renamed: a
+   Worker's `workers.dev` address is `<worker-name>.<subdomain>.workers.dev`, so create a Worker named
+   `tracer`, paste `deploy/cloudflare-worker-tracer-vercel.js` (`ORIGIN` is
+   `https://and-tracer-site.vercel.app`) and Deploy. The older `andtrinx-tracer` Worker is no longer
+   used (deleted); `deploy/cloudflare-worker.js` stays as the Render fallback code.
 6. Verified on Vercel 1 Jan 2027 (via an external reader, since `*.vercel.app` is blocked here):
    `/api/health` 200 `"service":"andtrinx-tracer","mode":"public"`, `/api/usage` shows the uncapped
    config, `/api/samples` lists all 6 saved Traces and `/api/samples/memoria-inspect` returns the signed
@@ -231,7 +232,7 @@ Free plan: 100,000 requests/day, no card. The Render origin stays as-is (it work
 the Worker is the link you share.
 
 **Deployed 26 Dec 2026:** worker `andtrinx-tracer` on Cloudflare subdomain `devolxxa1` →
-**<https://and-tracer-site.devolxxa1.workers.dev>** (verified through the Worker from the owner's PC — §5).
+**<https://tracer.devolxxa1.workers.dev>** (verified through the Worker from the owner's PC — §5).
 Steps as done:
 
 1. Create a free account at <https://dash.cloudflare.com/sign-up> (no card needed).
@@ -239,7 +240,7 @@ Steps as done:
    → **Deploy**. Note the `*.workers.dev` subdomain Cloudflare gives your account (here `devolxxa1`).
 3. **Edit code** → replace everything with the contents of `deploy/cloudflare-worker.js` → **Deploy**.
 4. URL: `https://<worker-name>.<your-subdomain>.workers.dev` (here
-   <https://and-tracer-site.devolxxa1.workers.dev>). Check `/api/health` →
+   <https://tracer.devolxxa1.workers.dev>). Check `/api/health` →
    `"ok": true, "mode": "public"`.
 5. The Worker forwards the visitor's real IP in `X-Andtrinx-Visitor-IP`. The server trusts that
    header only when `TRUST_PROXY=1` and only if it parses as an IP, so per-visitor quotas still work
@@ -362,7 +363,7 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
   that header is covered by the new unit test (`npm test` → 88 pass).
 - **Cloudflare Worker front door — live and verified (26 Dec 2026, ~11:04–11:20 UTC):** the owner deployed
   the Worker from his Cloudflare account as `andtrinx-tracer` (subdomain `devolxxa1`) →
-  **<https://and-tracer-site.devolxxa1.workers.dev>**; DNS resolves to Cloudflare edge (`104.21.69.176`,
+  **<https://tracer.devolxxa1.workers.dev>**; DNS resolves to Cloudflare edge (`104.21.69.176`,
   `172.67.210.253`), and the URL **loads from the owner's PC**, where direct `*.onrender.com` times out.
   Verified directly through the Worker (no relay): `/api/health` `200` in 1.8 s → `{"ok":true,"service":
   "andtrinx-tracer","version":"0.1.0","mode":"public"}`; `/api/usage` → limits match the banner, fresh
@@ -393,7 +394,7 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
    file is tracked.
 2. **Done (26 Dec 2026):** deployed with `render.yaml` as `andtrinx-tracer-demo` on the free Render plan, and
    the free Cloudflare Worker front door (`deploy/cloudflare-worker.js`) as `andtrinx-tracer` →
-   <https://and-tracer-site.devolxxa1.workers.dev>, which loads from the owner's network.
+   <https://tracer.devolxxa1.workers.dev>, which loads from the owner's network.
 3. **Done:** `/api/health` → `"ok": true, "mode": "public"`; `/api/usage` → limits match the banner (checked
    through the Worker as well).
 4. **Done through the Worker on the owner's PC:** one saved result, one live inspect, one payment
@@ -401,7 +402,7 @@ Invalid values fail fast at startup with a clear message (for example `HEAVY_PER
 5. **Done through the Worker:** the 4th live scan in 15 minutes returned HTTP 429 with the friendly limit
    message and `Retry-After`, not a crash or an error page.
 6. **Cleared, not posted yet:** the with-link X post (`brand/x-feedback-post.md` §1b) now uses
-   <https://and-tracer-site.devolxxa1.workers.dev> once the owner has opened the page himself. Current wording
+   <https://tracer.devolxxa1.workers.dev> once the owner has opened the page himself. Current wording
    (29 Dec 2026): "live now as a Tracer v0.1 preview", "one live scan at a time — the free instance may take
    30–90 s to wake", "public reveal targeted 2 Jan 2027 — a product reveal, not a token launch", no ticker,
    no contract, no token date.
