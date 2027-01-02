@@ -323,38 +323,8 @@ html[data-theme="light"] .logo-mark { filter: none; }
 .field.narrow { max-width: 360px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 14px; margin-top: 4px; }
-.samples { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
-.samples > span { margin-right: 2px; color: var(--dim); font: 600 10px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
 .hint { max-width: 940px; margin: 15px 0 0; color: var(--dim); font-size: 12.5px; line-height: 1.6; }
 .hint code, .notes-grid code { padding: 1px 5px; border-radius: 5px; background: var(--surface-2); color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; }
-
-/* ---- saved results: a ledger ---- */
-.saved-sub { margin: -10px 0 18px; max-width: 720px; color: var(--muted); font-size: 14px; line-height: 1.6; }
-.saved-sub code { color: var(--gold-strong); font-family: var(--font-mono); font-size: 12px; }
-.saved-grid { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-.saved-btn {
-  display: grid; grid-template-columns: 148px minmax(170px, .95fr) minmax(180px, 1.25fr) auto 112px;
-  grid-template-areas: "top title desc counts open"; align-items: center; column-gap: 22px; width: 100%; margin: 0; padding: 18px 12px;
-  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--text);
-  text-align: left; cursor: pointer; font-family: var(--font-body);
-  transform: perspective(900px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
-  transition: background .25s, translate .25s var(--ease), transform .18s ease-out;
-}
-.saved-btn:hover { background: rgba(var(--accent-rgb), .06); translate: 6px 0; }
-.saved-top { grid-area: top; display: flex; flex-direction: column; gap: 5px; }
-.saved-kind { display: inline-flex; align-items: center; gap: 6px; color: var(--gold-strong); font: 600 10.5px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
-.kind-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
-.saved-kind.burns { color: var(--unk); } .saved-kind.verify { color: var(--ok); }
-.saved-date { color: var(--dim); font: 500 10.5px var(--font-mono); letter-spacing: .06em; }
-.saved-title { grid-area: title; color: var(--text); font-family: var(--font-display); font-weight: 700; font-stretch: 90%; font-size: 20px; line-height: 1.1; letter-spacing: -.01em; }
-.saved-desc { grid-area: desc; display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--muted); font-size: 13px; line-height: 1.45; }
-.saved-foot { display: contents; }
-.saved-counts { grid-area: counts; display: flex; flex-wrap: wrap; gap: 6px; font: 600 10.5px var(--font-mono); }
-.sc { display: inline-flex; align-items: center; gap: 3px; padding: 4px 7px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--muted); white-space: nowrap; }
-.sc.ok { color: var(--ok); } .sc.bad { color: var(--bad); } .sc.unk { color: var(--unk); }
-.saved-open { grid-area: open; display: inline-flex; align-items: center; gap: 6px; justify-self: end; color: var(--gold-strong); white-space: nowrap; font: 600 10.5px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
-.saved-open svg { width: 14px; height: 14px; transition: transform .25s var(--ease); }
-.saved-btn:hover .saved-open svg { transform: translateX(4px); }
 
 /* ---- trace result (injected by the app JS) ---- */
 .result { position: relative; padding-top: 36px; }
@@ -362,7 +332,6 @@ html[data-theme="light"] .logo-mark { filter: none; }
 .loading { display: flex; align-items: center; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--muted); font: 500 12px var(--font-mono); letter-spacing: .04em; }
 .spinner { width: 16px; height: 16px; flex: none; border: 2px solid var(--line-2); border-top-color: var(--gold); border-radius: 50%; animation: spin 1s linear infinite; }
 .error { padding: 16px 18px; border: 1px solid rgba(251,113,133,.4); border-radius: 16px; background: rgba(251,113,133,.08); color: var(--bad); font-size: 14px; }
-.saved-note { margin-bottom: 14px; padding: 12px 16px; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 12px; background: var(--surface); color: var(--muted); font-size: 13px; }
 .trace { padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 30px 60px -40px rgba(0,0,0,.6); overflow-wrap: anywhere; }
 main { overflow-x: clip; }
 .trace-head { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
@@ -492,12 +461,6 @@ html[data-theme="light"] .footer-word { opacity: .16; }
   .rt-long, .a-sep { display: none; }
   .nav a { padding: 8px 9px; font-size: 11px; }
 }
-@media (max-width: 1040px) {
-  .saved-btn { grid-template-columns: 1fr auto; grid-template-areas: "top open" "title title" "desc desc" "counts counts"; row-gap: 6px; column-gap: 12px; padding: 16px 6px; }
-  .saved-top { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
-  .saved-btn:hover { translate: 4px 0; }
-  .saved-counts { margin-top: 2px; }
-}
 @media (max-width: 980px) {
   .how-main { grid-template-columns: 1fr; gap: 38px; }
   .how-visual { width: 100%; max-width: 460px; margin: 0 auto; }
@@ -573,10 +536,6 @@ html[data-theme="light"] .footer-word { opacity: .16; }
   .term pre { font-size: 10.5px; padding: 12px; }
   .footer-word { height: 92px; }
   .demo { padding: 12px 14px; }
-  .saved-btn { padding: 15px 2px; }
-}
-@media (hover: none) {
-  .saved-btn:hover { translate: 0 0; }
 }
 
 
@@ -729,7 +688,7 @@ footer { margin-top: 52px; }
   .orbit, .scan-line, .logo-float, .logo-mark, .stage-glow, .live-dot, .live-pip, .spinner, .marquee-track, .console::before { animation: none !important; }
   .scan-line { opacity: 0 !important; }
   .marquee-track { transform: none !important; }
-  .hero-stage, .plaque-tilt, .tab, .saved-btn { transform: none !important; }
+  .hero-stage, .plaque-tilt, .tab { transform: none !important; }
   .js .rv { opacity: 1 !important; transform: none !important; }
 }
 </style>
@@ -751,9 +710,8 @@ footer { margin-top: 52px; }
     <div class="panel-head"><span>Menu</span><button class="panel-close" id="panel-close" type="button" aria-label="Close menu">×</button></div>
     <nav class="panel-nav" aria-label="Pages">
       <a class="m-link" href="#console"><span class="m-no">01</span><span>Run Tracer</span><span class="m-arrow" aria-hidden="true">→</span></a>
-      <a class="m-link" href="#saved"><span class="m-no">02</span><span>Saved results</span><span class="m-arrow" aria-hidden="true">→</span></a>
-      <a class="m-link" href="#how"><span class="m-no">03</span><span>How to use</span><span class="m-arrow" aria-hidden="true">→</span></a>
-      <a class="m-link" href="#notes"><span class="m-no">04</span><span>How it works</span><span class="m-arrow" aria-hidden="true">→</span></a>
+      <a class="m-link" href="#how"><span class="m-no">02</span><span>How to use</span><span class="m-arrow" aria-hidden="true">→</span></a>
+      <a class="m-link" href="#notes"><span class="m-no">03</span><span>How it works</span><span class="m-arrow" aria-hidden="true">→</span></a>
     </nav>
     <div class="m-skins"><span>Accent</span>
       <div class="skin-dots" role="group" aria-label="Accent colour">
@@ -806,7 +764,6 @@ footer { margin-top: 52px; }
         <p class="eyebrow"><span class="num">01</span> Tracer tools · live on-chain</p>
         <h2 class="sec-title">Pick a tool. Get receipts.</h2>
       </div>
-      <a class="textlink" href="#saved">Saved results <i aria-hidden="true">→</i></a>
     </div>
     <div class="console-wrap rv">
       <div class="console">
@@ -840,15 +797,10 @@ footer { margin-top: 52px; }
             <form id="inspect-form" novalidate>
               <div class="field">
                 <label class="field-label" for="token-address"><span>Token contract address</span><span class="opt">Robinhood Chain · 4663</span></label>
-                <input id="token-address" name="address" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" value="0xc84b411cae3b86eec20e9699256be7c43b17bd35" required />
+                <input id="token-address" name="address" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" required />
               </div>
               <div class="actions">
                 <button class="primary" id="inspect-btn" type="submit"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" opacity=".4"/><path d="M12 12l5.5-5.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span><span>Run Tracer</span><span class="btn-arrow" aria-hidden="true">→</span></button>
-                <div class="samples">
-                  <span>Try</span>
-                  <button class="ghost" type="button" data-fill-address="0xc84b411cae3b86eec20e9699256be7c43b17bd35">MEMORIA</button>
-                  <button class="ghost" type="button" data-fill-address="0x14c0a77e792f6c9818888630e95c50cf3b48c979">NOMAD</button>
-                </div>
               </div>
               <p class="hint">Read-only. Checks: contract bytecode, ERC-20 metadata, ownership renounced, live liquidity, Pons graduation / LP-lock evidence, top-10 holder concentration. The holder scan reads full token history on the free public RPC and typically takes 15–40 seconds.</p>
             </form>
@@ -858,7 +810,7 @@ footer { margin-top: 52px; }
             <form id="burns-form" novalidate>
               <div class="field">
                 <label class="field-label" for="burn-address"><span>Token contract address</span><span class="opt">Robinhood Chain · 4663</span></label>
-                <input id="burn-address" name="address" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" value="0xc84b411cae3b86eec20e9699256be7c43b17bd35" required />
+                <input id="burn-address" name="address" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" required />
               </div>
               <div class="field narrow">
                 <label class="field-label" for="burn-min"><span>Claimed minimum burned share</span><span class="opt">percent of supply, optional — tests a claim</span></label>
@@ -866,11 +818,6 @@ footer { margin-top: 52px; }
               </div>
               <div class="actions">
                 <button class="primary" id="burns-btn" type="submit"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c3.2 3.3 5.5 5.9 5.5 9.4a5.5 5.5 0 0 1-11 0c0-1.6.6-3 1.8-4.5.4 1.4 1.1 2.3 2 2.9-.2-2.3.4-4.8 1.7-7.8z"/></svg></span><span>Audit burns</span><span class="btn-arrow" aria-hidden="true">→</span></button>
-                <div class="samples">
-                  <span>Try</span>
-                  <button class="ghost" type="button" data-fill-burn="0xc84b411cae3b86eec20e9699256be7c43b17bd35">MEMORIA</button>
-                  <button class="ghost" type="button" data-fill-burn="0x14c0a77e792f6c9818888630e95c50cf3b48c979">NOMAD</button>
-                </div>
               </div>
               <p class="hint">Burn Tracer scans the token's full Transfer history for transfers to 0x0 and 0xdead, reconciles the result with live balanceOf(), and reports how much supply sits at burn addresses. Add a percentage to test a claim that at least that much was burned. Custom burn events and other burn addresses are not counted. The scan typically takes 20–60 seconds on the free public RPC, and longer when the RPC is rate-limiting.</p>
             </form>
@@ -898,11 +845,6 @@ footer { margin-top: 52px; }
               </div>
               <div class="actions">
                 <button class="primary" id="verify-btn" type="submit"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 5 5.8v5.6c0 4.2 2.7 7.3 7 9.4 4.3-2.1 7-5.2 7-9.4V5.8l-7-2.6z"/><path d="m8.8 12 2.2 2.2 4.3-4.5"/></svg></span><span>Verify transaction</span><span class="btn-arrow" aria-hidden="true">→</span></button>
-                <div class="samples">
-                  <span>Try</span>
-                  <button class="ghost" type="button" data-sample="native">native ETH sample</button>
-                  <button class="ghost" type="button" data-sample="erc20">MEMORIA transfer sample</button>
-                </div>
               </div>
               <p class="hint">Use the zero address (0x000…0000) or 0x000…dEaD as the recipient to check a burn claim. Tracer reads the transaction receipt and Transfer logs directly from the chain.</p>
             </form>
@@ -914,21 +856,9 @@ footer { margin-top: 52px; }
 
   <section id="result" class="result" aria-live="polite"></section>
 
-  <section class="sec saved" id="saved" aria-label="Saved real results" hidden>
-    <div class="sec-head">
-      <div>
-        <p class="eyebrow"><span class="num">02</span> Saved results · signed traces</p>
-        <h2 class="sec-title">Real receipts, already signed.</h2>
-      </div>
-      <span class="status-pill">Instant · no scan limit</span>
-    </div>
-    <p class="saved-sub">Real signed Traces from the repo (<code>traces/</code>) — load instantly, no scan limit. Live state may have changed since.</p>
-    <div class="saved-grid" id="saved-grid"></div>
-  </section>
-
   <section class="how" id="how" aria-label="How to use Tracer">
     <div class="how-head rv">
-      <p class="eyebrow"><span class="num">03</span> How to use it</p>
+      <p class="eyebrow"><span class="num">02</span> How to use it</p>
       <h2 class="how-title">Three steps to <span class="gold-text">a real receipt.</span></h2>
       <p class="how-lead">Tracer v0.1 runs live on Robinhood Chain. Everything below works on this page right now — no wallet, no sign-up, no token. Public reveal target: 2 Jan 2027.</p>
     </div>
@@ -945,14 +875,14 @@ footer { margin-top: 52px; }
           <span class="how-num" aria-hidden="true">02</span>
           <div>
             <h3>Pick a tool, paste an address or tx hash</h3>
-            <p><b>Inspect token</b> checks supply, ownership, liquidity, Pons graduation and top-10 holders. <b>Audit burns</b> counts real transfers to <code>0x0</code> and <code>0xdEaD</code>. <b>Verify payment</b> tests a transaction against a claim. Tap a <b>Try</b> sample to fill one in.</p>
+            <p><b>Inspect token</b> checks supply, ownership, liquidity, Pons graduation and top-10 holders. <b>Audit burns</b> counts real transfers to <code>0x0</code> and <code>0xdEaD</code>. <b>Verify payment</b> tests a transaction against a claim.</p>
           </div>
         </li>
         <li class="how-step">
           <span class="how-num" aria-hidden="true">03</span>
           <div>
             <h3>Read the receipt, not a verdict</h3>
-            <p>Every claim comes back <b>confirmed</b>, <b>failed</b> or <b>unverifiable</b>, with the evidence and its source. Copy the signed trace as JSON, or open a saved trace above — saved results load instantly.</p>
+            <p>Every claim comes back <b>confirmed</b>, <b>failed</b> or <b>unverifiable</b>, with the evidence and its source. Copy the signed trace as JSON or download it.</p>
           </div>
         </li>
       </ol>
@@ -1031,7 +961,6 @@ footer { margin-top: 52px; }
       <nav class="footer-nav" aria-label="Footer">
         <a href="#console">Tools</a>
         <a href="#how">How to use</a>
-        <a href="#saved">Saved results</a>
         <a href="#notes">How it works</a>
         <a href="https://github.com/Devolxxa1/andtrinx-site/tree/main/docs" target="_blank" rel="noopener">Docs ↗</a>
       </nav>
@@ -1080,13 +1009,6 @@ footer { margin-top: 52px; }
 
   const STATUS_ICON = { confirmed: "✓", failed: "✗", unverifiable: "?" };
   const EXPLORER = "https://robinhoodchain.blockscout.com";
-  const SAMPLE_KIND = {
-    inspect_token: { cls: "inspect", label: "Inspect" },
-    audit_burns: { cls: "burns", label: "Burn audit" },
-    verify_native_transfer: { cls: "verify", label: "Verify" },
-    verify_erc20_transfer: { cls: "verify", label: "Verify" },
-  };
-  const ARROW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -1106,7 +1028,7 @@ footer { margin-top: 52px; }
     return '<a href="' + EXPLORER + '/tx/' + esc(hash.toLowerCase()) + '" target="_blank" rel="noopener noreferrer">' + esc(hash) + "</a>";
   }
 
-  // ---- public demo: usage banner + saved results -------------------------
+  // ---- usage banner ------------------------------------------------------
   function utcTime(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
@@ -1158,54 +1080,6 @@ footer { margin-top: 52px; }
       /* live bar stays hidden */
     }
   }
-  async function openSample(id) {
-    showLoading("Loading saved Trace…");
-    try {
-      const res = await fetch("/api/samples/" + encodeURIComponent(id));
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "request failed (" + res.status + ")");
-      showTrace(data, { saved: true });
-    } catch (err) {
-      showError(err.message || String(err));
-    }
-  }
-  async function loadSavedSamples() {
-    try {
-      const res = await fetch("/api/samples");
-      if (!res.ok) return;
-      const data = await res.json();
-      const samples = data.samples || [];
-      if (!samples.length) return;
-      $("#saved-grid").innerHTML = samples.map((s) => {
-        const kind = SAMPLE_KIND[s.task] || { cls: "inspect", label: "Trace" };
-        const sum = s.summary || {};
-        const date = String(s.createdAt || "").slice(0, 10);
-        return (
-          '<button class="saved-btn" type="button" data-sample-id="' + esc(s.id) + '">' +
-            '<span class="saved-top">' +
-              '<span class="saved-kind ' + kind.cls + '"><span class="kind-dot"></span>' + esc(kind.label) + "</span>" +
-              '<span class="saved-date">' + esc(date) + "</span>" +
-            "</span>" +
-            '<strong class="saved-title">' + esc(s.title) + "</strong>" +
-            '<span class="saved-desc">' + esc(s.description) + "</span>" +
-            '<span class="saved-foot">' +
-              '<span class="saved-counts">' +
-                '<span class="sc ok">' + esc(String(sum.confirmed ?? 0)) + " ✓</span>" +
-                '<span class="sc bad">' + esc(String(sum.failed ?? 0)) + " ✗</span>" +
-                '<span class="sc unk">' + esc(String(sum.unverifiable ?? 0)) + " ?</span>" +
-              "</span>" +
-              '<span class="saved-open">Open trace' + ARROW_SVG + "</span>" +
-            "</span>" +
-          "</button>"
-        );
-      }).join("");
-      $$("[data-sample-id]").forEach((b) => b.addEventListener("click", () => openSample(b.getAttribute("data-sample-id"))));
-      $("#saved").hidden = false;
-    } catch {
-      /* saved section stays hidden */
-    }
-  }
-
   // ---- hero emblem tilt (subtle pointer parallax) ------------------------
   const heroEl = $(".hero");
   const stageEl = $("#hero-stage");
@@ -1310,7 +1184,7 @@ footer { margin-top: 52px; }
   }
 
   // ---- render ------------------------------------------------------------
-  function renderTrace(trace, { saved = false } = {}) {
+  function renderTrace(trace) {
     lastTrace = trace;
     const isToken = trace.subjectType === "token";
     const subjectHtml = isToken
@@ -1346,11 +1220,7 @@ footer { margin-top: 52px; }
       : "";
 
     const s = trace.summary || {};
-    const savedNote = saved
-      ? '<div class="saved-note">Saved Trace — captured ' + esc(String(trace.createdAt || "unknown date").slice(0, 10)) + ". Loaded unchanged from <code>traces/</code>; live state may have changed since.</div>"
-      : "";
     return (
-      savedNote +
       '<div class="trace">' +
         '<div class="trace-head">' +
           '<div class="trace-top"><h2 class="trace-title">' + (isToken ? "Token Trace" : "Transaction Trace") + '</h2><span class="chip">' + esc(trace.status) + "</span></div>" +
@@ -1422,8 +1292,8 @@ footer { margin-top: 52px; }
     resultEl.innerHTML = '<div class="error"><strong>Error:</strong> <span>' + esc(message) + "</span></div>";
     resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-  function showTrace(trace, opts = {}) {
-    resultEl.innerHTML = renderTrace(trace, opts);
+  function showTrace(trace) {
+    resultEl.innerHTML = renderTrace(trace);
     wireTraceActions();
     resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -1448,17 +1318,7 @@ footer { margin-top: 52px; }
       refreshUsage();
     }
   });
-  $$('[data-fill-address]').forEach((b) => b.addEventListener("click", () => {
-    $("#token-address").value = b.getAttribute("data-fill-address");
-    $("#token-address").focus();
-  }));
-
   // ---- burn audit --------------------------------------------------------
-  $$('[data-fill-burn]').forEach((b) => b.addEventListener("click", () => {
-    $("#burn-address").value = b.getAttribute("data-fill-burn");
-    $("#burn-address").focus();
-  }));
-
   $("#burns-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const address = $("#burn-address").value.trim();
@@ -1487,28 +1347,6 @@ footer { margin-top: 52px; }
   });
 
   // ---- verify ------------------------------------------------------------
-  const SAMPLES = {
-    native: {
-      txHash: "0xecaf9ed25764b84e123383458f738cb844d768b821d19c7b4ed090ece4ea4096",
-      token: "",
-      recipient: "0x1cbaf24d53fe930fce8eff149fa797d2611da149",
-      minAmount: "0.05",
-    },
-    erc20: {
-      txHash: "0xe3043dcb549ccc8dd070a6187344ba7f569ebe4374fa1275b4efadc408572051",
-      token: "0xc84b411cae3b86eec20e9699256be7c43b17bd35",
-      recipient: "0x8366a39cc670b4001a1121b8f6a443a643e40951",
-      minAmount: "100000",
-    },
-  };
-  $$('[data-sample]').forEach((b) => b.addEventListener("click", () => {
-    const s = SAMPLES[b.getAttribute("data-sample")];
-    $("#verify-tx").value = s.txHash;
-    $("#verify-token").value = s.token;
-    $("#verify-recipient").value = s.recipient;
-    $("#verify-min").value = s.minAmount;
-  }));
-
   $("#verify-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const txHash = $("#verify-tx").value.trim();
@@ -1643,7 +1481,6 @@ footer { margin-top: 52px; }
     });
   }
 
-  loadSavedSamples();
   refreshUsage();
 })();
 </script>
@@ -1767,11 +1604,11 @@ footer { margin-top: 52px; }
     }
   }
 
-  // ---- card tilt: tabs + saved rows, max ~6deg under the pointer ----
+  // ---- card tilt: tabs, max ~6deg under the pointer ----
   if (fine && !reduce) {
     var tiltEl = null, tRaf = 0, tRx = 0, tRy = 0;
     document.addEventListener("pointermove", function (e) {
-      var el = e.target && e.target.closest ? e.target.closest(".tab, .saved-btn") : null;
+      var el = e.target && e.target.closest ? e.target.closest(".tab") : null;
       if (!el) return;
       var r = el.getBoundingClientRect();
       if (!r.width || !r.height) return;
@@ -1784,7 +1621,7 @@ footer { margin-top: 52px; }
       });
     }, { passive: true });
     document.addEventListener("pointerout", function (e) {
-      var el = e.target && e.target.closest ? e.target.closest(".tab, .saved-btn") : null;
+      var el = e.target && e.target.closest ? e.target.closest(".tab") : null;
       if (el && !el.contains(e.relatedTarget)) { el.style.setProperty("--tx", "0deg"); el.style.setProperty("--ty", "0deg"); }
     }, { passive: true });
   }
