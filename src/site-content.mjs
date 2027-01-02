@@ -185,7 +185,7 @@ const DEFAULT_CONTENT = Object.freeze({
     Object.freeze({
       name: "Pulse",
       status: "planned",
-      note: "Monitor selected wallets and important activity.",
+      note: "Sentinel wallet-watch rule (was Watchtower) — monitor selected wallets and important activity.",
     }),
     Object.freeze({
       name: "ANDTRINX token",

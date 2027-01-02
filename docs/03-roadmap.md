@@ -118,8 +118,10 @@ Notes:
 >
 > **Pulse (31 Dec 2026):** the wallet/activity monitoring agent previously called "Watchtower"
 > is now named **Pulse** (owner, 31 Dec 2026). It is still planned - no code exists for it yet.
-> The total is **7 agents** - Tracer and Sentinel v0.1 built; Liquidity Guard, Holder Delta, Deployer &
-> Funding Trace, Claim Checker and Pulse planned. Burn Tracer is a Tracer function, not an agent.
+> **One-product direction (2 Jan 2027):** all capabilities live inside Tracer as functions or watch rules;
+> no new standalone agents. Built: Tracer (including Burn Tracer) and Sentinel v0.1. Still to build:
+> Holder Delta (on hold, Tracer option), Deployer & Funding Trace (Tracer function), Claim Checker (Tracer
+> mode), Liquidity Guard (Sentinel watch rule) and Pulse (Sentinel wallet-watch rule).
 >
 > **Holder Delta (2 Jan 2027):** deferred as a separate agent. Tracer's Inspect token already rebuilds
 > holders and reports top-10 concentration as a one-time snapshot; the missing piece is only the
@@ -131,9 +133,9 @@ Notes:
 |---|---|---|---|
 | **Liquidity Guard** | Monitor token liquidity pools and changes | **Planned (2 Jan 2027: a Sentinel watch rule; Tracer keeps the on-demand snapshot)** — no code | Historical liquidity snapshots/comparison; on-chain LP/reserve reads; scheduled or two-block runs |
 | **Holder Delta** | Understand how token ownership changes over time | **Deferred (2 Jan 2027) — no code; likely a Tracer Inspect option + later Sentinel watch rule, not a separate agent** | Balance reconstruction at two blocks or snapshot storage; diff logic; thresholds tested on real tokens |
-| **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
-| **Claim Checker** | Check claims made by crypto projects against evidence | **Planned** as an agent; some checks already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
-| **Pulse** | Monitor selected wallets and important activity | **Planned** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
+| **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned (2 Jan 2027: a Tracer function, not a separate agent)** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
+| **Claim Checker** | Check claims made by crypto projects against evidence | **Planned as a Tracer mode (2 Jan 2027: not a separate agent)**; the checks it routes to already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
+| **Pulse** | Monitor selected wallets and important activity | **Planned (2 Jan 2027: a Sentinel wallet-watch rule, not a separate agent)** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
 | **Sentinel** | Security-surface checks and observable-change watch mode for tokens and one-token wallet approvals | **v0.1 built (26 Dec 2026), extended 1 Jan 2027** — one-shot CLI + MCP with 13 token claims (6 RPC + 7 Blockscout verified-source) and 4 wallet claims; own separate demo live on Vercel (`andtrinx-sentinel`, never merged into the Tracer web demo); local watch mode (watch list, re-runs, deterministic change rules with evidence, dedupe, webhook alerts); hosted monitor Worker + per-device Web Push alerts + watch panel on the Sentinel page built + tested (needs owner Worker deploy and VAPID keys) | Remaining: Cloudflare Worker `sentinel` front door, owner deploy of `sentinel-monitor` with KV + VAPID keys, per-device Telegram/email bots, blocklist feed, multi-token wallet approvals, role history |
 
 ### A. Liquidity Guard
@@ -186,7 +188,8 @@ chain data cannot prove. Contract-creation discovery also needs care because the
 liquidity lock verifiable? Does the contract support the advertised features? Does the evidence support the
 project's announcement?
 
-**Where it stands:** planned as an agent, but several checks already exist inside Tracer and can be used
+**Where it stands (updated 2 Jan 2027):** folded into **Tracer** as a claim-check mode, not a separate
+agent. Several checks already exist inside Tracer and can be used
 today — `audit_burns` (burn claim, with optional claimed minimum share), `verify_transfer` (payment claim) and
 `lp_locked_pons` (Pons-graduation lock claim, Pons-only). A Claim Checker must map each claim to a check that
 can actually test it; anything else (marketing statements, roadmap promises, off-chain claims) stays
@@ -199,9 +202,11 @@ can actually test it; anything else (marketing statements, roadmap promises, off
 **Planned capabilities:** large transfers; unusual wallet activity; important token movements; configurable
 alerts; wallet activity history.
 
-**Where it stands:** planned; requires persistent watch lists, scheduled polling (or an indexer/webhook
-feed), alert delivery, deduplication and a hosting budget. "Unusual" must be defined by deterministic,
-testable rules before it can become a claim.
+**Where it stands (updated 2 Jan 2027):** Pulse is the old "Watchtower" wallet monitor. It is **not a
+separate agent** — it is a Sentinel wallet-watch rule on the shared watch engine (saved wallets, scheduled
+re-check, change receipt, alert). Still requires persistent watch lists, scheduled polling (or an
+indexer/webhook feed), alert delivery, deduplication and a hosting budget. "Unusual" must be defined by
+deterministic, testable rules before it can become a claim.
 
 ### F. Sentinel
 
