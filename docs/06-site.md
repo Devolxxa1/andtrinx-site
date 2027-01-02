@@ -64,10 +64,11 @@ module for Tracer. No WebGL library, no Three.js, no framework, no build step.
 - Tracer capability tags come from real status: **AVAILABLE** for token inspection, burn audit, holder
   distribution and payment verification; **LIMITED SCOPE** for LP-lock checks (Pons graduation only),
   ownership check (`owner()` only) and liquidity checks (market-data-reported pools).
-- Roadmap statuses: Tracer v0.1 and Burn Tracer = **LIVE**; Sentinel v0.1 = **IN DEVELOPMENT** (CLI + MCP
-  built; own standalone demo built and awaiting deployment); Liquidity Guard, Holder Delta, Deployer &
-  Funding Trace, Claim Checker, Pulse and the ANDTRINX token = **PLANNED** ("Planned after Tracer,
-  gated. No contract, no ticker, no date promised.").
+- Roadmap statuses: Tracer v0.1 = **LIVE** (includes the Burn Tracer burn-audit function — not a
+  separate agent or row); Sentinel v0.1 = **IN DEVELOPMENT** (CLI + MCP and standalone app built and
+  tested; hosted scheduling and device alerts still being finished); Liquidity Guard, Holder Delta
+  (on hold — likely a Tracer option), Deployer & Funding Trace, Claim Checker, Pulse and the ANDTRINX
+  token = **PLANNED** ("Planned after Tracer, gated. No contract, no ticker, no date promised.").
 - No contract address, ticker, price, user count, partnership, revenue, buyback, burn promise or token
   date appears anywhere. No fake dashboard, wallet connect, "Buy" or "Launch app" buttons.
 - Palette: near-black, graphite, charcoal, silver, chrome, restrained off-white. No purple, violet,

@@ -155,27 +155,22 @@ const DEFAULT_CONTENT = Object.freeze({
     Object.freeze({
       name: "Tracer v0.1",
       status: "live",
-      note: "Token diligence (inspect_token) and payment verification (verify_transfer).",
-    }),
-    Object.freeze({
-      name: "Burn Tracer",
-      status: "live",
-      note: "Burned-supply audit (audit_burns) — part of the Tracer product line.",
+      note: "Token diligence (inspect_token), burn audit (audit_burns — the Burn Tracer function) and payment verification (verify_transfer).",
     }),
     Object.freeze({
       name: "Sentinel v0.1",
       status: "in-development",
-      note: "One-shot token security-surface and wallet approval checks. CLI + MCP built; its own standalone demo is built and awaiting deployment.",
+      note: "One-shot token security-surface and wallet approval checks, plus watch mode (saved watches, change receipts and per-device alerts). CLI + MCP and the standalone app are built and tested; hosted scheduling and device alerts are still being finished.",
     }),
     Object.freeze({
       name: "Liquidity Guard",
       status: "planned",
-      note: "Monitor token liquidity pools and changes over time.",
+      note: "Sentinel watch rule — monitor a token's liquidity pools and changes over time. Tracer shows the current pools as a snapshot.",
     }),
     Object.freeze({
       name: "Holder Delta",
       status: "planned",
-      note: "How token ownership changes over time.",
+      note: "How token ownership changes over time. On hold — likely a before/after option inside Tracer rather than a separate agent.",
     }),
     Object.freeze({
       name: "Deployer & Funding Trace",

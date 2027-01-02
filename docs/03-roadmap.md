@@ -18,12 +18,12 @@ tokens, wallets, liquidity and crypto-related claims, and every agent produces e
 through a shared proof engine. The product prioritises accuracy, transparency and verifiable results over
 the number of features or agents. We build one reliable capability at a time.
 
-Today the ecosystem is one product line, **Tracer**, plus the first built agent outside it, **Sentinel v0.1**
+Today the ecosystem is one product line, **Tracer** (which includes the Burn Tracer burn-audit function,
+`audit_burns` — not a separate agent), plus the first built agent outside it, **Sentinel v0.1**
 (26 Dec 2026, CLI + MCP + its own separate standalone demo built 27 Dec 2026 UTC and not deployed yet).
-Three Trace-issuing identities share the proof layer in `src/`:
-Tracer v0.1 (`inspect_token`, `verify_transfer`), Burn Tracer (`audit_burns`, agent #2) and Sentinel
-(`sentinel_token_check`, `sentinel_wallet_approvals`, agent #3). Everything else in this document is a plan,
-not a shipped product.
+Two agents share the proof layer in `src/`: Tracer v0.1 (`inspect_token`, `verify_transfer`,
+`audit_burns`) and Sentinel (`sentinel_token_check`, `sentinel_wallet_approvals`, agent #2). Everything
+else in this document is a plan, not a shipped product.
 
 **Planned order (set 25 Dec 2026): Tracer → ANDTRINX token (gated, no date) → specialised agents.** The
 token is planned to launch after Tracer is live and proven; the other agents follow after the token. No
@@ -53,11 +53,11 @@ Trace; **Partial** = works for a defined subset and states its limits; **Planned
 
 Notes:
 
-- Burn Tracer is listed inside the Tracer product because it shares the same proof layer and interfaces.
-  It is emitted with its own tool name and Trace agent identity (`Andtrinx Burn Tracer`, task
-  `audit_burns`). Whether it is presented as a separate agent or a Tracer module is a packaging decision;
-  the capability audit does not change.
-- Sentinel v0.1 (agent #3, built 26 Dec 2026) is **not** one of the six Tracer capabilities above; its two
+- Burn Tracer is a **Tracer function**, not a separate agent (owner direction, 2 Jan 2027). It shares the
+  same proof layer and interfaces and lives inside the Tracer product. It is emitted with its own tool
+  name and Trace agent identity (`Andtrinx Burn Tracer`, task `audit_burns`) for compatibility; that
+  label is a tool identity, not a separate agent.
+- Sentinel v0.1 (agent #2, built 26 Dec 2026) is **not** one of the six Tracer capabilities above; its two
   one-shot checks are recorded in §2.2 and §3 F.
 - None of the six capabilities is a security audit of contract code, and none assesses team intent,
   roadmap or social claims.
@@ -68,9 +68,9 @@ Notes:
 |---|---|
 | Tracer v0.1 — `inspect_token` | 6 claims per token; holder balances rebuilt from full Transfer history and reconciled with `totalSupply()` + live `balanceOf()`; live Traces for MEMORIA and NOMAD in `traces/` |
 | Tracer v0.1 — `verify_transfer` | Native ETH and ERC-20 payment/burn verification; live Traces in `traces/` |
-| Burn Tracer — `audit_burns` | 6 claims; full-history reconstruction of supply sent to `0x0` / `0xdead`, reconciled with live `balanceOf()`; live Traces in `traces/` |
-| Sentinel v0.1 (agent #3) — `sentinel_token_check` | 6 claims, RPC only: bytecode, full history scanned, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` and `Paused`/`Unpaused` events; not an audit and no verified ABI/source is read; live Trace in `traces/` (MEMORIA: 3 confirmed · 2 failed · 1 unverifiable) |
-| Sentinel v0.1 (agent #3) — `sentinel_wallet_approvals` | 4 claims, RPC only, one wallet + one token: full `Approval` history scanned, approvals found, current `allowance()` per spender, outstanding and unlimited (≥ 2^255) approvals; live Trace in `traces/` (4 confirmed) |
+| Tracer — `audit_burns` (Burn Tracer function) | 6 claims; full-history reconstruction of supply sent to `0x0` / `0xdead`, reconciled with live `balanceOf()`; live Traces in `traces/` |
+| Sentinel v0.1 (agent #2) — `sentinel_token_check` | 6 claims, RPC only: bytecode, full history scanned, mints from `0x0`, `owner()` status, standard `OwnershipTransferred` and `Paused`/`Unpaused` events; not an audit and no verified ABI/source is read; live Trace in `traces/` (MEMORIA: 3 confirmed · 2 failed · 1 unverifiable) |
+| Sentinel v0.1 (agent #2) — `sentinel_wallet_approvals` | 4 claims, RPC only, one wallet + one token: full `Approval` history scanned, approvals found, current `allowance()` per spender, outstanding and unlimited (≥ 2^255) approvals; live Trace in `traces/` (4 confirmed) |
 | Trace format + attestation | `planned / attempted / confirmed / failed / unverifiable`; Ed25519 signature over SHA-256 of canonical JSON; `verify-trace` detects tampering; canonical ecosystem status mapping in `PROOF_STATUS` (`src/tracer/trace.mjs`) |
 | Interfaces | CLI (`inspect`, `burns`, `verify`, `sentinel`, `verify-trace`), MCP server (5 tools: `inspect_token`, `verify_transfer`, `audit_burns`, `sentinel_token_check`, `sentinel_wallet_approvals`), Tracer web demo (three Tracer tools; **Sentinel is never in the Tracer web demo**, light + dark theme, zero dependencies): local mode and a limited public-demo mode (`npm run web:public`) with deploy files `render.yaml` + `Dockerfile` — **live at <https://tracer.devolxxa1.workers.dev>** (free Cloudflare Worker front door; origin moved from Render to Vercel <https://and-tracer-site.vercel.app> on 1 Jan 2027). **Sentinel's own separate demo** (own server `src/sentinel-web-server.mjs`, page `web/sentinel/index.html`: 2 tools, 2 saved Sentinel results, scope section; own `SENTINEL_*` limits, job queue, `render-sentinel.yaml`, `deploy/cloudflare-worker-sentinel.js`) — **built + verified locally 27 Dec 2026 UTC, not deployed yet** |
 | Tests | 117 offline unit tests (`npm test`, including `test/web-server.test.mjs`, `test/sentinel.test.mjs` and the new `test/sentinel-web-server.test.mjs`), live smoke (`npm run smoke`), live MCP smoke (`npm run mcp:smoke`), headless-browser UI checks (Tracer + Sentinel demos) |
@@ -114,12 +114,12 @@ Notes:
 > **Liquidity Guard** (previously written here as "Liquidity Watch") from the ecosystem roadmap discussion.
 > Sentinel v0.1 shipped the same day (`docs/05-sentinel.md`); its monitoring and alert features below are
 > still planned. Liquidity Guard and the other agents are planned names only — no code exists for them.
-> Burn Tracer remains agent #2 (built) and Sentinel is agent #3.
+> Burn Tracer is a Tracer function (the Audit burns tool), **not** a separate agent; Sentinel is agent #2.
 >
 > **Pulse (31 Dec 2026):** the wallet/activity monitoring agent previously called "Watchtower"
 > is now named **Pulse** (owner, 31 Dec 2026). It is still planned - no code exists for it yet.
-> The total stays the same: **8 agents** - Tracer, Burn Tracer and Sentinel v0.1 built; Liquidity
-> Guard, Holder Delta, Deployer & Funding Trace, Claim Checker and Pulse planned.
+> The total is **7 agents** - Tracer and Sentinel v0.1 built; Liquidity Guard, Holder Delta, Deployer &
+> Funding Trace, Claim Checker and Pulse planned. Burn Tracer is a Tracer function, not an agent.
 >
 > **Holder Delta (2 Jan 2027):** deferred as a separate agent. Tracer's Inspect token already rebuilds
 > holders and reports top-10 concentration as a one-time snapshot; the missing piece is only the
@@ -129,7 +129,7 @@ Notes:
 
 | Agent | Purpose | Status | Main building blocks needed |
 |---|---|---|---|
-| **Liquidity Guard** | Monitor token liquidity pools and changes | **Planned** — no code | Historical liquidity snapshots/comparison; on-chain LP/reserve reads; scheduled or two-block runs |
+| **Liquidity Guard** | Monitor token liquidity pools and changes | **Planned (2 Jan 2027: a Sentinel watch rule; Tracer keeps the on-demand snapshot)** — no code | Historical liquidity snapshots/comparison; on-chain LP/reserve reads; scheduled or two-block runs |
 | **Holder Delta** | Understand how token ownership changes over time | **Deferred (2 Jan 2027) — no code; likely a Tracer Inspect option + later Sentinel watch rule, not a separate agent** | Balance reconstruction at two blocks or snapshot storage; diff logic; thresholds tested on real tokens |
 | **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
 | **Claim Checker** | Check claims made by crypto projects against evidence | **Planned** as an agent; some checks already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
@@ -143,9 +143,12 @@ Notes:
 **Planned capabilities:** liquidity changes; pool activity; liquidity withdrawals; significant liquidity
 movements; historical liquidity comparisons.
 
-**Where it stands:** today `liquidity_present` and `lp_locked_pons` are one-shot snapshots. Liquidity Guard
-would need historical liquidity data (from event logs and/or repeated market-data snapshots), comparison
-logic and clear thresholds for "significant". Some of it may land first as a Tracer module.
+**Where it stands (updated 2 Jan 2027):** the monitoring half belongs to **Sentinel** — Liquidity Guard is a
+Sentinel watch rule that re-checks a token's pools on a schedule and alerts when liquidity changes or drops.
+Tracer keeps the on-demand snapshot: `liquidity_present` (pools reported by GeckoTerminal / DexScreener)
+and `lp_locked_pons` (Pons graduation + locker balance). Neither is a history or an alert, and the market
+data is not an on-chain reserve verification. Still needed: historical liquidity data, comparison logic and
+tested thresholds for "significant".
 
 ### B. Holder Delta
 
@@ -248,8 +251,9 @@ scheduled build was cancelled), and v0.1 shipped the same day.
 
 Each future agent or capability, when it is actually built, must ship with: offline tests, a live sample
 Trace, documented limitations, and a public statement of what it cannot see. Sentinel (including watch
-mode) and Burn Tracer have shipped alongside Tracer; Liquidity Guard, Holder Delta, Deployer & Funding
-Trace, Claim Checker and Pulse have no code today.
+mode) and the Burn Tracer function have shipped alongside Tracer; Liquidity Guard, Holder Delta, Deployer & Funding
+Trace, Claim Checker and Pulse have no code today. Burn Tracer shipped as a Tracer function, not as its
+own agent.
 
 ---
 

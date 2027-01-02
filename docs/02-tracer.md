@@ -15,7 +15,7 @@ Sentinel v0.1 (CLI + MCP + own separate demo) ──► checkTokenSecurity()    
                                                               └── agent checks / limits (inspect.mjs, burns.mjs, sentinel.mjs)
 ```
 
-Agents today: **Tracer v0.1** (`inspectToken`, `verifyTransfer`), **Burn Tracer** (`auditBurns`, agent #2) and **Sentinel v0.1** (`checkTokenSecurity`, `checkWalletApprovals`, agent #3 — CLI + MCP + its own separate standalone demo built 27 Dec 2026 UTC and verified locally, not deployed yet; never in the Tracer web demo). `createTrace({ agent })` lets each Tracer stamp its own name/version on the Trace. No other agent exists in code; the future agents (Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Pulse) and Sentinel's monitoring/alert features are planned in [`03-roadmap.md`](03-roadmap.md) §3 and the Tracer capability audit is in §2 there.
+Agents today: **Tracer v0.1** (`inspectToken`, `verifyTransfer`, and the Burn Tracer burn-audit function `auditBurns` — not a separate agent) and **Sentinel v0.1** (`checkTokenSecurity`, `checkWalletApprovals`, agent #2 — CLI + MCP + its own separate standalone demo built 27 Dec 2026 UTC and verified locally, not deployed yet; never in the Tracer web demo). `createTrace({ agent })` lets each Tracer stamp its own name/version on the Trace. No other agent exists in code; the future agents (Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Pulse) and Sentinel's monitoring/alert features are planned in [`03-roadmap.md`](03-roadmap.md) §3 and the Tracer capability audit is in §2 there.
 
 No database, no backend service, no wallet, no LLM call. Every run is a fresh deterministic read of live sources. Market responses are cached in-process for 60 seconds; the web server caches completed inspections and burn audits for 30 seconds (in-flight requests are shared; burn audits keyed by address + threshold).
 
@@ -88,7 +88,7 @@ On the keyless public RPC a MEMORIA inspection takes roughly 15–40 seconds (mo
 
 ## 4. Burn Tracer — `audit_burns` (`src/tracer/burns.mjs`)
 
-Agent #2. Deterministic burned-supply audit for a token: how much supply sits at recognized burn addresses, built from full Transfer history and reconciled against live `balanceOf()`.
+A Tracer function (not a separate agent). Deterministic burned-supply audit for a token: how much supply sits at recognized burn addresses, built from full Transfer history and reconciled against live `balanceOf()`.
 
 Inputs: token address; optional `minBurnedPct` (0–100, at most 4 decimals; CLI `--min-share`) to test a minimum-burn claim. Output Trace has `task: "audit_burns"`, `subjectType: "token"`, `agent: { name: "Andtrinx Burn Tracer", version: "0.1.0" }`.
 
@@ -114,7 +114,7 @@ Checks in order:
 
 ## 5. Sentinel v0.1 — `sentinel_token_check` / `sentinel_wallet_approvals` (`src/tracer/sentinel.mjs`)
 
-Agent #3, built 26 Dec 2026. Two independent, read-only, **RPC-only** one-shot checks. Not an audit, no safety verdict, no threat score, no monitoring or alerts. Full build record and cut candidates: [`05-sentinel.md`](05-sentinel.md).
+Agent #2, built 26 Dec 2026. Two independent, read-only, **RPC-only** one-shot checks. Not an audit, no safety verdict, no threat score, no monitoring or alerts. Full build record and cut candidates: [`05-sentinel.md`](05-sentinel.md).
 
 `checkTokenSecurity(address, options)` → `task: "token_security_check"`, `subjectType: "token"`, `agent: { name: "Andtrinx Sentinel", version: "0.1.0" }`. Claims in order:
 

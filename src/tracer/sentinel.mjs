@@ -1,4 +1,4 @@
-// Andtrinx Sentinel — v0.1 one-shot security checks (agent #3, planned name adopted 26 Dec 2026).
+// Andtrinx Sentinel — v0.1 one-shot security checks (agent #2, planned name adopted 26 Dec 2026).
 //
 // Two read-only tasks, each returning a signed Trace:
 //   token_security_check  — contract existence, mints from 0x0, owner() status, standard

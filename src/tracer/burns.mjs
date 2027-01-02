@@ -1,4 +1,4 @@
-// Andtrinx Burn Tracer — audit_burns (Tracer agent #2).
+// Andtrinx Burn Tracer — audit_burns (a Tracer function, not a separate agent).
 //
 // Deterministically reconstructs how much of a Robinhood Chain token's supply
 // sits at recognized burn addresses (the zero address and the dead address)
