@@ -80,9 +80,10 @@ Notes:
 
 - **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Pulse** — no code.
 - **Sentinel** — verified-source claims (Blockscout) and local watch mode (watch list, re-runs, deterministic
-  change rules with evidence, dedupe, webhook alerts) shipped 1 Jan 2027; demo live on Vercel. Still no
-  code: hosted scheduling/state, watch UI on the web demo, Telegram/email bots, blocklist checks,
-  multi-token wallet approvals, role history.
+  change rules with evidence, dedupe, webhook alerts) shipped 1 Jan 2027; demo live on Vercel. Hosted
+  watch monitor Worker built 1 Jan 2027 (Cron Trigger + KV baselines + webhook, `deploy/cloudflare-worker-sentinel-monitor.js`),
+  awaiting owner dashboard deploy. Still no code: watch UI on the web demo, Telegram/email bots,
+  blocklist checks, multi-token wallet approvals, role history.
 - Hosted scheduled re-runs, notification integrations (Telegram/email), historical snapshot storage.
 - LLM research assistant, user-created agents, task/bounty network, marketplace, paid tier (x402/USDG),
   hosted API, SLA.
@@ -207,13 +208,15 @@ blueprint and Cloudflare Worker; the demo is now live on its own Vercel project 
   deterministic change rules with evidence (new mints, ownership/pause events, `owner()` change, source
   verified/lost, proxy reported, newly matched source names; new Approval events, new/increased/unlimited
   approvals), fingerprint dedupe, alert history (max 50/watch) and webhook POST delivery with retry. Run by
-  the user's own scheduler (cron / Task Scheduler).
+  the user's own scheduler (cron / Task Scheduler), or hosted 24/7 by the `sentinel-monitor` Cloudflare
+  Worker (built + tested 1 Jan 2027: Cron Trigger tick, KV state, `SENTINEL_WATCHES`/`SENTINEL_ALERT_WEBHOOK`,
+  `GET /api/watch`; paste `deploy/cloudflare-worker-sentinel-monitor.js` once in the dashboard).
 
 Full rules, data-source validation, live sample Traces and cut candidates: [`05-sentinel.md`](05-sentinel.md).
 Sentinel is not an audit and gives no safety verdict or threat score; source claims do not audit code.
 
-**Still planned (not built):** hosted scheduling and shared watch state (Vercel/Worker), watch UI on the
-Sentinel demo, Telegram/email bots, ownership / admin-role history, large or unusual approvals across
+**Still planned (not built):** watch UI on the Sentinel demo (hosted scheduling/state is built as the
+`sentinel-monitor` Worker, owner deploy pending), Telegram/email bots, ownership / admin-role history, large or unusual approvals across
 many tokens, sudden balance drains from monitored wallets, interactions with addresses on a clearly
 labelled public blocklist (never an unlabelled "scam" claim). Sentinel is the security-focused sibling of
 Pulse: Pulse watches selected wallets and activity you choose; Sentinel watch mode watches for observable

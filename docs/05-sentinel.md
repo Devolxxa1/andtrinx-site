@@ -1,6 +1,6 @@
 # Sentinel — design, build record and limitations
 
-Status: **v0.1 built (26 Dec 2026), verified-source claims added 1 Jan 2027, watch mode (local watch list + webhook alerts) added 1 Jan 2027 — CLI + MCP + its own separate demo, live on its own Vercel project `andtrinx-sentinel` (<https://and-sentinel-site.vercel.app>); the Cloudflare Worker `sentinel` front door is the remaining step. Never part of the Tracer web demo. Watch mode is run by the user's own scheduler; no hosted scheduler or alert UI.**
+Status: **v0.1 built (26 Dec 2026), verified-source claims added 1 Jan 2027, watch mode (local watch list + webhook alerts) added 1 Jan 2027, hosted watch monitor Worker built (1 Jan 2027: cron tick + KV baselines + webhook, `deploy/cloudflare-worker-sentinel-monitor.js`) — CLI + MCP + its own separate demo, live on its own Vercel project `andtrinx-sentinel` (<https://and-sentinel-site.vercel.app>). Never part of the Tracer web demo. The two Cloudflare Worker files (`sentinel-monitor` for the hosted watch cron, `sentinel` for the front door) still need the owner's dashboard deploy; watch mode can already run from the user's own scheduler; no watch UI on the web demo.**
 
 > **Separation rule (owner direction, 27 Dec 2026 UTC):** Sentinel must **not** be merged into the Tracer
 > site/demo. It has its own separate demo. An earlier attempt on 27 Dec UTC that added a Sentinel tab to the
@@ -35,9 +35,12 @@ you choose; Sentinel watches for changes that are security-relevant on tokens, c
 `sentinel_token_check` (`token_security_check` Trace: 6 on-chain RPC claims + 7 verified-source claims from
 Blockscout) and `sentinel_wallet_approvals` (`wallet_approvals` Trace: 4 RPC claims) — plus **watch mode**
 (1 Jan 2027, §3.8): a persistent local watch list, re-runs on demand, deterministic change rules with
-evidence, alert history, dedupe and webhook delivery (`src/tracer/watch.mjs`, `watch` CLI commands). You
-schedule the runs yourself (cron / Windows Task Scheduler). A hosted scheduler, alert UI on the web demo and
-built-in email/Telegram bots are **not** built (§7).
+evidence, alert history, dedupe and webhook delivery (`src/tracer/watch.mjs`, `watch` CLI commands), run by
+your own scheduler (cron / Windows Task Scheduler) — plus the **hosted watch monitor Worker** (1 Jan 2027,
+§3.9): one self-contained file (`deploy/cloudflare-worker-sentinel-monitor.js`) run by a Cloudflare Cron
+Trigger with baselines + alert history in a KV namespace, so no computer needs to stay on. The Worker is
+built and tested but needs the owner to paste it into a Cloudflare Worker named `sentinel-monitor` and bind
+KV. An alert UI on the web demo and built-in email/Telegram bots are **not** built (§7).
 
 ## 2. What Sentinel is not
 
@@ -230,8 +233,46 @@ piece that was missing from the original plan, built local-first: no cloud stora
   every later run until it succeeds. With no webhook configured, alerts stay stored and undelivered.
 - **Wording rule:** every alert ends "This is a change receipt, not an audit or safety verdict." Rule
   names and summaries state observations only — no "threat", "suspicious", "safe" or "scam" labels.
-- **Not built:** hosted scheduling/state on Vercel or Worker, watch UI on the web demo, email/Telegram
-  bots, multi-token approval sweeps, blocklist feeds, balance-drain rules, ownership/role history.
+- **Not built:** watch UI on the web demo, email/Telegram bots, multi-token approval sweeps, blocklist
+  feeds, balance-drain rules, ownership/role history. Hosted scheduling/state is §3.9 (Worker, owner deploy
+  pending).
+
+### 3.9 Hosted watch monitor Worker (built 1 Jan 2027)
+
+`src/tracer/watch-rules.mjs` holds the pure change-detection rules (no imports, no Node built-ins), shared
+by the CLI (`src/tracer/watch.mjs` re-exports them, so existing imports keep working) and the Worker.
+`scripts/build-sentinel-worker.mjs` (`npm run build:sentinel-worker`) inlines the rules + the glue in
+`src/tracer/sentinel-worker.template.js` into `deploy/cloudflare-worker-sentinel-monitor.js` — one
+self-contained Worker file, no imports, no npm.
+
+- **Cron tick** (`scheduled`): for each watch in the `SENTINEL_WATCHES` env var (JSON array of
+  `{kind:"token",address,label?}` or `{kind:"wallet",wallet,token,label?}`), it calls the Sentinel API on
+  `SENTINEL_ORIGIN` (default `https://and-sentinel-site.vercel.app`): `POST /api/sentinel/token|wallet`,
+  then polls `GET /api/sentinel/jobs/:id` until the signed Trace is done. The fresh Trace is diffed against
+  the baseline stored in KV (`SENTINEL_KV`, key `sentinel:watch-state`) using the exact same rules as the
+  CLI (§3.8); first run stores a baseline; a rule hit stores an alert (max 50 per watch, dedupe by
+  fingerprint) and the baseline is replaced. A failed check keeps the old baseline and records
+  `lastRunStatus: "error"`; other watches still run. Only a different task from the baseline resets it
+  (no cross-task diffs).
+- **Delivery:** pending alerts are POSTed to `SENTINEL_ALERT_WEBHOOK` (same payload/text as the CLI:
+  `source: "andtrinx-sentinel-watch"`, `content` for Discord); delivery failures stay on the alert and are
+  retried on the next tick until they succeed. With no webhook, alerts stay stored and undelivered.
+- **Watch list sync:** the stored watches are synced to `SENTINEL_WATCHES` each tick — kept watches keep
+  their baseline/alerts (label refreshed), new ones start empty, removed ones are dropped. An empty/absent
+  `SENTINEL_WATCHES` keeps the stored list (a typo cannot wipe baselines). Invalid entries are skipped.
+- **`GET /api/watch`:** JSON watch list with subject, baseline time, last run status/error, and alert
+  history (delivered / attempts). `503 { ok:false, error }` when the KV binding is missing.
+- **Every other request** is proxied to the Sentinel Vercel origin (front door), forwarding
+  `CF-Connecting-IP` as `X-Andtrinx-Visitor-IP` + `X-Forwarded-For`; unreachable origin returns `502`.
+- **Deploy (owner, dashboard only):** Workers & Pages → Create Worker → name `sentinel-monitor` → paste
+  the file → create KV namespace → bind it as `SENTINEL_KV` → set `SENTINEL_WATCHES`,
+  `SENTINEL_ALERT_WEBHOOK` (and optionally `SENTINEL_ORIGIN`) → add a Cron Trigger (e.g. `*/15 * * * *`).
+  Header comment in the generated file repeats these steps.
+- **Tests:** `test/sentinel-worker.test.mjs` (20 offline tests, part of `npm test`): build is in sync and
+  self-contained; `runCheck` done/queued-poll/error/HTTP-failure/timeout; `applyTraceToWatch` baseline,
+  new mint + evidence, dedupe, history cap, task switch; `runTick` first tick, alert + webhook payload,
+  retry after webhook failure, no webhook, one failing watch keeps baseline, env sync/drop/keep/invalid;
+  `/api/watch` 200 + 503; proxy headers + 502; `scheduled` swallows missing-KV errors and logs a real tick.
 
 ## 4. Design principles (non-negotiable)
 
@@ -264,6 +305,12 @@ piece that was missing from the original plan, built local-first: no cloud stora
 | `render-sentinel.yaml` (new) | Render Blueprint for the separate `andtrinx-sentinel-demo` service (`node src/sentinel-web-server.mjs`, `/api/health`, free plan, public-mode `SENTINEL_*` env vars) |
 | `deploy/cloudflare-worker-sentinel.js` (new) | Sentinel's own Cloudflare Worker front door → `https://andtrinx-sentinel-demo.onrender.com`; forwards `CF-Connecting-IP` as `X-Andtrinx-Visitor-IP` |
 | `package.json` | Scripts `web:sentinel` (local, port 8791) and `web:sentinel:public`; the new test file is part of `npm test` (117 tests total) |
+| `src/tracer/watch.mjs` (new, 1 Jan 2027) | Local watch mode: watch store, `addWatch`/`removeWatch`, `runWatches`, webhook delivery, formatting (`watch` CLI commands) |
+| `src/tracer/watch-rules.mjs` (new, 1 Jan 2027) | Pure, dependency-free change rules + snapshots + alert text/payload, shared by the CLI and the Worker monitor |
+| `src/tracer/sentinel-worker.template.js` (new, 1 Jan 2027) | Worker glue for the hosted monitor (cron tick, KV state, `/api/watch`, front-door proxy) |
+| `scripts/build-sentinel-worker.mjs` (new, 1 Jan 2027) | `npm run build:sentinel-worker` → builds `deploy/cloudflare-worker-sentinel-monitor.js`; fails if a source contains imports/`require` |
+| `deploy/cloudflare-worker-sentinel-monitor.js` (new, 1 Jan 2027) | Generated self-contained Worker: Cron Trigger + KV + webhook + `/api/watch` + front door (owner deploy pending) |
+| `test/watch.test.mjs`, `test/sentinel-worker.test.mjs` (new) | 20 + 20 offline tests (npm test now 198) |
 | `web/index.html` + `src/web-server.mjs` (Tracer demo) | **Unchanged by the standalone Sentinel demo** — the Tracer demo still serves only the three Tracer tools and six Tracer saved results; `SAVED_SAMPLES` there has no Sentinel entries |
 
 ### 5.1 Standalone Sentinel demo (built 27 Dec 2026 UTC)
