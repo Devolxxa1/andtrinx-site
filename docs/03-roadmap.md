@@ -118,10 +118,12 @@ Notes:
 >
 > **Pulse (31 Dec 2026):** the wallet/activity monitoring agent previously called "Watchtower"
 > is now named **Pulse** (owner, 31 Dec 2026). It is still planned - no code exists for it yet.
-> **One-product direction (2 Jan 2027):** all capabilities live inside Tracer as functions or watch rules;
-> no new standalone agents. Built: Tracer (including Burn Tracer) and Sentinel v0.1. Still to build:
-> Holder Delta (on hold, Tracer option), Deployer & Funding Trace (Tracer function), Claim Checker (Tracer
-> mode), Liquidity Guard (Sentinel watch rule) and Pulse (Sentinel wallet-watch rule).
+> **One-product direction (2 Jan 2027, corrected):** capabilities live inside Tracer as functions or watch
+> rules, except where nothing existing does the job. Built: Tracer (including Burn Tracer) and Sentinel
+> v0.1. Still to build: Holder Delta (on hold, Tracer option), Claim Checker (Tracer mode), Liquidity
+> Guard (Sentinel watch rule) and Pulse (Sentinel wallet-watch rule). **Deployer & Funding Trace is a
+> separate new agent (owner direction, 2 Jan 2027)** — no existing agent does that job, so it is not
+> folded into Tracer.
 >
 > **Holder Delta (2 Jan 2027):** deferred as a separate agent. Tracer's Inspect token already rebuilds
 > holders and reports top-10 concentration as a one-time snapshot; the missing piece is only the
@@ -133,7 +135,7 @@ Notes:
 |---|---|---|---|
 | **Liquidity Guard** | Monitor token liquidity pools and changes | **Planned (2 Jan 2027: a Sentinel watch rule; Tracer keeps the on-demand snapshot)** — no code | Historical liquidity snapshots/comparison; on-chain LP/reserve reads; scheduled or two-block runs |
 | **Holder Delta** | Understand how token ownership changes over time | **Deferred (2 Jan 2027) — no code; likely a Tracer Inspect option + later Sentinel watch rule, not a separate agent** | Balance reconstruction at two blocks or snapshot storage; diff logic; thresholds tested on real tokens |
-| **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned (2 Jan 2027: a Tracer function, not a separate agent)** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
+| **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned as a separate new agent (2 Jan 2027)** — no existing agent does this; no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
 | **Claim Checker** | Check claims made by crypto projects against evidence | **Planned as a Tracer mode (2 Jan 2027: not a separate agent)**; the checks it routes to already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
 | **Pulse** | Monitor selected wallets and important activity | **Planned (2 Jan 2027: a Sentinel wallet-watch rule, not a separate agent)** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
 | **Sentinel** | Security-surface checks and observable-change watch mode for tokens and one-token wallet approvals | **v0.1 built (26 Dec 2026), extended 1 Jan 2027** — one-shot CLI + MCP with 13 token claims (6 RPC + 7 Blockscout verified-source) and 4 wallet claims; own separate demo live on Vercel (`andtrinx-sentinel`, never merged into the Tracer web demo); local watch mode (watch list, re-runs, deterministic change rules with evidence, dedupe, webhook alerts); hosted monitor Worker + per-device Web Push alerts + watch panel on the Sentinel page built + tested (needs owner Worker deploy and VAPID keys) | Remaining: Cloudflare Worker `sentinel` front door, owner deploy of `sentinel-monitor` with KV + VAPID keys, per-device Telegram/email bots, blocklist feed, multi-token wallet approvals, role history |
@@ -174,6 +176,9 @@ diff logic, and tested thresholds for "large" movements.
 
 **Planned capabilities:** deployer wallet identification; funding transaction tracing; related wallet
 activity; funding-source evidence; relevant wallet connections.
+
+**Status (2 Jan 2027):** a separate new agent — no existing agent does deployer/funding tracing, and it is
+not folded into Tracer.
 
 **Hard rule:** interacting wallets are **not** assumed to have the same owner. Output states observed
 relationships ("funded by tx …", "interacted with tx …") with evidence, never an identity conclusion the

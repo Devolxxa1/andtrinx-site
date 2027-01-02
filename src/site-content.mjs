@@ -175,7 +175,7 @@ const DEFAULT_CONTENT = Object.freeze({
     Object.freeze({
       name: "Deployer & Funding Trace",
       status: "planned",
-      note: "Deployers and wallet funding relationships.",
+      note: "New separate agent — deployers and wallet funding relationships, shown only as observed transactions.",
     }),
     Object.freeze({
       name: "Claim Checker",
