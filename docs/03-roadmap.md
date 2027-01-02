@@ -122,8 +122,14 @@ Notes:
 > rules, except where nothing existing does the job. Built: Tracer (including Burn Tracer) and Sentinel
 > v0.1. Still to build: Holder Delta (on hold, Tracer option), Claim Checker (Tracer mode), Liquidity
 > Guard (Sentinel watch rule) and Pulse (Sentinel wallet-watch rule). **Deployer & Funding Trace is a
-> separate new agent (owner direction, 2 Jan 2027)** — no existing agent does that job, so it is not
+> separate new agent (owner direction, 2 Jan 2027)** - no existing agent does that job, so it is not
 > folded into Tracer.
+>
+> **Next update plan (2 Jan 2027):** full ordered plan, acceptance checks and launch checklist live in
+> [`07-next-update-plan.md`](07-next-update-plan.md). Agent #3 = Deployer & Funding Trace; Tracer gets
+> Claim Checker + watch panel/notifications; Sentinel gets Liquidity Guard + Pulse watch rules; Holder
+> Delta stays parked. Owner direction: once agent #3 is up and running, push the ANDTRINX token
+> (§8 gate still applies).
 >
 > **Holder Delta (2 Jan 2027):** deferred as a separate agent. Tracer's Inspect token already rebuilds
 > holders and reports top-10 concentration as a one-time snapshot; the missing piece is only the
@@ -507,6 +513,11 @@ documented; no new agent or feature merged after 31 Dec.
 
 ### Phase 6 — Specialised agents follow the token launch (timing set by demand and technical feasibility)
 
+> **Superseded in part (2 Jan 2027):** see [`07-next-update-plan.md`](07-next-update-plan.md). No new
+> standalone agents except **Deployer & Funding Trace** (agent #3); Liquidity Guard and Pulse become
+> Sentinel watch rules, Claim Checker a Tracer mode, Holder Delta a parked Tracer option. Owner
+> direction: the token is pushed once agent #3 is up and running.
+
 After the token launch and the Phase 4 evidence. Candidate capabilities (order set by feedback, not by this
 list). **Exception already shipped early at the owner's request (26 Dec 2026):** Sentinel v0.1 — two
 one-shot RPC-only checks (token security surface, wallet approvals for one token) in the CLI + MCP, plus its
@@ -551,8 +562,9 @@ these and only with real usage and legal clarity.
    counterexamples with regression tests.
 2. Support deployment/hosting; run live audits for sample tokens.
 3. Prepare the ERC-8004 registration script/instructions once a wallet is available.
-4. Do not start any §3 agent until the token launch is done (or deliberately deferred) and Phase 4
-   feedback says which capability is worth building.
+4. Work the next update plan in [`07-next-update-plan.md`](07-next-update-plan.md): shared check
+   engine, Tracer Claim Checker + watch panel, Sentinel Liquidity Guard + Pulse rules, then agent #3
+   (Deployer & Funding Trace). Holder Delta stays parked. Nothing starts until the owner says go.
 
 ---
 

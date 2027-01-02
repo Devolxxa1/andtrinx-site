@@ -14,6 +14,11 @@ Status: **v0.1 built (26 Dec 2026), verified-source claims added 1 Jan 2027, wat
 > serves <https://and-sentinel-site.vercel.app> (§5.1–§5.3, steps in `docs/04-demo-hosting.md` §8). The published
 > page is the owner's `web/sentinel/index.html` (not committed until the owner says so), served as-is by the
 > Vercel function.
+>
+> **Planned Sentinel updates (2 Jan 2027):** Liquidity Guard (watch rule: token liquidity drops/changes,
+> pool disappears, Pons lock changes) and Pulse (wallet-watch rule, old "Watchtower") — both as watch rules
+> on the existing engine, not new agents. Ordered plan and launch checklist:
+> [`07-next-update-plan.md`](07-next-update-plan.md).
 Name adopted 26 Dec 2026 (see `docs/03-roadmap.md` §3 F). The owner asked for the build to start immediately on
 26 Dec 2026; the previously scheduled 10 Jan 2027 build was cancelled. This file is the design draft plus the
 as-built record: what exists, what was validated on real Robinhood Chain data, and what was cut.
