@@ -81,9 +81,12 @@ Notes:
 - **Liquidity Guard, Holder Delta, Deployer & Funding Trace, Claim Checker, Pulse** — no code.
 - **Sentinel** — verified-source claims (Blockscout) and local watch mode (watch list, re-runs, deterministic
   change rules with evidence, dedupe, webhook alerts) shipped 1 Jan 2027; demo live on Vercel. Hosted
-  watch monitor Worker built 1 Jan 2027 (Cron Trigger + KV baselines + webhook, `deploy/cloudflare-worker-sentinel-monitor.js`),
-  awaiting owner dashboard deploy. Still no code: watch UI on the web demo, Telegram/email bots,
-  blocklist checks, multi-token wallet approvals, role history.
+  watch monitor Worker built 1 Jan 2027 (Cron Trigger + KV baselines + webhook + per-device Web Push endpoints,
+  `deploy/cloudflare-worker-sentinel-monitor.js`), awaiting owner dashboard deploy (VAPID keys needed for push).
+  Per-device alerts built 1 Jan 2027: watch panel + "Watch + alert me" on the Sentinel page, service worker +
+  manifest + icons, `src/tracer/webpush.mjs` (RFC 8291 aes128gcm + VAPID), `/api/push/*` on the Worker
+  (`docs/05-sentinel.md` §3.10). Still no code: per-device Telegram/email bots, blocklist checks,
+  multi-token wallet approvals, role history.
 - Hosted scheduled re-runs, notification integrations (Telegram/email), historical snapshot storage.
 - LLM research assistant, user-created agents, task/bounty network, marketplace, paid tier (x402/USDG),
   hosted API, SLA.
@@ -125,7 +128,7 @@ Notes:
 | **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
 | **Claim Checker** | Check claims made by crypto projects against evidence | **Planned** as an agent; some checks already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
 | **Pulse** | Monitor selected wallets and important activity | **Planned** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
-| **Sentinel** | Security-surface checks and observable-change watch mode for tokens and one-token wallet approvals | **v0.1 built (26 Dec 2026), extended 1 Jan 2027** — one-shot CLI + MCP with 13 token claims (6 RPC + 7 Blockscout verified-source) and 4 wallet claims; own separate demo live on Vercel (`andtrinx-sentinel`, never merged into the Tracer web demo); local watch mode (watch list, re-runs, deterministic change rules with evidence, dedupe, webhook alerts) | Remaining: Cloudflare Worker `sentinel` front door, hosted scheduling/state + watch UI on the demo, Telegram/email bots, blocklist feed, multi-token wallet approvals, role history |
+| **Sentinel** | Security-surface checks and observable-change watch mode for tokens and one-token wallet approvals | **v0.1 built (26 Dec 2026), extended 1 Jan 2027** — one-shot CLI + MCP with 13 token claims (6 RPC + 7 Blockscout verified-source) and 4 wallet claims; own separate demo live on Vercel (`andtrinx-sentinel`, never merged into the Tracer web demo); local watch mode (watch list, re-runs, deterministic change rules with evidence, dedupe, webhook alerts); hosted monitor Worker + per-device Web Push alerts + watch panel on the Sentinel page built + tested (needs owner Worker deploy and VAPID keys) | Remaining: Cloudflare Worker `sentinel` front door, owner deploy of `sentinel-monitor` with KV + VAPID keys, per-device Telegram/email bots, blocklist feed, multi-token wallet approvals, role history |
 
 ### A. Liquidity Guard
 
@@ -211,12 +214,17 @@ blueprint and Cloudflare Worker; the demo is now live on its own Vercel project 
   the user's own scheduler (cron / Task Scheduler), or hosted 24/7 by the `sentinel-monitor` Cloudflare
   Worker (built + tested 1 Jan 2027: Cron Trigger tick, KV state, `SENTINEL_WATCHES`/`SENTINEL_ALERT_WEBHOOK`,
   `GET /api/watch`; paste `deploy/cloudflare-worker-sentinel-monitor.js` once in the dashboard).
+- **Per-device alerts** (built 1 Jan 2027, `docs/05-sentinel.md` §3.10) — watch panel on the Sentinel page,
+  "Watch + alert me" on every receipt, no accounts (random device key in the browser), service worker +
+  manifest + icons, and Web Push (RFC 8291 aes128gcm + VAPID, `src/tracer/webpush.mjs`) from the
+  `sentinel-monitor` Worker (`/api/push/config|register|watches|test|unsubscribe`, per-device push tick).
+  Runs on the Cron schedule (every few minutes, not real-time); needs the owner deploy + VAPID keys and the
+  page opened through an origin that reaches the Worker's `/api/push/*`.
 
 Full rules, data-source validation, live sample Traces and cut candidates: [`05-sentinel.md`](05-sentinel.md).
 Sentinel is not an audit and gives no safety verdict or threat score; source claims do not audit code.
 
-**Still planned (not built):** watch UI on the Sentinel demo (hosted scheduling/state is built as the
-`sentinel-monitor` Worker, owner deploy pending), Telegram/email bots, ownership / admin-role history, large or unusual approvals across
+**Still planned (not built):** per-device Telegram/email bots, ownership / admin-role history, large or unusual approvals across
 many tokens, sudden balance drains from monitored wallets, interactions with addresses on a clearly
 labelled public blocklist (never an unlabelled "scam" claim). Sentinel is the security-focused sibling of
 Pulse: Pulse watches selected wallets and activity you choose; Sentinel watch mode watches for observable

@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 
 const SITE_ASSETS = ["fonts.css", "site.css", "scene.js", "app.js", "admin.css", "admin.js"];
 const BRAND_ASSETS = ["andtrinx-logo.png", "tracer-icon.png"];
+const SENTINEL_PWA_ASSETS = ["sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 const SITE_ROBOTS = "User-agent: *\nAllow: /\nDisallow: /admin\n";
 const TRACER_ROBOTS = "User-agent: *\nAllow: /\n";
 
@@ -41,8 +42,18 @@ export function buildVercelPublic({ root, app = "site" } = {}) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
 
-  if (app === "tracer" || app === "sentinel") {
-    // The demo page is served by api/index.js (web/index.html or web/sentinel/index.html, included in the function).
+  if (app === "sentinel") {
+    // The Sentinel page is served by api/index.js (web/sentinel/index.html, included in the function).
+    // Its service worker, web manifest and PWA icons are plain static files served from the CDN root,
+    // so the page can register /sw.js and receive Web Push notifications.
+    writeFileSync(join(out, "robots.txt"), TRACER_ROBOTS, "utf8");
+    const pwaDir = join(rootDir, "web", "sentinel");
+    for (const name of SENTINEL_PWA_ASSETS) cpSync(join(pwaDir, name), join(out, name));
+    return { app, pages: 0, assets: SENTINEL_PWA_ASSETS.length, robots: true, pwa: SENTINEL_PWA_ASSETS.slice() };
+  }
+
+  if (app === "tracer") {
+    // The demo page is served by api/index.js (web/index.html, included in the function).
     writeFileSync(join(out, "robots.txt"), TRACER_ROBOTS, "utf8");
     return { app, pages: 0, assets: 0, robots: true };
   }

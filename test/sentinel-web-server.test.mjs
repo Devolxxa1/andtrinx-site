@@ -161,7 +161,9 @@ test("local mode: Sentinel page is standalone, self-contained and Sentinel-only"
     assert.match(html, /Not an audit/);
     assert.match(html, /not a safety verdict/i);
     assert.match(html, /What Sentinel does not see/);
-    assert.match(html, /no monitoring, alerts or scheduled re-runs/);
+    assert.match(html, /Watch mode \(below\) re-checks a saved watch on a schedule/);
+    assert.match(html, /not real-time monitoring/);
+    assert.match(html, /Checks run on the monitor's schedule \(every few minutes\), not in real time/);
     assert.match(html, /Standard events and owner\(\) only/);
     assert.match(html, /Answers 13 questions/);
 
@@ -759,5 +761,76 @@ test("public mode: TRUST_PROXY uses the forwarded visitor IP; without it the hea
     // header is not trusted without TRUST_PROXY: the same socket IP is still the visitor
     const second = await postJson(base + "/api/sentinel/token", { address: ADDR_B }, { "x-andtrinx-visitor-ip": "203.0.113.8" });
     assert.equal(second.res.status, 429);
+  });
+});
+
+// ---- PWA / push assets (same-origin service worker, manifest, icons) ----
+
+test("local mode: serves /sw.js, manifest and icons with safe headers; CSP allows the worker and manifest", async () => {
+  await withServer({}, async ({ base }) => {
+    const page = await fetch(base + "/");
+    const csp = page.headers.get("content-security-policy");
+    assert.match(csp, /worker-src 'self'/);
+    assert.match(csp, /manifest-src 'self'/);
+    assert.match(csp, /connect-src 'self'/);
+
+    const sw = await fetch(base + "/sw.js");
+    assert.equal(sw.status, 200);
+    assert.match(sw.headers.get("content-type"), /^application\/javascript; charset=utf-8/);
+    assert.equal(sw.headers.get("cache-control"), "no-cache");
+    assert.equal(sw.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(sw.headers.get("service-worker-allowed"), "/");
+    const swText = await sw.text();
+    assert.match(swText, /addEventListener\("push"/);
+    assert.match(swText, /showNotification/);
+    assert.match(swText, /notificationclick/);
+
+    const head = await fetch(base + "/sw.js", { method: "HEAD" });
+    assert.equal(head.status, 200);
+    assert.equal(await head.text(), "");
+
+    const manifestRes = await fetch(base + "/manifest.webmanifest");
+    assert.equal(manifestRes.status, 200);
+    assert.match(manifestRes.headers.get("content-type"), /^application\/manifest\+json; charset=utf-8/);
+    assert.equal(manifestRes.headers.get("cache-control"), "no-cache");
+    const manifest = await manifestRes.json();
+    assert.equal(manifest.short_name, "Sentinel");
+    assert.equal(manifest.start_url, "/");
+    assert.equal(manifest.display, "standalone");
+    assert.deepEqual(manifest.icons.map((i) => i.src), ["/icon-192.png", "/icon-512.png"]);
+
+    for (const [path, sig] of [
+      ["/icon-192.png", "89504e47"],
+      ["/icon-512.png", "89504e47"],
+      ["/apple-touch-icon.png", "89504e47"],
+    ]) {
+      const res = await fetch(base + path);
+      assert.equal(res.status, 200, path);
+      assert.equal(res.headers.get("content-type"), "image/png");
+      assert.equal(Buffer.from(await res.arrayBuffer()).subarray(0, 4).toString("hex"), sig, path);
+    }
+
+    // The page links the manifest and apple-touch-icon; manifest icon URLs match what the server serves.
+    const html = await page.text();
+    assert.match(html, /<link rel="manifest" href="\/manifest.webmanifest"\s*\/?>/);
+    assert.match(html, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png"\s*\/?>/);
+  });
+});
+
+test("local mode: /api/push/* is a JSON 404 here (push endpoints live on the sentinel-monitor Worker)", async () => {
+  await withServer({}, async ({ base }) => {
+    for (const [method, path] of [
+      ["GET", "/api/push/config"],
+      ["POST", "/api/push/register"],
+      ["GET", "/api/push/watches"],
+      ["POST", "/api/push/test"],
+      ["POST", "/api/push/unsubscribe"],
+    ]) {
+      const res = await fetch(base + path, { method, headers: method === "POST" ? { "content-type": "application/json" } : {}, body: method === "POST" ? "{}" : undefined });
+      assert.equal(res.status, 404, `${method} ${path}`);
+      const body = await res.json();
+      assert.equal(body.ok, false);
+      assert.match(body.error, /device alerts are not enabled on this origin/);
+    }
   });
 });

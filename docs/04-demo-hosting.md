@@ -437,6 +437,8 @@ main site: `ANDRINX_APP=sentinel`, public mode applied automatically when `VERCE
 | Page (self-contained, Sentinel-only — owner's uncommitted redesign, served from the local tree) | `web/sentinel/index.html` |
 | Tests (158 total across the repo; Sentinel page/API + source claims + Vercel handler included) | `test/sentinel-web-server.test.mjs`, `test/sentinel.test.mjs`, `test/vercel-sentinel.test.mjs` |
 | Current public origin | Vercel project `andtrinx-sentinel` → `https://and-sentinel-site.vercel.app` |
+| PWA files for device alerts (served at the site root; copied to `public/` by the Vercel build) | `web/sentinel/sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (icons: `npm run build:sentinel-icons`) |
+| Hosted watch monitor + push API + cron (to create) | `deploy/cloudflare-worker-sentinel-monitor.js` (built by `npm run build:sentinel-worker`) → Worker `sentinel-monitor` + KV `SENTINEL_KV` + VAPID vars; steps below |
 | Cloudflare Worker front door (to create) | `deploy/cloudflare-worker-sentinel-vercel.js` → Worker name `sentinel` → `https://sentinel.devolxxa1.workers.dev` (forwards to the Vercel origin) |
 | Old Render fallback (unused) | `render-sentinel.yaml` + `deploy/cloudflare-worker-sentinel.js` |
 
@@ -509,3 +511,34 @@ and the 7 new claim labels; Tracer routes are not served by this project.
 4. Redeploying later: `vercel --prod` with the `.vercel` link pointed at `andtrinx-sentinel` (CLI-only so the
    owner's uncommitted page is served without committing it). The old Render blueprint path is kept only as a
    fallback (`render-sentinel.yaml` + `deploy/cloudflare-worker-sentinel.js`).
+
+### Hosted watch monitor + per-device Web Push alerts (owner — Worker `sentinel-monitor`)
+
+One Worker does both (§3.9–§3.10 of `docs/05-sentinel.md`): it serves the site by proxying every non-API
+request to `SENTINEL_ORIGIN` (the Vercel origin), answers `/api/watch` and `/api/push/*` itself, and runs the
+Cron Trigger that re-checks env watches (`SENTINEL_WATCHES` → webhook) and every device's watches (→ Web Push).
+
+1. Locally: `npm run vapid-keys` → prints `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, a placeholder
+   `VAPID_SUBJECT`. Keep `VAPID_PRIVATE_KEY` secret (never commit it, never put it in the site).
+2. Cloudflare dashboard → **Workers & Pages → Create → Worker** → name `sentinel-monitor` → **Deploy** →
+   **Edit code** → replace everything with `deploy/cloudflare-worker-sentinel-monitor.js` → **Deploy**.
+3. **Storage & Databases → KV** → create namespace e.g. `sentinel-watch` → Worker `sentinel-monitor` →
+   **Settings → Bindings** → KV namespace, variable name `SENTINEL_KV` → that namespace.
+4. **Settings → Variables and Secrets**: `VAPID_PUBLIC_KEY` (plain), `VAPID_PRIVATE_KEY` (secret),
+   `VAPID_SUBJECT` (plain, `mailto:you@example.com` or `https://…`); optionally `SENTINEL_WATCHES` (JSON
+   array, e.g. `[{"kind":"token","address":"0xc84b…bd35","label":"MEMORIA"}]`), `SENTINEL_ALERT_WEBHOOK`
+   (e.g. a Discord webhook URL for the whole feed), `SENTINEL_ORIGIN` (defaults to
+   `https://and-sentinel-site.vercel.app`).
+5. **Settings → Triggers → Cron Triggers** → add `*/15 * * * *` (every 15 minutes; every minute is the
+   Cloudflare minimum but wasteful — each tick re-checks every unique watched subject).
+6. Open the site **through the Worker URL** (`https://sentinel-monitor.<your-subdomain>.workers.dev`) — that
+   origin serves the Vercel page and `/api/push/*` same-origin, so the Watch mode panel can register this
+   device. (Opening the bare Vercel URL still works for checks, but `/api/push/config` is a 404 there and the
+   panel says alerts are not switched on at that address.) A custom domain on the Worker works the same way.
+7. Check: `GET <worker>/api/push/config` → `{ ok: true, enabled: true, publicKey: "<VAPID_PUBLIC_KEY>" }`;
+   `GET <worker>/api/watch` → `{ ok: true, watches: [...] }` (after the first tick). On a phone: open the
+   Worker URL, run a token or wallet check, tap **Watch + alert my device**, allow notifications, tap
+   **Send test notification**. On iPhone/iPad add the page to the Home Screen first (iOS 16.4+).
+8. The first tick after a watch is added only stores its baseline; notifications start on later ticks when
+   something observable changes. Tick latency is the Cron interval — say "checked every few minutes", never
+   "real-time".

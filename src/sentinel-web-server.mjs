@@ -77,7 +77,16 @@ export const PAGE_SECURITY_HEADERS = Object.freeze({
   "referrer-policy": "no-referrer",
   "x-frame-options": "DENY",
   "content-security-policy":
-    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+});
+
+/** Service-worker / PWA files served at the site root (same origin), next to the page. */
+export const SENTINEL_PWA_FILES = Object.freeze({
+  "/sw.js": { file: "sw.js", type: "application/javascript; charset=utf-8", cache: "no-cache", serviceWorker: true },
+  "/manifest.webmanifest": { file: "manifest.webmanifest", type: "application/manifest+json; charset=utf-8", cache: "no-cache" },
+  "/icon-192.png": { file: "icon-192.png", type: "image/png", cache: "public, max-age=86400" },
+  "/icon-512.png": { file: "icon-512.png", type: "image/png", cache: "public, max-age=86400" },
+  "/apple-touch-icon.png": { file: "apple-touch-icon.png", type: "image/png", cache: "public, max-age=86400" },
 });
 
 // ---- configuration ---------------------------------------------------------
@@ -568,6 +577,21 @@ export function createSentinelDemoServer(options = {}) {
         return;
       }
 
+      // Service worker, web manifest and PWA icons (same origin; used for device push alerts).
+      if ((req.method === "GET" || req.method === "HEAD") && Object.prototype.hasOwnProperty.call(SENTINEL_PWA_FILES, url.pathname)) {
+        const spec = SENTINEL_PWA_FILES[url.pathname];
+        const body = await readFile(join(rootDir, "web", "sentinel", spec.file));
+        const headers = {
+          "content-type": spec.type,
+          "cache-control": spec.cache,
+          "x-content-type-options": "nosniff",
+        };
+        if (spec.serviceWorker) headers["service-worker-allowed"] = "/";
+        res.writeHead(200, headers);
+        res.end(req.method === "HEAD" ? undefined : body);
+        return;
+      }
+
       if (req.method === "GET" && url.pathname === "/api/health") {
         sendJson(res, 200, {
           ok: true,
@@ -671,6 +695,15 @@ export function createSentinelDemoServer(options = {}) {
           return;
         }
         sendJson(res, 200, publicJob(job));
+        return;
+      }
+
+      if (url.pathname.startsWith("/api/push/")) {
+        // Per-device push endpoints live on the sentinel-monitor Cloudflare Worker, not here.
+        sendJson(res, 404, {
+          ok: false,
+          error: "device alerts are not enabled on this origin (the sentinel-monitor Worker is not in front of it)",
+        });
         return;
       }
 

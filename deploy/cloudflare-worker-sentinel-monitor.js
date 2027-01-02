@@ -4,27 +4,255 @@
 //   src/tracer/watch-rules.mjs + src/tracer/sentinel-worker.template.js
 // Rebuild: npm run build:sentinel-worker
 //
-// What it does (two jobs in one Worker, own name: sentinel-monitor):
-//   1. Cron Trigger -> runs every watch in SENTINEL_WATCHES through the Sentinel API, compares the
-//      fresh signed Trace with the baseline stored in KV, records a change receipt when a rule
-//      fires, and POSTs it to SENTINEL_ALERT_WEBHOOK (failed deliveries retry on the next tick).
-//   2. GET /api/watch -> the watch list with last run, baseline time and alert history.
-//      Every other request is forwarded to the Sentinel Vercel origin (front door).
+// What it does (one Worker, own name: sentinel-monitor):
+//   1. Cron Trigger -> env watches (SENTINEL_WATCHES) and every device watch stored in KV are
+//      re-checked through the Sentinel API, diffed against their baselines, and a change receipt
+//      is recorded when a rule fires. Env watches POST to SENTINEL_ALERT_WEBHOOK; device watches
+//      get a Web Push notification on that device (failed pushes retry on the next tick).
+//   2. HTTP API (used by the Sentinel page):
+//        GET  /api/push/config        { enabled, publicKey }   (no KV needed)
+//        POST /api/push/register      { subscription }         -> { deviceId, deviceSecret }
+//        GET  /api/push/watches       (device headers)         -> watch list + alert history
+//        POST /api/push/watches       { add | remove }         -> add/remove a watch
+//        POST /api/push/test          (device headers)         -> send a test notification
+//        POST /api/push/unsubscribe   { delete? }              -> stop notifications / delete device
+//        GET  /api/watch              env-configured watches + webhook delivery status
+//   3. Every other request is forwarded to the Sentinel Vercel origin (front door).
 //
 // Deploy (dashboard only, no CLI/npm):
 //   dash.cloudflare.com -> Workers & Pages -> Create -> Worker -> name it `sentinel-monitor`
 //   -> Deploy -> Edit code -> paste this whole file -> Deploy.
 //   -> Storage & Databases -> KV -> create namespace `sentinel-watch`
 //   -> Worker -> Settings -> Bindings -> KV namespace: variable name SENTINEL_KV -> `sentinel-watch`
-//   -> Settings -> Variables and Secrets (plain text):
-//        SENTINEL_WATCHES       [{"kind":"token","address":"0x...","label":"MEMORIA"}]
-//                               or [{"kind":"wallet","wallet":"0x...","token":"0x...","label":"my wallet"}]
-//        SENTINEL_ALERT_WEBHOOK https://discord.com/api/webhooks/...   (or any URL accepting JSON POST)
+//   -> Settings -> Variables and Secrets:
+//        VAPID_PUBLIC_KEY       from `npm run vapid-keys` (plain text)
+//        VAPID_PRIVATE_KEY      from `npm run vapid-keys` (secret!)
+//        VAPID_SUBJECT          mailto:you@example.com (plain text)
+//        SENTINEL_WATCHES       (optional) [{"kind":"token","address":"0x...","label":"MEMORIA"}]
+//        SENTINEL_ALERT_WEBHOOK (optional) https://discord.com/api/webhooks/... for the whole feed
 //        SENTINEL_ORIGIN        (optional) defaults to https://and-sentinel-site.vercel.app
-//   -> Settings -> Triggers -> Cron Triggers -> Add: e.g. `*/15 * * * *` (every 15 minutes)
-//   First tick stores the baseline (no alert); later ticks alert only on changes.
+//   -> Settings -> Triggers -> Cron Triggers -> Add: e.g. `*/15 * * * *` (every 15 minutes;
+//      every 5 minutes is the fastest sensible setting, every minute is allowed but wasteful).
+//   Device watches: first tick stores the baseline (no alert); later ticks alert only on changes.
+//   Open the Sentinel page through a Worker/origin that reaches this Worker's /api/push/* paths
+//   (same-origin), tap "Watch + alert my device", allow notifications, add watches.
 //
 // Not an audit, not a safety verdict: every alert is a change receipt with evidence.
+
+// Andtrinx Sentinel - Web Push (RFC 8291 aes128gcm + RFC 8292 VAPID), pure WebCrypto.
+//
+// No imports, no Node built-ins: shared by the Cloudflare Worker (sentinel-monitor) and tests.
+// Requires globalThis.crypto.subtle (Cloudflare Workers and Node >= 20 both have it).
+//
+// Payload limit: one aes128gcm record, so keep the JSON payload under ~3800 bytes (the monitor
+// truncates alert text before calling this). Nothing here talks to the Sentinel API.
+
+const te = new TextEncoder();
+
+export function b64urlEncode(bytes) {
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let bin = "";
+  for (let i = 0; i < view.length; i++) bin += String.fromCharCode(view[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+export function b64urlDecode(text) {
+  const s = String(text || "").trim().replace(/-/g, "+").replace(/_/g, "/");
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s)) throw new Error("not base64url");
+  const padded = s + "=".repeat((4 - (s.length % 4)) % 4);
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function concat(...parts) {
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
+async function hmacSha256(keyBytes, dataBytes) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, dataBytes));
+}
+
+function splitPublicKey(raw) {
+  if (raw.length !== 65 || raw[0] !== 0x04) throw new Error("expected a 65-byte uncompressed P-256 public key");
+  return { x: b64urlEncode(raw.slice(1, 33)), y: b64urlEncode(raw.slice(33, 65)) };
+}
+
+/** Validate a browser PushSubscription JSON: https endpoint + p256dh (65 bytes) + auth (16 bytes). */
+export function validSubscription(sub) {
+  if (!sub || typeof sub !== "object") return false;
+  if (typeof sub.endpoint !== "string") return false;
+  let url;
+  try {
+    url = new URL(sub.endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:") return false;
+  if (!sub.keys || typeof sub.keys.p256dh !== "string" || typeof sub.keys.auth !== "string") return false;
+  try {
+    return b64urlDecode(sub.keys.p256dh).length === 65 && b64urlDecode(sub.keys.auth).length === 16;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Encrypt one push message for a browser subscription (RFC 8291, content-coding aes128gcm).
+ * Returns { body, salt, localPublicKey } - `body` is what gets POSTed to the push endpoint.
+ * `salt` and `ephemeralKeyPair` ({privateKey, publicKey}) are injectable for deterministic tests.
+ */
+export async function encryptPushPayload({ payload, userPublicKey, userAuthSecret, salt, ephemeralKeyPair }) {
+  const plaintext = typeof payload === "string" ? te.encode(payload) : payload;
+  if (!plaintext || !plaintext.length) throw new Error("push payload is empty");
+  const uaPubRaw = b64urlDecode(userPublicKey);
+  const { x, y } = splitPublicKey(uaPubRaw);
+  const authSecret = b64urlDecode(userAuthSecret);
+  if (authSecret.length !== 16) throw new Error("push auth secret must be 16 bytes");
+
+  const uaKey = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x, y, ext: true }, { name: "ECDH", namedCurve: "P-256" }, false, []);
+
+  let privateKey = ephemeralKeyPair && ephemeralKeyPair.privateKey;
+  let publicKey = ephemeralKeyPair && ephemeralKeyPair.publicKey;
+  if (!privateKey || !publicKey) {
+    const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+    privateKey = pair.privateKey;
+    publicKey = pair.publicKey;
+  }
+  const asPubRaw = new Uint8Array(await crypto.subtle.exportKey("raw", publicKey));
+  if (asPubRaw.length !== 65) throw new Error("ephemeral public key must be 65 bytes");
+
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, privateKey, 256));
+
+  // RFC 8291 section 3.3: combine the ECDH secret with the receiver's auth secret.
+  const prkKey = await hmacSha256(authSecret, shared);
+  const keyInfo = concat(te.encode("WebPush: info\0"), uaPubRaw, asPubRaw, new Uint8Array([1]));
+  const ikm = await hmacSha256(prkKey, keyInfo);
+
+  const saltBytes = salt ?? crypto.getRandomValues(new Uint8Array(16));
+  if (saltBytes.length !== 16) throw new Error("salt must be 16 bytes");
+  const prk = await hmacSha256(saltBytes, ikm);
+  const cek = (await hmacSha256(prk, concat(te.encode("Content-Encoding: aes128gcm\0"), new Uint8Array([1])))).slice(0, 16);
+  const nonce = (await hmacSha256(prk, concat(te.encode("Content-Encoding: nonce\0"), new Uint8Array([1])))).slice(0, 12);
+
+  const aesKey = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["encrypt"]);
+  // Single (last) record: delimiter 0x02 tells the browser this is the end of the message.
+  const record = concat(plaintext, new Uint8Array([2]));
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, aesKey, record));
+
+  // aes128gcm header: salt(16) | record size(4, big-endian = 4096) | key id length(1 = 65) | key id (sender public key)
+  const header = concat(saltBytes, new Uint8Array([0x00, 0x00, 0x10, 0x00]), new Uint8Array([asPubRaw.length]), asPubRaw);
+  return { body: concat(header, ciphertext), salt: saltBytes, localPublicKey: asPubRaw };
+}
+
+/**
+ * Decrypt an aes128gcm push body with the receiver's private key (verification / tests; the
+ * Worker never calls this). `receiverPrivateKey` is a CryptoKey from crypto.subtle.
+ */
+export async function decryptPushPayload({ body, receiverPrivateKey, userPublicKey, userAuthSecret }) {
+  if (!(body instanceof Uint8Array) || body.length < 16 + 4 + 1 + 65 + 17) throw new Error("push body is too short");
+  const salt = body.slice(0, 16);
+  const idlen = body[20];
+  if (idlen !== 65) throw new Error("unexpected key id length");
+  const asPubRaw = body.slice(21, 21 + idlen);
+  const ciphertext = body.slice(21 + idlen);
+  const { x, y } = splitPublicKey(asPubRaw);
+  const asKey = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x, y, ext: true }, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: asKey }, receiverPrivateKey, 256));
+  const uaPubRaw = b64urlDecode(userPublicKey);
+  const authSecret = b64urlDecode(userAuthSecret);
+  const prkKey = await hmacSha256(authSecret, shared);
+  const ikm = await hmacSha256(prkKey, concat(te.encode("WebPush: info\0"), uaPubRaw, asPubRaw, new Uint8Array([1])));
+  const prk = await hmacSha256(salt, ikm);
+  const cek = (await hmacSha256(prk, concat(te.encode("Content-Encoding: aes128gcm\0"), new Uint8Array([1])))).slice(0, 16);
+  const nonce = (await hmacSha256(prk, concat(te.encode("Content-Encoding: nonce\0"), new Uint8Array([1])))).slice(0, 12);
+  const aesKey = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["decrypt"]);
+  const record = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, aesKey, ciphertext));
+  if (record[record.length - 1] !== 0x02) throw new Error("unexpected record delimiter (expected a single final record)");
+  return new TextDecoder().decode(record.slice(0, -1));
+}
+
+/**
+ * VAPID Authorization header value (RFC 8292): "vapid t=<ES256 JWT>, k=<public key>".
+ * Keys are the raw P-256 values: public = 65-byte uncompressed point, private = 32-byte scalar
+ * (what `npm run vapid-keys` prints as VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY).
+ */
+export async function createVapidAuth({ audience, publicKey, privateKey, subject, now = Date.now(), expSeconds = 12 * 3600 }) {
+  const pubRaw = b64urlDecode(publicKey);
+  const { x, y } = splitPublicKey(pubRaw);
+  const dRaw = b64urlDecode(privateKey);
+  if (dRaw.length !== 32) throw new Error("VAPID private key must be 32 bytes");
+  if (!subject || !/^(mailto:|https:)/.test(subject)) throw new Error("VAPID subject must be a mailto: or https: URL");
+  if (!audience || !/^https:\/\//.test(audience)) throw new Error("VAPID audience must be an https origin");
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    { kty: "EC", crv: "P-256", x, y, d: b64urlEncode(dRaw), ext: true },
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"]
+  );
+  const exp = Math.floor(now / 1000) + Math.min(Math.max(1, expSeconds), 24 * 3600);
+  const header = b64urlEncode(te.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = b64urlEncode(te.encode(JSON.stringify({ aud: audience, exp, sub: subject })));
+  const signingInput = `${header}.${claims}`;
+  const signature = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, te.encode(signingInput)));
+  const jwt = `${signingInput}.${b64urlEncode(signature)}`;
+  return `vapid t=${jwt}, k=${b64urlEncode(pubRaw)}`;
+}
+
+/**
+ * Send one Web Push message. Returns { ok, status?, gone?, error? }; `gone` is true on 404/410
+ * (the subscription is dead and should be dropped by the caller).
+ */
+export async function sendWebPush(subscription, payload, vapid, { fetchFn = globalThis.fetch, ttl = 600, now = Date.now(), topic } = {}) {
+  if (!validSubscription(subscription)) return { ok: false, status: null, gone: false, error: "invalid push subscription" };
+  if (!vapid || !vapid.publicKey || !vapid.privateKey || !vapid.subject) {
+    return { ok: false, status: null, gone: false, error: "VAPID keys are not configured" };
+  }
+  const endpoint = subscription.endpoint;
+  let auth;
+  let encrypted;
+  try {
+    auth = await createVapidAuth({ audience: new URL(endpoint).origin, publicKey: vapid.publicKey, privateKey: vapid.privateKey, subject: vapid.subject, now });
+    encrypted = await encryptPushPayload({ payload, userPublicKey: subscription.keys.p256dh, userAuthSecret: subscription.keys.auth });
+  } catch (err) {
+    return { ok: false, status: null, gone: false, error: err && err.message ? String(err.message) : String(err) };
+  }
+  const headers = {
+    TTL: String(ttl),
+    "Content-Encoding": "aes128gcm",
+    "Content-Type": "application/octet-stream",
+    Authorization: auth,
+    Urgency: "normal",
+  };
+  if (topic) headers.Topic = String(topic).slice(0, 32);
+  try {
+    const res = await fetchFn(endpoint, { method: "POST", headers, body: encrypted.body });
+    if (res && res.ok) return { ok: true, status: res.status, gone: false };
+    const status = res ? res.status : null;
+    return {
+      ok: false,
+      status,
+      gone: status === 404 || status === 410,
+      error: `push service returned HTTP ${status ?? "error"}`,
+    };
+  } catch (err) {
+    return { ok: false, status: null, gone: false, error: err && err.message ? String(err.message) : String(err) };
+  }
+}
+
+// =====================================================================================
+// Watch rules (src/tracer/watch-rules.mjs)
+// =====================================================================================
 
 // Andtrinx Sentinel watch rules — pure, dependency-free (no Node built-ins, no imports).
 // Shared by src/tracer/watch.mjs (CLI, Node) and the Cloudflare Worker monitor (built into a
@@ -569,16 +797,45 @@ export async function deliverPendingAlerts(store, { webhookUrl, fetchFn, now = n
 // =====================================================================================
 
 // =====================================================================================
-// Worker glue — sentinel front door + hosted watch monitor (cron).
-// This file is inlined after src/tracer/watch-rules.mjs by scripts/build-sentinel-worker.mjs.
+// Worker glue — sentinel front door + hosted watch monitor + per-device Web Push alerts.
+// This file is inlined after src/tracer/webpush.mjs and src/tracer/watch-rules.mjs by
+// scripts/build-sentinel-worker.mjs.
 // =====================================================================================
 
 const DEFAULT_ORIGIN = "https://and-sentinel-site.vercel.app";
 const STATE_KEY = "sentinel:watch-state";
 const STATE_VERSION = 1;
+const DEVICES_KEY = "sentinel:devices";
+const DEVICES_VERSION = 1;
 const VISITOR_HEADER = "X-Andtrinx-Visitor-IP";
 const WORKER_ALERT_LIMIT = 50;
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+const MAX_DEVICES = 5000;
+const MAX_DEVICE_WATCHES = 25;
+const MAX_PUSH_PER_DEVICE_TICK = 10;
+const PUSH_PAYLOAD_LIMIT = 3600;
+const PUSH_ALERT_LIMIT = 20;
+const DEVICE_ID_HEADER = "x-sentinel-device-id";
+const DEVICE_SECRET_HEADER = "x-sentinel-device-secret";
+
+/** Normalise one watch definition ({kind:"token",address,label?} or {kind:"wallet",wallet,token,label?}). */
+function normalizeWatch(item) {
+  if (!item || typeof item !== "object") return null;
+  const label = typeof item.label === "string" ? item.label.slice(0, 80) : "";
+  if (item.kind === "token") {
+    if (typeof item.address !== "string" || !ADDRESS_RE.test(item.address)) return null;
+    const address = item.address.toLowerCase();
+    return { id: `token_${address}`, kind: "token", label, address };
+  }
+  if (item.kind === "wallet") {
+    if (typeof item.wallet !== "string" || !ADDRESS_RE.test(item.wallet)) return null;
+    if (typeof item.token !== "string" || !ADDRESS_RE.test(item.token)) return null;
+    const wallet = item.wallet.toLowerCase();
+    const token = item.token.toLowerCase();
+    return { id: `wallet_${wallet}_${token}`, kind: "wallet", label, wallet, token };
+  }
+  return null;
+}
 
 function parseWatches(env) {
   let list;
@@ -591,21 +848,8 @@ function parseWatches(env) {
   const out = [];
   const seen = new Set();
   for (const item of list) {
-    const kind = item && item.kind === "wallet" ? "wallet" : item && item.kind === "token" ? "token" : null;
-    if (!kind) continue;
-    let watch;
-    if (kind === "token") {
-      if (typeof item.address !== "string" || !ADDRESS_RE.test(item.address)) continue;
-      const address = item.address.toLowerCase();
-      watch = { id: `token_${address}`, kind: "token", label: typeof item.label === "string" ? item.label : "", address };
-    } else {
-      if (typeof item.wallet !== "string" || !ADDRESS_RE.test(item.wallet)) continue;
-      if (typeof item.token !== "string" || !ADDRESS_RE.test(item.token)) continue;
-      const wallet = item.wallet.toLowerCase();
-      const token = item.token.toLowerCase();
-      watch = { id: `wallet_${wallet}_${token}`, kind: "wallet", label: typeof item.label === "string" ? item.label : "", wallet, token };
-    }
-    if (seen.has(watch.id)) continue;
+    const watch = normalizeWatch(item);
+    if (!watch || seen.has(watch.id)) continue;
     seen.add(watch.id);
     out.push(watch);
   }
@@ -614,6 +858,20 @@ function parseWatches(env) {
 
 function freshWatch(w) {
   return { ...w, baseline: null, lastRunAt: null, lastRunStatus: null, lastError: null, lastAlertFingerprint: null, alerts: [] };
+}
+
+function watchDef(w) {
+  const base = { id: w.id, kind: w.kind, label: w.label || "" };
+  if (w.kind === "wallet") return { ...base, wallet: w.wallet, token: w.token };
+  return { ...base, address: w.address };
+}
+
+function requireKv(env) {
+  const kv = env && env.SENTINEL_KV;
+  if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function") {
+    throw new Error("SENTINEL_KV binding is missing (create a KV namespace and bind it as SENTINEL_KV)");
+  }
+  return kv;
 }
 
 // Sync the configured watch list (env) with stored state: existing watches keep their
@@ -628,21 +886,14 @@ function syncWatches(env, state) {
     if (!old) return freshWatch(def);
     return {
       ...old,
-      kind: def.kind,
-      label: def.label,
-      address: def.address,
-      wallet: def.wallet,
-      token: def.token,
+      ...def,
       alerts: Array.isArray(old.alerts) ? old.alerts : [],
     };
   });
 }
 
 async function loadState(env) {
-  const kv = env && env.SENTINEL_KV;
-  if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function") {
-    throw new Error("SENTINEL_KV binding is missing (create a KV namespace and bind it as SENTINEL_KV)");
-  }
+  const kv = requireKv(env);
   const raw = await kv.get(STATE_KEY);
   let state = null;
   if (raw) {
@@ -659,11 +910,23 @@ async function loadState(env) {
 }
 
 async function saveState(env, state) {
-  await env.SENTINEL_KV.put(STATE_KEY, JSON.stringify(state));
+  await requireKv(env).put(STATE_KEY, JSON.stringify(state));
 }
 
 function sleepMs(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function errMessage(err) {
+  return err && err.message ? String(err.message) : String(err);
+}
+
+function randomHex(bytes) {
+  const buf = new Uint8Array(bytes);
+  crypto.getRandomValues(buf);
+  let out = "";
+  for (let i = 0; i < buf.length; i++) out += buf[i].toString(16).padStart(2, "0");
+  return out;
 }
 
 async function fetchJson(fetchFn, url, init) {
@@ -734,8 +997,8 @@ export function applyTraceToWatch(watch, trace, at = new Date().toISOString()) {
 }
 
 /**
- * One cron tick: re-run every watch, diff against the stored baseline, save state, deliver
- * pending alerts to SENTINEL_ALERT_WEBHOOK (retried next tick on failure).
+ * One env-configured tick: re-run every watch in SENTINEL_WATCHES, diff against the stored
+ * baseline, save state, deliver pending alerts to SENTINEL_ALERT_WEBHOOK (retried next tick on failure).
  */
 export async function runTick(env, { fetchFn = globalThis.fetch, now = () => new Date().toISOString(), sleep = sleepMs, pollMs = 5000, maxPollMs = 240000 } = {}) {
   const origin = (env && env.SENTINEL_ORIGIN) || DEFAULT_ORIGIN;
@@ -760,7 +1023,7 @@ export async function runTick(env, { fetchFn = globalThis.fetch, now = () => new
     } catch (err) {
       watch.lastRunAt = at;
       watch.lastRunStatus = "error";
-      watch.lastError = err && err.message ? String(err.message) : String(err);
+      watch.lastError = errMessage(err);
       results.push({ id: watch.id, ok: false, error: watch.lastError, changes: [], alertId: null });
     }
   }
@@ -769,6 +1032,369 @@ export async function runTick(env, { fetchFn = globalThis.fetch, now = () => new
   await saveState(env, next);
   return { ok: true, at: next.updatedAt, results, delivery };
 }
+
+// ---------- per-device push state (KV) ----------
+
+async function loadDevices(env) {
+  const kv = requireKv(env);
+  const raw = await kv.get(DEVICES_KEY);
+  let doc = null;
+  if (raw) {
+    try {
+      doc = JSON.parse(raw);
+    } catch {
+      doc = null;
+    }
+  }
+  if (!doc || typeof doc !== "object" || typeof doc.devices !== "object" || doc.devices === null || Array.isArray(doc.devices)) {
+    doc = { version: DEVICES_VERSION, updatedAt: null, devices: {} };
+  }
+  return doc;
+}
+
+async function saveDevices(env, doc) {
+  doc.version = DEVICES_VERSION;
+  doc.updatedAt = new Date().toISOString();
+  await requireKv(env).put(DEVICES_KEY, JSON.stringify(doc));
+}
+
+function deviceWatchesView(device) {
+  return (device.watches ?? []).map((w) => ({
+    id: w.id,
+    kind: w.kind,
+    label: w.label || null,
+    subject: subjectOf(w),
+    baselineAt: (w.baseline && (w.baseline.finalizedAt || w.baseline.createdAt)) || null,
+    lastRunAt: w.lastRunAt ?? null,
+    lastRunStatus: w.lastRunStatus ?? null,
+    lastError: w.lastError ?? null,
+    alerts: (w.alerts ?? []).slice(-PUSH_ALERT_LIMIT).reverse().map((a) => ({
+      id: a.id,
+      at: a.at,
+      traceId: a.traceId ?? null,
+      changes: a.changes,
+      text: a.text,
+      pushed: a.pushed === true,
+      pushedAt: a.pushedAt ?? null,
+      pushError: a.pushError ?? null,
+    })),
+  }));
+}
+
+function pushVapid(env) {
+  return {
+    publicKey: env && env.VAPID_PUBLIC_KEY ? String(env.VAPID_PUBLIC_KEY) : "",
+    privateKey: env && env.VAPID_PRIVATE_KEY ? String(env.VAPID_PRIVATE_KEY) : "",
+    subject: env && env.VAPID_SUBJECT ? String(env.VAPID_SUBJECT) : "",
+  };
+}
+
+function vapidReady(vapid) {
+  return !!(vapid.publicKey && vapid.privateKey && vapid.subject);
+}
+
+/** JSON payload for one device notification, kept small enough for a single aes128gcm record. */
+export function buildPushPayload(watch, alert) {
+  const title = `Sentinel watch: ${watch.label || subjectOf(watch)}`;
+  let body = String(alert.text || "A watched subject changed.");
+  const payload = { title, body, alertId: alert.id ?? null, at: alert.at ?? null, traceId: alert.traceId ?? null, url: "/#watch" };
+  let json = JSON.stringify(payload);
+  while (json.length > PUSH_PAYLOAD_LIMIT && body.length > 120) {
+    body = body.slice(0, Math.max(120, Math.floor(body.length * 0.8))).trimEnd() + "…";
+    payload.body = body;
+    json = JSON.stringify(payload);
+  }
+  return json;
+}
+
+/**
+ * Per-device tick: scan each unique subject once, diff every device's watch against its own
+ * baseline, record alerts, and send Web Push notifications to each device's subscription.
+ * Failed pushes are retried on the next tick; 404/410 drops the dead subscription.
+ */
+export async function runPushTick(env, { fetchFn = globalThis.fetch, now = () => new Date().toISOString(), sleep = sleepMs, pollMs = 5000, maxPollMs = 240000, sendPush = sendWebPush } = {}) {
+  const origin = (env && env.SENTINEL_ORIGIN) || DEFAULT_ORIGIN;
+  const doc = await loadDevices(env);
+  const devices = Object.values(doc.devices).filter((d) => d && d.subscription);
+  const unique = new Map();
+  for (const d of devices) {
+    for (const w of d.watches ?? []) {
+      if (!unique.has(w.id)) unique.set(w.id, w);
+    }
+  }
+  const scanAt = now();
+  const scans = new Map();
+  for (const [id, w] of unique) {
+    try {
+      scans.set(id, { ok: true, trace: await runCheck(origin, w, { fetchFn, sleep, pollMs, maxPollMs }), at: scanAt });
+    } catch (err) {
+      scans.set(id, { ok: false, error: errMessage(err), at: scanAt });
+    }
+  }
+  const vapid = pushVapid(env);
+  const ready = vapidReady(vapid);
+  const summary = {
+    devices: devices.length,
+    subjects: unique.size,
+    scansOk: 0,
+    scansFailed: 0,
+    alerts: 0,
+    pushes: { attempted: 0, sent: 0, failed: 0, gone: 0, skipped: !ready },
+  };
+  const results = [];
+  for (const id of scans.keys()) {
+    if (scans.get(id).ok) summary.scansOk++;
+    else summary.scansFailed++;
+  }
+  for (const device of devices) {
+    const at = now();
+    let pushesThisTick = 0;
+    for (const watch of device.watches ?? []) {
+      watch.alerts = Array.isArray(watch.alerts) ? watch.alerts : [];
+      const seen = scans.get(watch.id);
+      if (!seen || !seen.ok) {
+        watch.lastRunAt = at;
+        watch.lastRunStatus = "error";
+        watch.lastError = (seen && seen.error) || "no scan result";
+        results.push({ device: device.id, watch: watch.id, ok: false, error: watch.lastError });
+        continue;
+      }
+      const applied = applyTraceToWatch(watch, seen.trace, at);
+      if (applied.alert) summary.alerts++;
+      results.push({
+        device: device.id,
+        watch: watch.id,
+        ok: true,
+        first: applied.isFirst,
+        changes: applied.changes.length,
+        alertId: applied.alert ? applied.alert.id : null,
+      });
+    }
+    // Deliver pending notifications for this device (new alerts + earlier failures).
+    if (!device.subscription) continue;
+    let subscriptionGone = false;
+    for (const watch of device.watches ?? []) {
+      for (const alert of watch.alerts ?? []) {
+        if (alert.pushed === true || alert.pushGone === true) continue;
+        alert.pushed = false;
+        if (!ready) {
+          alert.pushError = "VAPID keys are not configured";
+          continue;
+        }
+        if (pushesThisTick >= MAX_PUSH_PER_DEVICE_TICK) {
+          alert.pushError = "queued for the next tick";
+          continue;
+        }
+        pushesThisTick++;
+        summary.pushes.attempted++;
+        const res = await sendPush(device.subscription, buildPushPayload(watch, alert), vapid, { fetchFn });
+        alert.pushAttempts = (alert.pushAttempts ?? 0) + 1;
+        if (res && res.ok) {
+          alert.pushed = true;
+          alert.pushedAt = now();
+          alert.pushError = null;
+          summary.pushes.sent++;
+        } else {
+          alert.pushError = (res && res.error) || "push failed";
+          summary.pushes.failed++;
+          if (res && res.gone) {
+            summary.pushes.gone++;
+            subscriptionGone = true;
+            device.subscription = null;
+            device.subscriptionGoneAt = now();
+            alert.pushGone = true;
+            break;
+          }
+        }
+      }
+      if (subscriptionGone) break;
+    }
+    if (subscriptionGone) {
+      // Do not retry notifications for a dead subscription; the device must re-subscribe.
+      for (const watch of device.watches ?? []) {
+        for (const alert of watch.alerts ?? []) {
+          if (alert.pushed !== true && alert.pushGone !== true) {
+            alert.pushGone = true;
+            alert.pushError = "push subscription is no longer valid";
+          }
+        }
+      }
+    }
+  }
+  await saveDevices(env, doc);
+  return { ok: true, at: doc.updatedAt, summary, results };
+}
+
+// ---------- HTTP API for push devices ----------
+
+function jsonRes(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+async function readJson(request) {
+  const text = await request.text();
+  if (!text || text.length > 20000) return null;
+  try {
+    const value = JSON.parse(text);
+    return value && typeof value === "object" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function authenticate(doc, request) {
+  const id = request.headers.get(DEVICE_ID_HEADER);
+  const secret = request.headers.get(DEVICE_SECRET_HEADER);
+  if (!id || !secret) return { device: null, error: "missing device credentials" };
+  const device = doc.devices[id];
+  if (!device || typeof device.secret !== "string" || device.secret !== secret) return { device: null, error: "unknown or invalid device credentials" };
+  return { device, error: null };
+}
+
+async function pushApi(request, env, url) {
+  const path = url.pathname;
+  const method = request.method;
+
+  if (method === "GET" && path === "/api/push/config") {
+    const vapid = pushVapid(env);
+    return jsonRes(200, { ok: true, enabled: vapidReady(vapid), publicKey: vapidReady(vapid) ? vapid.publicKey : null });
+  }
+
+  let doc;
+  try {
+    doc = await loadDevices(env);
+  } catch (err) {
+    return jsonRes(503, { ok: false, error: errMessage(err) });
+  }
+
+  if (method === "POST" && path === "/api/push/register") {
+    const body = await readJson(request);
+    const sub = body && body.subscription;
+    if (!validSubscription(sub)) return jsonRes(400, { ok: false, error: "invalid push subscription" });
+    const cleanSub = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } };
+    // Re-attach a browser subscription to an existing device (re-enabling alerts after a 404/410
+    // or a browser subscription rotation): keeps the watches and the device credentials.
+    if (body.deviceId && body.deviceSecret) {
+      const existing = doc.devices[String(body.deviceId)];
+      if (existing && typeof existing.secret === "string" && existing.secret === String(body.deviceSecret)) {
+        existing.subscription = cleanSub;
+        delete existing.subscriptionGoneAt;
+        existing.updatedAt = new Date().toISOString();
+        await saveDevices(env, doc);
+        return jsonRes(200, {
+          ok: true,
+          deviceId: existing.id,
+          deviceSecret: existing.secret,
+          publicKey: env.VAPID_PUBLIC_KEY || null,
+          reattached: true,
+        });
+      }
+    }
+    if (Object.keys(doc.devices).length >= MAX_DEVICES) {
+      return jsonRes(503, { ok: false, error: "device capacity reached. Try again later." });
+    }
+    const id = `d_${randomHex(8)}`;
+    const secret = randomHex(24);
+    const at = new Date().toISOString();
+    doc.devices[id] = {
+      id,
+      secret,
+      createdAt: at,
+      subscription: cleanSub,
+      watches: [],
+    };
+    await saveDevices(env, doc);
+    return jsonRes(201, { ok: true, deviceId: id, deviceSecret: secret, publicKey: env.VAPID_PUBLIC_KEY || null });
+  }
+
+  const authedPaths = ["/api/push/watches", "/api/push/test", "/api/push/unsubscribe"];
+  if (!authedPaths.includes(path)) return jsonRes(404, { ok: false, error: "unknown push endpoint" });
+  const auth = authenticate(doc, request);
+  if (!auth.device) return jsonRes(401, { ok: false, error: auth.error });
+  const device = auth.device;
+
+  if (method === "GET" && path === "/api/push/watches") {
+    return jsonRes(200, {
+      ok: true,
+      deviceId: device.id,
+      pushEnabled: !!device.subscription,
+      watches: deviceWatchesView(device),
+    });
+  }
+
+  if (method === "POST" && path === "/api/push/watches") {
+    const body = await readJson(request);
+    if (!body) return jsonRes(400, { ok: false, error: "invalid JSON body" });
+    device.watches = Array.isArray(device.watches) ? device.watches : [];
+
+    if (body.remove === true) {
+      device.watches = [];
+      await saveDevices(env, doc);
+      return jsonRes(200, { ok: true, removed: "all", watches: deviceWatchesView(device) });
+    }
+    if (typeof body.remove === "string") {
+      const before = device.watches.length;
+      device.watches = device.watches.filter((w) => w.id !== body.remove);
+      await saveDevices(env, doc);
+      return jsonRes(200, { ok: true, removed: before - device.watches.length, watches: deviceWatchesView(device) });
+    }
+    if (body.add !== undefined) {
+      const def = normalizeWatch(body.add);
+      if (!def) return jsonRes(400, { ok: false, error: "invalid watch: send {kind:\"token\",address} or {kind:\"wallet\",wallet,token}" });
+      const existing = device.watches.find((w) => w.id === def.id);
+      if (existing) {
+        if (def.label) existing.label = def.label;
+        await saveDevices(env, doc);
+        return jsonRes(200, { ok: true, added: false, watchId: existing.id, watches: deviceWatchesView(device) });
+      }
+      if (device.watches.length >= MAX_DEVICE_WATCHES) {
+        return jsonRes(400, { ok: false, error: `watch limit reached (${MAX_DEVICE_WATCHES} per device)` });
+      }
+      device.watches.push(freshWatch(def));
+      await saveDevices(env, doc);
+      return jsonRes(200, { ok: true, added: true, watchId: def.id, watches: deviceWatchesView(device) });
+    }
+    return jsonRes(400, { ok: false, error: "send {add}, {remove: watchId} or {remove: true}" });
+  }
+
+  if (method === "POST" && path === "/api/push/test") {
+    const vapid = pushVapid(env);
+    if (!vapidReady(vapid)) return jsonRes(503, { ok: false, error: "VAPID keys are not configured on the Worker" });
+    if (!device.subscription) return jsonRes(400, { ok: false, error: "this device has no push subscription; enable alerts again" });
+    const payload = JSON.stringify({
+      title: "Sentinel watch test",
+      body: "This device will get a notification when a watched token or wallet changes. Not an audit or safety verdict.",
+      test: true,
+      url: "/#watch",
+    });
+    const res = await sendWebPush(device.subscription, payload, vapid, { fetchFn: globalThis.fetch });
+    if (res.ok) return jsonRes(200, { ok: true, sent: true });
+    if (res.gone) {
+      device.subscription = null;
+      await saveDevices(env, doc);
+    }
+    return jsonRes(502, { ok: false, error: res.error || "push failed", gone: !!res.gone });
+  }
+
+  if (method === "POST" && path === "/api/push/unsubscribe") {
+    const body = await readJson(request);
+    if (body && body.delete === true) {
+      delete doc.devices[device.id];
+      await saveDevices(env, doc);
+      return jsonRes(200, { ok: true, deleted: true });
+    }
+    device.subscription = null;
+    await saveDevices(env, doc);
+    return jsonRes(200, { ok: true, pushEnabled: false, watches: deviceWatchesView(device) });
+  }
+
+  return jsonRes(404, { ok: false, error: "unknown push endpoint" });
+}
+
+// ---------- status + front door ----------
 
 async function watchStatusResponse(env) {
   const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
@@ -796,7 +1422,7 @@ async function watchStatusResponse(env) {
     }));
     return new Response(JSON.stringify({ ok: true, updatedAt: state.updatedAt ?? null, watches }), { status: 200, headers });
   } catch (err) {
-    return new Response(JSON.stringify({ ok: false, error: err && err.message ? String(err.message) : String(err) }), { status: 503, headers });
+    return new Response(JSON.stringify({ ok: false, error: errMessage(err) }), { status: 503, headers });
   }
 }
 
@@ -833,19 +1459,29 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/api/watch") return watchStatusResponse(env);
+    if (url.pathname.startsWith("/api/push/")) {
+      try {
+        return await pushApi(request, env, url);
+      } catch (err) {
+        return jsonRes(500, { ok: false, error: errMessage(err) });
+      }
+    }
     return proxyToOrigin(request, env);
   },
 
   async scheduled(event, env, ctx) {
     try {
       const out = await runTick(env);
-      console.log(
-        "sentinel-watch tick",
-        JSON.stringify({ at: out.at, results: out.results, delivery: out.delivery })
-      );
+      console.log("sentinel-watch tick", JSON.stringify({ at: out.at, results: out.results, delivery: out.delivery }));
     } catch (err) {
       // Missing KV binding or bad SENTINEL_WATCHES: log and let the next tick try again.
-      console.error("sentinel-watch tick failed:", err && err.message ? String(err.message) : String(err));
+      console.error("sentinel-watch tick failed:", errMessage(err));
+    }
+    try {
+      const out = await runPushTick(env);
+      console.log("sentinel-push tick", JSON.stringify({ at: out.at, summary: out.summary }));
+    } catch (err) {
+      console.error("sentinel-push tick failed:", errMessage(err));
     }
   },
 };

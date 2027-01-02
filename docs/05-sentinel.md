@@ -1,6 +1,6 @@
 # Sentinel — design, build record and limitations
 
-Status: **v0.1 built (26 Dec 2026), verified-source claims added 1 Jan 2027, watch mode (local watch list + webhook alerts) added 1 Jan 2027, hosted watch monitor Worker built (1 Jan 2027: cron tick + KV baselines + webhook, `deploy/cloudflare-worker-sentinel-monitor.js`) — CLI + MCP + its own separate demo, live on its own Vercel project `andtrinx-sentinel` (<https://and-sentinel-site.vercel.app>). Never part of the Tracer web demo. The two Cloudflare Worker files (`sentinel-monitor` for the hosted watch cron, `sentinel` for the front door) still need the owner's dashboard deploy; watch mode can already run from the user's own scheduler; no watch UI on the web demo.**
+Status: **v0.1 built (26 Dec 2026), verified-source claims added 1 Jan 2027, watch mode (local watch list + webhook alerts) added 1 Jan 2027, hosted watch monitor Worker built (1 Jan 2027: cron tick + KV baselines + webhook, `deploy/cloudflare-worker-sentinel-monitor.js`), per-device Web Push alerts built (1 Jan 2027: watch UI on the Sentinel page + service worker + VAPID-gated `/api/push/*` on the monitor Worker, §3.10) — CLI + MCP + its own separate demo, live on its own Vercel project `andtrinx-sentinel` (<https://and-sentinel-site.vercel.app>). Never part of the Tracer web demo. Both Cloudflare Worker files (`sentinel-monitor` for the hosted watch cron + push API, `sentinel` for the front door) still need the owner's dashboard deploy, and the push notifications only send once VAPID keys are set on `sentinel-monitor` and the page is opened through an origin that reaches its `/api/push/*`; watch mode can already run from the user's own scheduler.**
 
 > **Separation rule (owner direction, 27 Dec 2026 UTC):** Sentinel must **not** be merged into the Tracer
 > site/demo. It has its own separate demo. An earlier attempt on 27 Dec UTC that added a Sentinel tab to the
@@ -38,9 +38,12 @@ Blockscout) and `sentinel_wallet_approvals` (`wallet_approvals` Trace: 4 RPC cla
 evidence, alert history, dedupe and webhook delivery (`src/tracer/watch.mjs`, `watch` CLI commands), run by
 your own scheduler (cron / Windows Task Scheduler) — plus the **hosted watch monitor Worker** (1 Jan 2027,
 §3.9): one self-contained file (`deploy/cloudflare-worker-sentinel-monitor.js`) run by a Cloudflare Cron
-Trigger with baselines + alert history in a KV namespace, so no computer needs to stay on. The Worker is
-built and tested but needs the owner to paste it into a Cloudflare Worker named `sentinel-monitor` and bind
-KV. An alert UI on the web demo and built-in email/Telegram bots are **not** built (§7).
+Trigger with baselines + alert history in a KV namespace, so no computer needs to stay on — plus
+**per-device alerts** (1 Jan 2027, §3.10): a "Watch mode" panel and a "Watch + alert me" button on every
+receipt in the Sentinel page, a service worker + manifest + icons, and Web Push (RFC 8291 aes128gcm + VAPID)
+from the same Worker to each device's own browser subscription. No accounts: each browser holds a random
+device key. The Worker is built and tested but needs the owner to paste it into a Cloudflare Worker named
+`sentinel-monitor`, bind KV and set the VAPID variables. Per-device email/Telegram bots are **not** built (§7).
 
 ## 2. What Sentinel is not
 
@@ -233,9 +236,9 @@ piece that was missing from the original plan, built local-first: no cloud stora
   every later run until it succeeds. With no webhook configured, alerts stay stored and undelivered.
 - **Wording rule:** every alert ends "This is a change receipt, not an audit or safety verdict." Rule
   names and summaries state observations only — no "threat", "suspicious", "safe" or "scam" labels.
-- **Not built:** watch UI on the web demo, email/Telegram bots, multi-token approval sweeps, blocklist
-  feeds, balance-drain rules, ownership/role history. Hosted scheduling/state is §3.9 (Worker, owner deploy
-  pending).
+- **Not built:** per-device email/Telegram bots, multi-token approval sweeps, blocklist feeds,
+  balance-drain rules, ownership/role history. Hosted scheduling/state is §3.9 (Worker, owner deploy
+  pending); per-device Web Push + watch UI on the Sentinel page is §3.10.
 
 ### 3.9 Hosted watch monitor Worker (built 1 Jan 2027)
 
@@ -273,6 +276,103 @@ self-contained Worker file, no imports, no npm.
   new mint + evidence, dedupe, history cap, task switch; `runTick` first tick, alert + webhook payload,
   retry after webhook failure, no webhook, one failing watch keeps baseline, env sync/drop/keep/invalid;
   `/api/watch` 200 + 503; proxy headers + 502; `scheduled` swallows missing-KV errors and logs a real tick.
+  Since §3.10 the same `scheduled` handler also runs the per-device push tick and the Worker serves
+  `/api/push/*` (see §3.10).
+
+### 3.10 Per-device alerts — watch list + Web Push on the Sentinel page (built 1 Jan 2027)
+
+No accounts. Each browser/device gets a random device id (`d_` + 16 hex) and secret (48 hex) at
+registration, kept only in that browser's `localStorage` (`sentinel.device.v1`); the Worker stores them in
+KV with the device record. Anyone who has that secret can change that device's watches, so it never leaves
+the device except to the Worker it registered with. Clearing site data forgets the key.
+
+- **Page UI** (`web/sentinel/index.html`, owner's redesign, still uncommitted): a "Watch mode · device
+  alerts" section (`#watch`) with status line and buttons — *Enable alerts on this device* (asks the browser
+  for notification permission once, subscribes, registers), *Send test notification*, *Turn off alerts on
+  this device* (deletes the device + its watches and unsubscribes the browser) — and the device's watch list
+  (label/subject, baseline time, last check, latest change + whether its notification was sent, Remove).
+  Every token and wallet receipt gets a **Watch + alert me** button (becomes "Watching on this device").
+  The panel states plainly that checks run on a schedule, not in real time, and that notifications are
+  change receipts, not an audit or safety verdict.
+- **PWA files** in `web/sentinel/`: `sw.js` (push → `showNotification` with title/body from the payload,
+  tag per alertId, icon `/icon-192.png`; `notificationclick` → focus or open `/#watch`; no caching, no
+  offline shell, no background sync), `manifest.webmanifest` (name/short_name, `start_url: "/"`,
+  standalone, icons 192 + 512), `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (generated by
+  `scripts/build-sentinel-icons.mjs`, `npm run build:sentinel-icons`; PNG via `node:zlib`, no deps).
+  `src/sentinel-web-server.mjs` serves them at the site root (`SENTINEL_PWA_FILES`, `sw.js` with
+  `cache-control: no-cache` + `service-worker-allowed: /`, icons `max-age=86400`) and its CSP adds
+  `worker-src 'self'; manifest-src 'self'`. `scripts/build-vercel-site.mjs` copies the five files to
+  `public/` for `app: "sentinel"` only, so the Vercel site serves `/sw.js`, `/manifest.webmanifest` and the
+  icons from the CDN root with no rewrite. The page HTML links the manifest + apple-touch-icon.
+- **Crypto** (`src/tracer/webpush.mjs`, pure WebCrypto, no imports; inlined into the Worker):
+  RFC 8291 `aes128gcm` single-record encryption (ECDH P-256 + HKDF-SHA-256 with the receiver auth secret,
+  CEK 16 bytes / nonce 12 bytes, record delimiter `0x02`, header `salt(16) | rs=4096(4) | idlen=65(1) |
+  ephemeral public key(65)`); RFC 8292 VAPID ES256 JWT (`Authorization: vapid t=<jwt>, k=<pub>`,
+  `aud` = push endpoint origin, `exp` 12 h capped at 24 h); `sendWebPush` POSTs `TTL`, `Urgency`,
+  `Content-Encoding: aes128gcm`, `Content-Type: application/octet-stream` and reports `gone` on 404/410.
+  `decryptPushPayload` exists only for tests.
+- **VAPID keys:** `npm run vapid-keys` prints `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (secret) and a
+  placeholder `VAPID_SUBJECT`. Changing the keys later means every device has to subscribe again.
+- **Worker endpoints** (`sentinel-monitor`, handled before the front-door proxy; JSON, `no-store`):
+  - `GET /api/push/config` → `{ ok, enabled, publicKey }`; `enabled` only when `VAPID_PUBLIC_KEY`,
+    `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are all set. Needs no KV.
+  - `POST /api/push/register` `{ subscription }` → `201 { deviceId, deviceSecret }`. Subscription must be
+    `https`, `p256dh` 65 bytes, `auth` 16 bytes. With a valid `deviceId` + `deviceSecret` it re-attaches
+    the new browser subscription to the same device (keeps watches, baselines, alerts) → `200`,
+    `reattached: true`; wrong credentials fall through to a fresh device. Cap 5,000 devices (`503`).
+  - `GET /api/push/watches` (headers `x-sentinel-device-id`, `x-sentinel-device-secret`) →
+    `{ deviceId, pushEnabled, watches: [{ id, kind, label, subject, baselineAt, lastRunAt, lastRunStatus,
+    lastError, alerts: [{ id, at, traceId, changes, text, pushed, pushedAt, pushError }] }] }` (latest 20
+    alerts, newest first).
+  - `POST /api/push/watches` `{ add: { kind: "token", address, label? } | { kind: "wallet", wallet, token,
+    label? } }` (dedupes by id, 25 watches per device max), `{ remove: "<watchId>" }` or `{ remove: true }`.
+  - `POST /api/push/test` → one test notification; `503` without VAPID keys, `400` when the device has no
+    subscription.
+  - `POST /api/push/unsubscribe` `{}` clears the device's subscription (device + watches kept, no more
+    scans); `{ delete: true }` deletes the device and its watches.
+  - Missing/wrong credentials → `401`; unknown `/api/push/*` → `404` JSON (never proxied). `GET /api/watch`
+    (§3.9) is unchanged.
+- **KV:** `sentinel:devices` → `{ version: 1, updatedAt, devices: { <id>: { id, secret, createdAt,
+  subscription: { endpoint, keys: { p256dh, auth } } | null, subscriptionGoneAt?, watches: [...] } } }`.
+  Stored watch records use the same shape as §3.9 (baseline, `lastAlertFingerprint`, alerts).
+- **Push tick** (`runPushTick`, run by `scheduled` after `runTick`): each tick scans every unique watch id
+  across devices that have a subscription **once** (two devices watching one token = one Sentinel check,
+  two pushes); each device's watch is diffed against its own baseline with the shared §3.8 rules and its
+  own label. First run stores a baseline. A new alert sends JSON
+  `{ title: "Sentinel watch: <label or subject>", body: alert.text, alertId, at, traceId, url: "/#watch" }`
+  (body trimmed so the JSON stays under 3,600 characters — one aes128gcm record). Failed pushes stay on
+  the alert (`pushError`, `pushAttempts`) and retry on the next tick, delivered exactly once; at most 10
+  push attempts per device per tick (the rest say "queued for the next tick"). `404`/`410` clears the
+  device's subscription and marks its pending alerts `pushGone`; the device is not scanned until it
+  re-registers. Missing VAPID keys still record alerts, mark them `pushed: false` with the reason, and send
+  them once the keys exist. A failed scan keeps that watch's baseline and sets `lastRunStatus: "error"`.
+- **Deploy (owner, dashboard):** same `sentinel-monitor` Worker as §3.9 plus `VAPID_PUBLIC_KEY` (plain),
+  `VAPID_PRIVATE_KEY` (secret), `VAPID_SUBJECT` (plain, `mailto:` or `https:`), and a Cron Trigger
+  (`*/15 * * * *` recommended; Cloudflare's minimum is every minute). The Sentinel page must be opened
+  through an origin that reaches the Worker's `/api/push/*` same-origin (the `sentinel` front door with
+  `SENTINEL_ORIGIN` set to the `sentinel-monitor` Worker URL, or the Worker URL itself). On the bare Vercel
+  site (and on the local Sentinel server) `/api/push/config` returns a JSON `404` and the panel says alerts
+  are not switched on at that address; receipts and checks still work.
+- **Honest limits:** checks run on the Cron schedule — a change is reported on the next run, **not
+  real-time**, not block-by-block indexing. Cloudflare's free-plan tick budget (subrequests, wall time) and
+  the public RPC limits bound how many unique watches one tick can scan (each token/wallet check polls the
+  Sentinel API for ~30–120 s), so this fits a small audience, not a public firehose. iOS/iPadOS needs
+  16.4+ and the page added to the Home Screen (manifest + icons are in place). One browser profile = one
+  device. No per-device email/SMS/Telegram. Alert text is a change receipt with evidence, never an audit
+  or safety verdict.
+- **Tests:** `test/webpush.test.mjs` (8: b64url, subscription validation, aes128gcm encrypt/decrypt
+  round-trip, random salt + ephemeral key, wrong receiver/auth secret rejected, VAPID JWT verified with the
+  public key + tamper rejected + `exp` capped at 24 h + input validation, `sendWebPush` headers/body,
+  404/410 → gone, network error, invalid input); `test/sentinel-push.test.mjs` (17: config on/off, register
+  validation + KV, device auth 401s, watch add/dedupe/validation/remove/limit 25, first tick baseline then
+  change → decryptable push → dedupe, failed push retried exactly once, 410 drops the subscription and
+  stops scanning, re-attach keeps watches + baseline and pushes to the new endpoint (wrong secret cannot),
+  missing VAPID keys record-only then deliver, shared subject = one scan / two pushes with per-device
+  labels, wallet alert vs failed token scan keeping its baseline, payload trim under 3,600 chars, test
+  notification, soft unsubscribe + delete, unknown path 404 not proxied, `scheduled` runs both ticks and
+  logs missing-KV failures); `test/sentinel-web-server.test.mjs` (+2: sw/manifest/icons routes + CSP;
+  `/api/push/*` JSON 404 on the local origin); `test/vercel-sentinel.test.mjs` (2 updated: the five PWA
+  files are copied to `public/` for the real sources).
 
 ## 4. Design principles (non-negotiable)
 
@@ -311,6 +411,11 @@ self-contained Worker file, no imports, no npm.
 | `scripts/build-sentinel-worker.mjs` (new, 1 Jan 2027) | `npm run build:sentinel-worker` → builds `deploy/cloudflare-worker-sentinel-monitor.js`; fails if a source contains imports/`require` |
 | `deploy/cloudflare-worker-sentinel-monitor.js` (new, 1 Jan 2027) | Generated self-contained Worker: Cron Trigger + KV + webhook + `/api/watch` + front door (owner deploy pending) |
 | `test/watch.test.mjs`, `test/sentinel-worker.test.mjs` (new) | 20 + 20 offline tests (npm test now 198) |
+| `src/tracer/webpush.mjs` (new, 1 Jan 2027) | Pure-WebCrypto Web Push: RFC 8291 aes128gcm encryption, RFC 8292 VAPID JWT, `sendWebPush`, subscription validation; inlined into the Worker |
+| `scripts/gen-vapid-keys.mjs` (new, 1 Jan 2027) | `npm run vapid-keys` → raw base64url `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` |
+| `scripts/build-sentinel-icons.mjs` (new, 1 Jan 2027) | `npm run build:sentinel-icons` → `web/sentinel/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` |
+| `web/sentinel/sw.js`, `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` (new, 1 Jan 2027) | Service worker (push → notification, click → `/#watch`), web manifest and icons; served at the site root by the Sentinel server and copied to `public/` by `buildVercelPublic({ app: "sentinel" })` |
+| `test/webpush.test.mjs`, `test/sentinel-push.test.mjs` (new, 1 Jan 2027) | 8 + 17 offline tests for Web Push crypto and the per-device push API/tick |
 | `web/index.html` + `src/web-server.mjs` (Tracer demo) | **Unchanged by the standalone Sentinel demo** — the Tracer demo still serves only the three Tracer tools and six Tracer saved results; `SAVED_SAMPLES` there has no Sentinel entries |
 
 ### 5.1 Standalone Sentinel demo (built 27 Dec 2026 UTC)

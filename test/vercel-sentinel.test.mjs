@@ -2,12 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
+import { cpSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createVercelHandler, vercelEnv, appFromEnv } from "../api/index.js";
 import { buildVercelPublic, appFromEnvValue } from "../scripts/build-vercel-site.mjs";
+
+const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 
 function start(handler) {
   const server = createServer(handler);
@@ -128,15 +131,47 @@ test("Vercel handler reports a bad Sentinel configuration as JSON instead of cra
   }
 });
 
-test("buildVercelPublic with app=sentinel writes only robots.txt", async () => {
+test("buildVercelPublic with app=sentinel writes robots.txt + the PWA files (no page, no site assets)", async () => {
   const dir = await mkdtemp(join(tmpdir(), "andtrinx-vercel-sentinel-"));
   try {
+    // Minimal source tree for the PWA files the Sentinel static build copies to public/.
+    const src = join(dir, "web", "sentinel");
+    const sources = {
+      "sw.js": "self.addEventListener('push', function () {});",
+      "manifest.webmanifest": '{"name":"Andtrinx Sentinel"}',
+      "icon-192.png": "png192",
+      "icon-512.png": "png512",
+      "apple-touch-icon.png": "png180",
+    };
+    await mkdir(src, { recursive: true });
+    for (const [name, body] of Object.entries(sources)) await writeFile(join(src, name), body);
     const sentinel = buildVercelPublic({ root: dir, app: "sentinel" });
     assert.equal(sentinel.app, "sentinel");
-    assert.equal(sentinel.assets, 0);
+    assert.equal(sentinel.assets, 5);
     assert.equal(await readFile(join(dir, "public", "robots.txt"), "utf8"), "User-agent: *\nAllow: /\n");
+    for (const [name, body] of Object.entries(sources)) {
+      assert.equal(await readFile(join(dir, "public", name), "utf8"), body, `public/${name}`);
+    }
     assert.equal(existsSync(join(dir, "public", "index.html")), false);
     assert.equal(existsSync(join(dir, "public", "site")), false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("the real Sentinel PWA sources exist and the static build copies them", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "andtrinx-vercel-sentinel-real-"));
+  try {
+    cpSync(join(root, "web", "sentinel"), join(dir, "web", "sentinel"), { recursive: true });
+    const sentinel = buildVercelPublic({ root: dir, app: "sentinel" });
+    assert.deepEqual(sentinel.pwa, ["sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"]);
+    const sw = await readFile(join(dir, "public", "sw.js"), "utf8");
+    assert.match(sw, /addEventListener\("push"/);
+    assert.match(sw, /showNotification/);
+    const manifest = JSON.parse(await readFile(join(dir, "public", "manifest.webmanifest"), "utf8"));
+    assert.equal(manifest.short_name, "Sentinel");
+    assert.equal(manifest.icons.length, 2);
+    assert.equal((await readFile(join(dir, "public", "icon-192.png"))).subarray(0, 4).toString("hex"), "89504e47");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
