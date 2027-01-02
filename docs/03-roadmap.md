@@ -120,11 +120,17 @@ Notes:
 > is now named **Pulse** (owner, 31 Dec 2026). It is still planned - no code exists for it yet.
 > The total stays the same: **8 agents** - Tracer, Burn Tracer and Sentinel v0.1 built; Liquidity
 > Guard, Holder Delta, Deployer & Funding Trace, Claim Checker and Pulse planned.
+>
+> **Holder Delta (2 Jan 2027):** deferred as a separate agent. Tracer's Inspect token already rebuilds
+> holders and reports top-10 concentration as a one-time snapshot; the missing piece is only the
+> before/after comparison. When picked up, the plan is to add that comparison as an option inside
+> Tracer's Inspect token (save a baseline, compare the next run against it) and later reuse it as a
+> Sentinel watch rule for alerts - not to build another standalone agent. Nothing is built for it yet.
 
 | Agent | Purpose | Status | Main building blocks needed |
 |---|---|---|---|
 | **Liquidity Guard** | Monitor token liquidity pools and changes | **Planned** — no code | Historical liquidity snapshots/comparison; on-chain LP/reserve reads; scheduled or two-block runs |
-| **Holder Delta** | Understand how token ownership changes over time | **Planned** — no code | Balance reconstruction at two blocks or snapshot storage; diff logic; thresholds tested on real tokens |
+| **Holder Delta** | Understand how token ownership changes over time | **Deferred (2 Jan 2027) — no code; likely a Tracer Inspect option + later Sentinel watch rule, not a separate agent** | Balance reconstruction at two blocks or snapshot storage; diff logic; thresholds tested on real tokens |
 | **Deployer & Funding Trace** | Investigate deployers and wallet funding relationships | **Planned** — no code | Contract-creation discovery; bounded funding-graph traversal; careful labelling of relationships |
 | **Claim Checker** | Check claims made by crypto projects against evidence | **Planned** as an agent; some checks already exist in Tracer | Claim-to-check mapping; existing `audit_burns`, `verify_transfer`, `lp_locked_pons`; explicit `unverifiable` for unresolvable claims |
 | **Pulse** | Monitor selected wallets and important activity | **Planned** — no code | Persistent watch lists, scheduled polling or an indexer/webhook feed, alert delivery, dedupe, hosting budget |
@@ -148,9 +154,14 @@ logic and clear thresholds for "significant". Some of it may land first as a Tra
 **Planned capabilities:** holder concentration; top-holder changes; large holder accumulation; large holder
 distribution; historical holder comparisons.
 
-**Where it stands:** the shared scanner already rebuilds balances from full Transfer history at one latest
-block, and `top10_concentration` reports a single-snapshot concentration. Holder Delta needs balances at two
-blocks (or stored snapshots), diffing, and tested thresholds for "large" movements.
+**Where it stands (updated 2 Jan 2027):** deferred — not being built as a separate agent now. The shared
+scanner already rebuilds balances from full Transfer history at one latest block, and `top10_concentration`
+reports a single-snapshot concentration, so the expensive part already runs on every Inspect token. If
+picked up, the comparison belongs inside Tracer as an option on Inspect token (save a holder baseline, then
+compare a later run against it: top-10 share change, top-holder entries/exits, largest accumulation and
+distribution) — with a clear "no earlier snapshot" answer on the first run. A later step could reuse that
+comparison as a Sentinel watch rule for alerts. Still needs: snapshot storage (browser-local or server),
+diff logic, and tested thresholds for "large" movements.
 
 ### C. Deployer & Funding Trace
 
